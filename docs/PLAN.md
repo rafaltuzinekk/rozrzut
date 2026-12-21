@@ -5,55 +5,59 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 **Bieżący etap: 1**
 
 ## 0. Pomiar (poza kodem)
-**Robimy:** 99 lotek w środek i 99 w T20 w prototypie, eksport CSV do `data/raw/`.
+**Robimy:** 99 lotek w środek i 99 w T20 w prototypie, eksport CSV do `data/raw/` (tylko lokalnie).
 **Powstaje:** pierwszy plik danych i lista rzeczy, które przeszkadzały w zapisie.
-**Gotowe:** plik ma obie serie. Nie blokuje etapu 1.
+**Gotowe:** plik ma obie serie. Nie blokuje etapu 1, ale jest potrzebny do zakończenia etapu 2.
 
 ## 1. Fundament
 **Robimy:**
 - `engine/` jako pakiet Pythona: uv, pytest, hypothesis, ruff.
 - GitHub Actions uruchamiające te same kontrole co `scripts/check.mjs`.
-- Pierwszy prawdziwy moduł: wczytywanie i sprawdzanie CSV z rzutami.
+- `board.py`: punkt w mm na pole i punkty. Jest potrzebny już tu, do sprawdzania CSV.
+- Wczytywanie, sprawdzanie i łączenie plików CSV według sekcji „Plik z rzutami” w SPEC.
 
-**Powstaje:** `engine/pyproject.toml`, `engine/src/rozrzut/throws.py`, `.github/workflows/check.yml`.
-**Testy:** poprawny plik się wczytuje, a brak kolumny, tekst zamiast liczby, nieznany cel i pole niezgodne ze współrzędnymi dają czytelny błąd. Pusta pozycja nie zamienia się w zero.
+**Powstaje:** `engine/pyproject.toml`, `engine/src/rozrzut/board.py`, `engine/src/rozrzut/throws.py`, `.github/workflows/check.yml`, małe pliki syntetyczne w `engine/tests/data/`.
+**Testy:** wszystkie przypadki z `shared/control/segments.json`. Poprawny plik się wczytuje, a każdy błąd ze SPEC daje czytelny komunikat z numerem wiersza. Pusta pozycja nie zamienia się w zero. Przy łączeniu wygrywa wersja serii z najpóźniejszym `session_updated_iso`, ta sama chwila przy różnej treści daje błąd, a wynik nie zależy od kolejności plików.
 **Gotowe:** celowo zepsuty test zatrzymuje kontrole lokalne i CI.
 
 ## 2. Silnik
 **Robimy:**
-- `board.py`: punkt w mm na pole i punkty.
-- `profile.py`: rozrzut, przesunięcie i korelacja ze współrzędnych, z samych pól oraz przy uciętych pudłach, z przedziałami ufności.
-- `aim.py`: oczekiwane punkty dla każdego miejsca celowania.
-- `rules.py` i `leg.py`: zasady 501 i symulacja lega.
-- Notatnik z Twoim profilem: czy rozrzut przy środku i T20 jest taki sam, czy pasuje rozkład normalny.
+- `profile.py`: profil celu ze współrzędnych (bootstrap po podejściach, ucięte pudła, odsetek `X`) i z samych pól, profil wspólny z kowariancji wewnątrz celów oraz profil w punkcie celowania według wzoru ze SPEC.
+- `aim.py`: oczekiwane punkty na siatce 1 mm dla funkcji punkt celowania → profil.
+- `rules.py` i `leg.py`: zasady 501 i symulacja lega. Strategia to funkcja (wynik na początku podejścia, obecny wynik, lotki w ręce) → punkt celowania. Do testów prosta zasada liczona w kodzie: T20 powyżej 60, niżej cel zostawiający parzysty wynik do 40 albo od razu podwójna.
+- `engine/scripts/publish_data.py`: z `data/raw/` wersja do repozytorium z samą datą, numerami serii zamiast `session_id` i bez `session_updated_iso`.
+- Notatnik z Twoim profilem na danych publicznych: niepewność, profile celów, diagnostyka rozkładu bez automatycznej decyzji.
 
-**Testy:** wszystkie pliki z `shared/control/`, odzyskiwanie znanego rozrzutu z danych symulowanych, powtarzalność przy tym samym ziarnie.
+**Testy:** `scoring.json` i `visits.json`, odzyskiwanie znanego rozrzutu (wersja krótka zawsze, 200 powtórzeń jako `slow`), powtarzalność przy tym samym ziarnie. Mała zmiana punktu celowania daje małą zmianę profilu. Średnia z 3 lotek liczy lotki faktycznie rzucone, a podejście z „bust” daje 0 punktów. Wersja publiczna nie zawiera godzin, pierwotnych `session_id` ani `session_updated_iso`.
 **Gotowe:** wartości kontrolne się zgadzają, a Twój profil ma podaną niepewność.
 
 ## 3. Strategia 501
 **Robimy:**
-- Programowanie dynamiczne: dla każdego wyniku i liczby lotek w ręce najlepszy cel, z zasadą „bust”.
-- Tabele dla siatki rozrzutów zapisane do plików dla aplikacji, z limitem rozmiaru ustalonym na początku etapu.
-- Porównanie z prostą zasadą „T20, potem typowa tabela checkoutów”.
+- Programowanie dynamiczne na stanie (wynik na początku podejścia, obecny wynik, lotki w ręce): dla każdego stanu najlepszy cel, z zasadą „bust” i dozwolonym celowym „bust”.
+- Pomiar: czy osobiste zakończenia do 170 da się policzyć na Twoim telefonie w Web Workerze, w limicie czasu ustalonym na początku etapu.
+- Powyżej 170 najpierw sprawdzenie, czy wystarczy maksymalizacja oczekiwanych punktów. Jeśli tak, tabel nie robimy. Jeśli nie, tabele dla siatki rozrzutów z limitem rozmiaru ustalonym na początku etapu, a aplikacja wybiera najbliższą.
+- Pojedyncze pola jako cele, z podziałem na część wewnętrzną i zewnętrzną.
+- Porównanie z prostą zasadą „T20, potem tabela checkoutów wygenerowana algorytmem”.
 
-**Powstaje:** `strategy.py`, `engine/scripts/build_tables.py`, tabele w `shared/`.
-**Testy:** przy prawie zerowym rozrzucie 501 kończy się w 3 podejściach, a 170 w jednym. Większy rozrzut nigdy nie skraca lega. Wynik obliczeń zgadza się z symulacją w granicach błędu.
-**Gotowe:** strategia nie przegrywa z prostą zasadą, a różnica ma podany błąd.
+**Powstaje:** `strategy.py`, `engine/scripts/build_tables.py` i tabele w `shared/`, jeśli okażą się potrzebne.
+**Testy:** przy prawie zerowym rozrzucie 501 kończy się w 3 podejściach, a 170 w jednym. Większy rozrzut nigdy nie skraca lega. Wynik obliczeń zgadza się z symulacją w granicach błędu. Gracz z rozrzutem 9 × 7 mm, zostało 17, jedna lotka: przy starcie podejścia od 99 cel S9, przy starcie od 40 celowy „bust”. Gorszy profil na D20 nie daje rady „celuj tuż obok D20”.
+**Gotowe:** strategia nie przegrywa z prostą zasadą, a różnica ma podany błąd. Decyzje o liczeniu na telefonie i o tabelach powyżej 170 mają zapisany pomiar.
 
 ## 4. Aplikacja
 **Robimy, po jednym ekranie:**
 1. Szkielet: Vite, React, TypeScript, vite-plugin-pwa, wdrożenie na GitHub Pages od pierwszego dnia.
 2. Start: przykład, suwak, zmierz siebie.
-3. Zapis rzutów według `prototype/`.
+3. Zapis rzutów według `prototype/`, w IndexedDB.
 4. Profil z niepewnością.
-5. Gdzie celować: mapa i cel dla dowolnego wyniku.
+5. Gdzie celować: mapa i cel dla dowolnego wyniku. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
 
-**Testy:** obliczenia TypeScript zgodne z Pythonem na `shared/`, testy komponentów, a w przeglądarce pełna ścieżka przy 360 i 390 px: trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline.
+**Testy:** obliczenia TypeScript zgodne z Pythonem na `shared/`, także osobiste zakończenia, jeśli liczy je telefon. Testy komponentów, a w przeglądarce pełna ścieżka przy 360 i 390 px: trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline.
 **Gotowe:** aplikacja działa w trybie samolotowym na Twoim telefonie.
 
 ## 5. Zawodowcy i mecz
 **Robimy:**
 - Profile 16 graczy z trafień z 2019 roku i profile obecnych graczy z publicznych statystyk.
+- Sprawdzenie, jak źródła statystyk zawodowców liczą średnią z 3 lotek, i porównanie z definicją w SPEC.
 - „Ty kontra zawodowiec”: szansa na leg i mecz oraz co najbardziej ją poprawi.
 - Sprawdzenie na meczach nieużytych do dopasowania.
 

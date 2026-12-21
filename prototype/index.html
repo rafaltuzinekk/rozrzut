@@ -145,8 +145,8 @@ $('bounce').onclick=()=>add({x:null,y:null,s:'X'});
 $('off').onclick=()=>add({x:null,y:null,s:'0'});
 $('fresh').onclick=()=>{$('confirm').hidden=false;$('yes').focus()};$('no').onclick=()=>{$('confirm').hidden=true};
 $('yes').onclick=()=>{$('confirm').hidden=true;store(fresh().id);draw()};
-function csv(){const o=['session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso'];
-  for(const s of Object.values(S.sessions).sort((a,b)=>a.started-b.started)){const[tx,ty]=TARGETS[s.target].p;s.throws.forEach((t,i)=>o.push([s.id,s.target,tx.toFixed(2),ty.toFixed(2),i+1,Math.floor(i/3)+1,i%3+1,t.x===null?'':t.x,t.y===null?'':t.y,t.s,new Date(t.t).toISOString()].join(',')))}return o.join('\n')+'\n'}
+function csv(){const o=['session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso'];
+  for(const s of Object.values(S.sessions).sort((a,b)=>a.started-b.started)){const[tx,ty]=TARGETS[s.target].p;s.throws.forEach((t,i)=>o.push([s.id,s.target,tx.toFixed(2),ty.toFixed(2),i+1,Math.floor(i/3)+1,i%3+1,t.x===null?'':t.x,t.y===null?'':t.y,t.s,new Date(t.t).toISOString(),new Date(s.updated).toISOString()].join(',')))}return o.join('\n')+'\n'}
 self.dartCore.csv=csv;
 const say=t=>{$('status').textContent=t};
 $('save').onclick=async()=>{const d=new Date,name=`rzuty-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`,data=csv();

@@ -97,5 +97,76 @@
   ],
   "after": 80,
   "note": "pudło i odbita dają 0"
+ },
+ {
+  "start": 40,
+  "darts": [
+   "S20",
+   "S20"
+  ],
+  "after": 40,
+  "note": "bust: zero na pojedynczej"
+ },
+ {
+  "start": 25,
+  "darts": [
+   "SB"
+  ],
+  "after": 25,
+  "note": "bust: SB nie jest podwójną"
+ },
+ {
+  "start": 51,
+  "darts": [
+   "DB"
+  ],
+  "after": 51,
+  "note": "bust: zostaje 1"
+ },
+ {
+  "start": 180,
+  "darts": [
+   "T20",
+   "T20",
+   "T20"
+  ],
+  "after": 180,
+  "note": "bust: zero na potrójnej"
+ },
+ {
+  "start": 10,
+  "darts": [
+   "S20"
+  ],
+  "after": 10,
+  "note": "bust: poniżej zera już pierwszą lotką"
+ },
+ {
+  "start": 3,
+  "darts": [
+   "S1",
+   "D1"
+  ],
+  "after": 0,
+  "note": "wygrana drugą lotką, trzeciej nie rzucamy"
+ },
+ {
+  "start": 52,
+  "darts": [
+   "S2",
+   "DB"
+  ],
+  "after": 0,
+  "note": "wygrana na środku"
+ },
+ {
+  "start": 2,
+  "darts": [
+   "0",
+   "0",
+   "0"
+  ],
+  "after": 2,
+  "note": "same pudła, wynik bez zmian, to nie bust"
  }
 ]
