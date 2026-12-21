@@ -43,7 +43,8 @@ MISS_MAX_R_MM = 225.6
 
 _NUMBER = re.compile(r"[+-]?\d+(\.\d+)?")
 _POSITIVE_INT = re.compile(r"[1-9]\d*")
-_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,6})?Z")
+# Godzina 00–23: fromisoformat przyjąłby też 24:00 jako północ następnego dnia.
+_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,6})?Z")
 _DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
 
 
@@ -306,7 +307,7 @@ def _same_update(row: _Row, first: _Row) -> bool:
     return row.raw[UPDATED_COLUMN] == first.raw[UPDATED_COLUMN]
 
 
-def _check_series(rows: list[_Row], out: _Collector) -> None:
+def _check_series(rows: list[_Row], out: _Collector, check_gaps: bool) -> None:
     first = rows[0]
     for row in rows[1:]:
         if row.raw["target"] != first.raw["target"]:
@@ -334,6 +335,8 @@ def _check_series(rows: list[_Row], out: _Collector) -> None:
             )
         else:
             by_number[no] = row
+    if not check_gaps:
+        return
     for expected, no in enumerate(sorted(by_number), start=1):
         if no != expected:
             after = f"po {expected - 1} jest {no}" if expected > 1 else f"pierwszy jest {no}"
@@ -383,7 +386,9 @@ def parse_throws(text: str, source: str = "<tekst>") -> list[Series]:
     reader = csv.reader(io.StringIO(text, newline=""))
     header: list[str] | None = None
     rows: list[_Row] = []
-    complete = True  # czy każdy wiersz dał się przypisać do serii
+    # Czy każdy wiersz dał się przypisać do serii. Jeśli nie, luka w throw_no może wynikać
+    # z tego wiersza, więc wtedy luk nie zgłaszamy. Pozostałe kontrole serii działają zawsze.
+    complete = True
     try:
         for cells in reader:
             if not cells or cells == [""]:
@@ -413,9 +418,8 @@ def parse_throws(text: str, source: str = "<tekst>") -> list[Series]:
     for row in rows:
         if "session_id" in row.values:
             groups.setdefault(row.raw["session_id"], []).append(row)
-    if complete:
-        for group in groups.values():
-            _check_series(group, out)
+    for group in groups.values():
+        _check_series(group, out, check_gaps=complete)
 
     if out.issues:
         ordered = sorted(enumerate(out.issues), key=lambda p: (p[1].line or 0, p[0]))

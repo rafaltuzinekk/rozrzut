@@ -191,6 +191,9 @@ def test_wrong_number_of_fields() -> None:
         (3, "time_iso", "2026-02-30T10:00:02.000Z", "time_iso"),
         (3, "time_iso", "2026-12-20", "time_iso"),
         (3, "time_iso", "", "time_iso"),
+        (3, "time_iso", "2026-12-20T24:00:00.000Z", "time_iso"),
+        (3, "time_iso", "2026-12-20T10:60:00.000Z", "time_iso"),
+        (3, "session_updated_iso", "2026-12-20T24:00:00Z", "session_updated_iso"),
         (3, "session_updated_iso", "wczoraj", "session_updated_iso"),
         (3, "session_updated_iso", "2026-13-01T10:05:00.000Z", "session_updated_iso"),
     ],
@@ -209,9 +212,19 @@ def test_unknown_target() -> None:
     assert all("nieznany cel" in i.message for i in issues)
 
 
-@pytest.mark.parametrize(("x", "ok"), [("0.005", True), ("-0.01", True), ("0.02", False)])
-def test_target_center_tolerance(x: str, ok: bool) -> None:
-    text = edited(4, "target_x_mm", x)
+@pytest.mark.parametrize(
+    ("x", "y", "ok"),
+    [
+        ("0.005", "103.00", True),
+        ("-0.01", "103.00", True),
+        ("0.012", "103.00", False),
+        ("0.02", "103.00", False),
+        # Tolerancja dotyczy odległości, nie każdej osi osobno: √(0,008² + 0,008²) ≈ 0,0113.
+        ("0.008", "103.008", False),
+    ],
+)
+def test_target_center_tolerance(x: str, y: str, ok: bool) -> None:
+    text = edited(4, "target_y_mm", y, edited(4, "target_x_mm", x).splitlines())
     if ok:
         assert parse_throws(text)[0].throws[2].target_x_mm == float(x)
     else:
@@ -314,6 +327,19 @@ def test_public_file_with_full_timestamp() -> None:
     issue = single_issue("\n".join(lines))
     assert issue.line == 4
     assert "time_iso" in issue.message
+
+
+def test_unassignable_row_does_not_hide_other_series_errors() -> None:
+    """Wiersz bez serii wyłącza tylko sprawdzanie luk, bo brakująca lotka mogła być w nim."""
+    lines = raw_lines()
+    lines[2] += ",1"  # wiersz 3: zła liczba pól, nie wiadomo, do której serii należy
+    lines[9] = lines[9].replace("c3d4,BULL", "c3d4,D20")  # wiersz 10: inny cel w serii
+    lines[10] = lines[10].replace(",3,1,3,", ",2,1,2,")  # wiersz 11: powtórzony throw_no
+    issues = issues_of("\n".join(lines))
+    assert [i.line for i in issues] == [3, 10, 10, 11]
+    assert "pól" in issues[0].message
+    assert any("cel D20" in i.message for i in issues if i.line == 10)
+    assert "powtórz" in issues[3].message
 
 
 def test_all_errors_at_once_sorted_by_line() -> None:
