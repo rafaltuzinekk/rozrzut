@@ -2,7 +2,7 @@
 
 Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scalenie do `main`. Następnego nie zaczynamy, dopóki warunek „Gotowe” nie jest spełniony. Rodzaje testów opisuje `TESTY.md`.
 
-**Bieżący etap: 1**
+**Bieżący etap: 2**
 
 ## 0. Pomiar (poza kodem)
 **Robimy:** 99 lotek w środek i 99 w T20 w prototypie, eksport CSV do `data/raw/` (tylko lokalnie).
