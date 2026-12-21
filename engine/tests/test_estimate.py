@@ -431,3 +431,49 @@ def test_fields_reject_bad_counts(counts: dict) -> None:
 def test_fields_without_throws() -> None:
     with pytest.raises(ProfileError, match="brak"):
         estimate_from_fields({"T20": {"S20": 0}}, n_boot=0)
+
+
+def test_fields_fit_stays_within_bounds_and_warns() -> None:
+    # Same trafienia w T20: wiarygodność rośnie bez końca, gdy rozrzut maleje do zera.
+    fit = estimate_from_fields({"T20": {"T20": 9}}, zero_shift_and_corr=True, n_boot=0)
+    assert fit.profile.sd == pytest.approx((2.0, 2.0))
+    assert [w for w in fit.warnings if "rozrzut w poziomie na ograniczeniu 2 mm" in w]
+    assert [w for w in fit.warnings if "rozrzut w pionie na ograniczeniu 2 mm" in w]
+
+
+def test_fields_correlation_and_shift_limits() -> None:
+    assert profile_module.FIELDS_MAX_SHIFT_MM == 50.0
+    assert (profile_module.FIELDS_MIN_SD_MM, profile_module.FIELDS_MAX_SD_MM) == (2.0, 200.0)
+    counts = {"T20": _sample_counts("T20", 200, (0.0, -30.0), (12.0, 12.0), 0.0, 1)}
+    fit = estimate_from_fields(counts, n_boot=0)
+    assert fit.profile.corr == pytest.approx(0.9)
+    assert any("korelacja na ograniczeniu" in w for w in fit.warnings)
+    far = {"T20": {"T18": 30, "S18": 30, "S4": 30}}  # skupienie ok. 60 mm w prawo od T20
+    fit = estimate_from_fields(far, n_boot=0)
+    assert abs(fit.profile.shift[0]) <= 50.0 + 1e-9
+    assert any("przesunięcie w poziomie na ograniczeniu" in w for w in fit.warnings)
+
+
+def test_fields_without_bounds_hit_have_no_warnings() -> None:
+    counts = {"BULL": _sample_counts("BULL", 99, (4.0, -7.0), (19.0, 26.0), 0.0, 0)}
+    assert estimate_from_fields(counts, n_boot=0).warnings == ()
+
+
+def test_fields_bootstrap_starts_from_every_good_optimum(monkeypatch: pytest.MonkeyPatch) -> None:
+    # S1 to część wewnętrzna albo zewnętrzna, więc te liczności mają kilka prawie równych maksimów.
+    counts = {"T20": _sample_counts("T20", 200, (30.0, 0.0), (12.0, 12.0), 0.0, 1)}
+    original = profile_module._fit_fields
+    calls = []
+
+    def recorded(centers, matrix, zero, starts=None):
+        result = original(centers, matrix, zero, starts)
+        calls.append((starts, result))
+        return result
+
+    monkeypatch.setattr(profile_module, "_fit_fields", recorded)
+    estimate_from_fields(counts, n_boot=2)
+    (_, (_, optima)), *refits = calls
+    assert len(optima) >= 2
+    assert np.max(np.abs(optima[0] - optima[1])) > 0.1
+    assert len(refits) == 2
+    assert all(starts is optima for starts, _ in refits)
