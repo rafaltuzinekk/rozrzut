@@ -2,14 +2,23 @@
 
 import json
 import math
+import tracemalloc
 from pathlib import Path
 
 import numpy as np
 import pytest
 
-from rozrzut.aim import expected_points
+from rozrzut import aim as aim_module
+from rozrzut.aim import AimMap, aim_map, expected_points
 from rozrzut.board import segment_at, segment_score, target_center
-from rozrzut.profile import Profile, ProfileError, TargetInput, profile_at, shared_profile
+from rozrzut.profile import (
+    Profile,
+    ProfileError,
+    TargetInput,
+    profile_at,
+    shared_profile,
+    target_profile,
+)
 
 SHARED = Path(__file__).resolve().parents[2] / "shared"
 SCORING = json.loads((SHARED / "control" / "scoring.json").read_text(encoding="utf-8"))
@@ -97,3 +106,146 @@ def test_expected_points_rejects_invalid_input() -> None:
         expected_points(np.zeros((1, 2)), isotropic(20), {}, chunk=0)
     with pytest.raises(ProfileError):
         expected_points(np.zeros((1, 2)), Profile((0.0, 0.0), None), {})
+
+
+# --- mapa i najlepszy cel ------------------------------------------------------------------
+
+MAX_ERROR = 0.05  # SPEC: błąd obliczenia mapy najwyżej 0,05 pkt
+
+
+def two_darts_on_t20() -> tuple[Profile, TargetInput]:
+    """BULL z 99 lotkami i T20 z 2 lotkami, których kowariancja jest osobliwa."""
+    points = np.random.default_rng(20202).multivariate_normal((2, -3), np.diag([289, 361]), 99)
+    pair = np.array([(-10.0, 95.0), (14.0, 121.0)])
+    targets = {
+        "BULL": (99, target_profile("BULL", points)),
+        "T20": (2, target_profile("T20", pair)),
+    }
+    return shared_profile(targets), targets
+
+
+def map_errors(
+    result: AimMap, shared: Profile, targets: TargetInput, n: int, seed: int = 5
+) -> np.ndarray:
+    """Różnice mapy i obliczenia wprost: n losowych punktów i n punktów przy brzegu r = 170."""
+    x, y = np.meshgrid(result.axis, result.axis, indexing="ij")
+    r = np.hypot(x, y)
+    rng = np.random.default_rng(seed)
+    rows = [rng.choice(np.argwhere(mask), n) for mask in (r <= 170, (r <= 170) & (r > 168))]
+    ix, iy = np.concatenate(rows).T
+    exact = expected_points(np.stack([x[ix, iy], y[ix, iy]], axis=1), shared, targets)
+    return np.abs(result.expected[ix, iy] - exact)
+
+
+def assert_consistent(result: AimMap, shared: Profile, targets: TargetInput) -> None:
+    """Siatka, najlepszy cel i obszary zgadzają się ze sobą i z obliczeniem wprost."""
+    assert result.axis.tolist() == list(range(-170, 171))
+    x, y = np.meshgrid(result.axis, result.axis, indexing="ij")
+    assert np.array_equal(np.isnan(result.expected), np.hypot(x, y) > 170)
+
+    top = float(np.nanmax(result.expected))
+    assert result.best == result.regions[0].best
+    assert result.best.expected == pytest.approx(top, abs=1e-6)
+    near = np.nan_to_num(result.expected, nan=-1.0) >= top - result.tolerance
+    assert sum(region.area_mm2 for region in result.regions) == near.sum()
+    values = [region.best.expected for region in result.regions]
+    assert values == pytest.approx(sorted(values, reverse=True), abs=1e-6)
+    for region in result.regions:
+        best = region.best
+        exact = expected_points(np.array([best.point]), shared, targets)[0]
+        assert best.expected == pytest.approx(exact, abs=1e-12)
+        assert best.segment == segment_at(*best.point)
+        assert best.expected >= top - result.tolerance
+
+
+@pytest.mark.parametrize("case", SCORING["cases"], ids=lambda c: f"{c['sigma_mm']} mm")
+def test_control_best_target(case: dict) -> None:
+    shared = isotropic(case["sigma_mm"])
+    result = aim_map(shared, {})
+    assert 3 * result.best.expected == pytest.approx(case["best"], abs=SCORING["tolerance"])
+    assert_consistent(result, shared, {})
+    assert map_errors(result, shared, {}, 150).max() <= MAX_ERROR
+
+
+def test_map_has_no_jump_with_worse_profile_on_d20() -> None:
+    shared, targets = worse_on_d20()
+    result = aim_map(shared, targets)
+    assert_consistent(result, shared, targets)
+    assert map_errors(result, shared, targets, 150).max() <= MAX_ERROR
+    steps = [np.abs(np.diff(result.expected, axis=axis)) for axis in (0, 1)]
+    # Dla stałego profilu nachylenie nie przekracza 60 / (σ√(2π)); zapas na zmianę profilu.
+    limit = 1.5 * 60 / (9 * math.sqrt(2 * math.pi))
+    assert max(float(np.nanmax(step)) for step in steps) < limit
+
+
+def test_target_with_two_darts_does_not_block_the_map() -> None:
+    shared, targets = two_darts_on_t20()
+    assert np.linalg.eigvalsh(targets["T20"][1].matrix())[0] == pytest.approx(0, abs=1e-9)
+    result = aim_map(shared, targets)
+    assert_consistent(result, shared, targets)
+    assert map_errors(result, shared, targets, 150).max() <= MAX_ERROR
+
+
+def test_map_does_not_depend_on_chunk_size() -> None:
+    shared, targets = two_darts_on_t20()
+    a = aim_map(shared, targets)
+    b = aim_map(shared, targets, chunk=333)
+    assert np.nanmax(np.abs(a.expected - b.expected)) <= 1e-12
+    assert [region.best.point for region in a.regions] == [r.best.point for r in b.regions]
+
+
+def test_equal_targets_give_separate_regions_in_a_fixed_order(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    def three_hills(points: np.ndarray, *args: object, **kwargs: object) -> np.ndarray:
+        centers = ((60, 0), (-60, 0), (0, 100))
+        return sum(
+            20 * np.exp(-((points - np.array(c)) ** 2).sum(axis=1) / (2 * 15**2)) for c in centers
+        )
+
+    monkeypatch.setattr(aim_module, "expected_points", three_hills)
+    result = aim_map(isotropic(15), {})
+    # Remis: najpierw punkty bliżej środka tarczy, potem mniejsze x.
+    assert [r.best.point for r in result.regions] == [(-60.0, 0.0), (60.0, 0.0), (0.0, 100.0)]
+    assert result.best.point == (-60.0, 0.0)
+
+
+def test_map_memory_stays_small() -> None:
+    tracemalloc.start()
+    try:
+        aim_map(isotropic(30), {})
+        _, peak = tracemalloc.get_traced_memory()
+    finally:
+        tracemalloc.stop()
+    assert peak < 50_000_000
+
+
+@pytest.mark.parametrize("sd", [0.0, 1.9])
+def test_map_rejects_spread_below_2_mm(sd: float) -> None:
+    with pytest.raises(ProfileError, match="2 mm"):
+        aim_map(isotropic(sd), {})
+
+
+def test_map_rejects_invalid_input() -> None:
+    with pytest.raises(ProfileError):
+        aim_map(Profile((0.0, 0.0), None), {})
+    with pytest.raises(ValueError):
+        aim_map(isotropic(20), {}, tolerance=-0.1)
+    with pytest.raises(ValueError):
+        aim_map(isotropic(20), {}, chunk=0)
+
+
+SLOW_PROFILES = {
+    "korelacja 0,9": Profile.from_sd((4.0, -7.0), (12.0, 8.0), 0.9),
+    "zawodowiec": Profile.from_sd((0.0, 0.0), (8.8, 6.2), 0.0),
+    "przesunięcie": Profile.from_sd((25.0, -20.0), (14.0, 30.0), -0.5),
+}
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize("name", SLOW_PROFILES)
+def test_map_error_full(name: str) -> None:
+    shared = SLOW_PROFILES[name]
+    result = aim_map(shared, {})
+    assert_consistent(result, shared, {})
+    assert map_errors(result, shared, {}, 2000).max() <= MAX_ERROR
