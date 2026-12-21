@@ -238,3 +238,28 @@ def test_wrong_number_of_legs_or_visits() -> None:
 def test_wrong_point_from_strategy(point: object) -> None:
     with pytest.raises(ValueError, match="początek podejścia 40, wynik 40, lotki 3"):
         simulate_legs(lambda *state: point, GOOD, {}, start=40)  # type: ignore[arg-type,return-value]
+
+
+@pytest.mark.parametrize("point", [(10_000.0, 0.0), (-800.0, 800.0)], ids=str)
+def test_far_point_from_strategy_is_an_error(point: tuple[float, float]) -> None:
+    # Czas i pamięć całki rosną z odległością, więc bardzo daleki cel zawieszał symulację.
+    with pytest.raises(ValueError, match="najwyżej 1000 mm.*początek podejścia 40, wynik 40"):
+        simulate_legs(lambda *state: point, GOOD, {}, start=40, n_legs=2, max_visits=1)
+
+
+def test_aim_beside_the_board_is_allowed() -> None:
+    sample = simulate_legs(lambda *state: (0.0, 1000.0), GOOD, {}, start=40, n_legs=2, max_visits=1)
+    assert sample.remaining.tolist() == [40, 40]
+
+
+@pytest.mark.parametrize("value", [math.nan, 2.5, 5.0, True], ids=str)
+@pytest.mark.parametrize("name", ["n_legs", "max_visits"])
+def test_number_of_legs_and_visits_must_be_integer(name: str, value: object) -> None:
+    with pytest.raises(ValueError, match="liczb. całkowit."):
+        simulate_legs(simple_strategy, GOOD, {}, **{"n_legs": 3, name: value})  # type: ignore[arg-type]
+
+
+def test_zero_error_has_warning() -> None:
+    sample = simulate_legs(always_t20, EXACT, {}, start=60, n_legs=10, max_visits=5)
+    assert sample.expected_darts.error == 0
+    assert any("błąd Monte Carlo równy 0" in warning for warning in sample.warnings)

@@ -16,7 +16,14 @@ from numpy.typing import NDArray
 
 from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.profile import H_DEFAULT_MM, K_DEFAULT, Profile, TargetInput, profiles_at
-from rozrzut.rules import DARTS_PER_VISIT, MIN_SCORE, START_SCORE, new_visit, score_after
+from rozrzut.rules import (
+    DARTS_PER_VISIT,
+    MIN_SCORE,
+    START_SCORE,
+    is_integer,
+    new_visit,
+    score_after,
+)
 
 type Point = tuple[float, float]
 type Strategy = Callable[[int, int, int], Point]
@@ -25,6 +32,8 @@ SEED = 20261221
 N_LEGS = 100_000
 # Po tylu podejściach przerywamy lega gracza, który prawie nigdy nie kończy.
 MAX_VISITS = 1000
+# Dalej od środka tarczy celować nie można: czas i pamięć całki rosną z odległością.
+MAX_AIM_MM = 1000.0
 
 _N_SEGMENTS = len(SEGMENT_ORDER)
 _BUST = -1
@@ -117,9 +126,10 @@ class _Aims:
             x, y = float(x), float(y)
         except TypeError, ValueError:
             x = y = math.nan
-        if not (math.isfinite(x) and math.isfinite(y)):
+        if not math.hypot(x, y) <= MAX_AIM_MM:
             raise ValueError(
-                "strategia ma zwrócić dwie skończone współrzędne w mm, a zwróciła "
+                "strategia ma zwrócić dwie współrzędne w mm, najwyżej "
+                f"{MAX_AIM_MM:.0f} mm od środka tarczy, a zwróciła "
                 f"{point!r} (początek podejścia {state[0]}, wynik {state[1]}, lotki {state[2]})"
             )
         return x, y
@@ -177,6 +187,8 @@ def simulate_legs(
     ziarno daje ten sam wynik. Legi przerwane limitem zostają w wyniku, z ostrzeżeniem.
     """
     start = new_visit(start).start
+    if not (is_integer(n_legs) and is_integer(max_visits)):
+        raise ValueError("liczba legów i limit podejść muszą być podane jako liczby całkowite")
     if n_legs < 2:
         raise ValueError("do błędu Monte Carlo potrzebne są co najmniej 2 legi")
     if max_visits < 1:
@@ -207,12 +219,19 @@ def simulate_legs(
         in_hand[closed] = DARTS_PER_VISIT
         active = active[~won & (visits[active] < max_visits)]
 
-    warnings = []
+    notes = []
     unfinished = int(np.count_nonzero(remaining))
     if unfinished:
-        warnings.append(
+        notes.append(
             f"{unfinished} z {n_legs} legów przerwano po {max_visits} podejściach: oczekiwana "
             "liczba lotek i podejść jest dolnym ograniczeniem, a średnia z 3 lotek dotyczy tylko "
             "rozegranych podejść. Błąd Monte Carlo tego nie obejmuje"
         )
-    return LegSample(start, seed, max_visits, darts, visits, remaining, tuple(warnings))
+    if np.ptp(darts) == 0 or np.ptp(visits) == 0:
+        notes.append(
+            "wszystkie legi mają tyle samo lotek albo podejść: błąd Monte Carlo równy 0 "
+            "nie oznacza, że wynik jest dokładny"
+        )
+    # Jedno ostrzeżenie, bo zerowy błąd po przerwaniu wszystkich legów to skutek limitu.
+    warnings = (". ".join(notes),) if notes else ()
+    return LegSample(start, seed, max_visits, darts, visits, remaining, warnings)

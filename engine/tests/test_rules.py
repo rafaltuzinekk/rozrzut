@@ -104,3 +104,5 @@ def test_wrong_start(start: object) -> None:
 def test_unknown_segment(segment: str) -> None:
     with pytest.raises(ValueError, match="nieznane pole"):
         throw(new_visit(501), segment)
+    with pytest.raises(ValueError, match="nieznane pole"):
+        is_double(segment)

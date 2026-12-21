@@ -49,7 +49,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Zakończenia do 170 zależą od osobistego profilu: gracz celniejszy na D16 niż na D20 dostaje przy 48 inną radę. Liczy je telefon, jeśli pozwoli na to pomiar w etapie 3.
    - Powyżej 170 najpierw sprawdzamy, czy wystarczy celować w maksimum oczekiwanych punktów. Jeśli tak, tabel nie ma. Jeśli nie, Python liczy tabele dla siatki rozrzutów, a aplikacja bierze najbliższą.
    - Python liczy też pełną strategię jako punkt odniesienia dla aplikacji.
-   - **Symulacja lega** (jeden gracz): strategia to funkcja (wynik na początku podejścia, obecny wynik, lotki w ręce) → punkt celowania. Musi być deterministyczna, bo wołamy ją raz dla każdego stanu. Wynik startowy to liczba całkowita od 2 do 501, inny jest błędem.
+   - **Symulacja lega** (jeden gracz): strategia to funkcja (wynik na początku podejścia, obecny wynik, lotki w ręce) → punkt celowania. Musi być deterministyczna, bo wołamy ją raz dla każdego stanu. Punkt celowania dalej niż 1000 mm od środka tarczy jest błędem, bo czas i pamięć całki rosną z odległością. Wynik startowy to liczba całkowita od 2 do 501, inny jest błędem.
    - Lega przerywamy po 1000 podejść. Przerwane legi zostają w wyniku, a ostrzeżenie podaje ich liczbę: oczekiwana liczba lotek i podejść jest wtedy dolnym ograniczeniem, średnia z 3 lotek dotyczy tylko rozegranych podejść, a błąd Monte Carlo tego nie obejmuje.
 6. **Średnia z 3 lotek** = zdobyte punkty / lotki faktycznie rzucone × 3. Podejście z „bust” daje 0 punktów, a jego rzucone lotki się liczą.
    - W symulacji to iloraz sum po wszystkich legach, a nie średnia ze średnich legów. Błąd Monte Carlo liczymy metodą delta, a jednostką jest leg, bo lotki w jednym legu są zależne:
@@ -57,7 +57,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      3 / D̄ · √( Σ(P_i − r · D_i)² / (n(n − 1)) ),  r = ΣP / ΣD
      ```
      P_i i D_i to punkty i lotki w legu i, D̄ to średnia liczba lotek, n to liczba legów.
-   - Błąd szansy zakończenia w pierwszym podejściu liczymy z p̃ = (k + 1)/(n + 2), a samą szansę z k/n. Bez tego przy k = 0 błąd wychodziłby równy 0.
+   - Błąd szansy zakończenia w pierwszym podejściu liczymy z p̃ = (k + 1)/(n + 2), a samą szansę z k/n. Bez tego przy k = 0 błąd wychodziłby równy 0. Gdy wszystkie legi mają tyle samo lotek albo podejść, błąd tej liczby wychodzi 0, a wynik dostaje ostrzeżenie, że to nie oznacza dokładności.
 7. **Mecz.** Symulacja lotka po lotce: leg, set, format. Każda symulacja ma ziarno losowe i podany błąd Monte Carlo.
 
 ## Założenia i ograniczenia

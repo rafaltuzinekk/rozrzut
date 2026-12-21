@@ -36,6 +36,7 @@ class Visit:
 
 def is_double(segment: str) -> bool:
     """Czy pole kończy lega: D1–D20 albo DB."""
+    segment_score(segment)  # nieznane pole to błąd
     return segment.startswith("D")
 
 
@@ -47,9 +48,13 @@ def score_after(remaining: int, segment: str) -> int | None:
     return None
 
 
+def is_integer(value: object) -> bool:
+    """Czy to liczba całkowita, także z numpy. bool się nie liczy."""
+    return isinstance(value, (int, np.integer)) and not isinstance(value, bool)
+
+
 def new_visit(start: int) -> Visit:
-    valid = isinstance(start, (int, np.integer)) and not isinstance(start, bool)
-    if not valid or not MIN_SCORE <= start <= START_SCORE:
+    if not is_integer(start) or not MIN_SCORE <= start <= START_SCORE:
         raise RulesError(
             f"wynik ma być liczbą całkowitą od {MIN_SCORE} do {START_SCORE}, a jest {start!r}"
         )
