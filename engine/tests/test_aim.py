@@ -12,6 +12,8 @@ from rozrzut import aim as aim_module
 from rozrzut.aim import AimMap, aim_map, expected_points
 from rozrzut.board import segment_at, segment_score, target_center
 from rozrzut.profile import (
+    FIELDS_MAX_ABS_CORR,
+    FIELDS_MIN_SD_MM,
     Profile,
     ProfileError,
     TargetInput,
@@ -186,12 +188,13 @@ def test_target_with_two_darts_does_not_block_the_map() -> None:
     assert map_errors(result, shared, targets, 150).max() <= MAX_ERROR
 
 
-@pytest.mark.parametrize("h", [pytest.param(3.0, marks=pytest.mark.slow), 5.0])
+@pytest.mark.parametrize("h", [pytest.param(3.0, marks=pytest.mark.slow), 8.0])
 def test_map_error_stays_small_when_profile_changes_quickly(h: float) -> None:
     # Małe h: profil zmienia się wokół celu szybciej, niż wynikałoby z samego rozrzutu.
+    # Próg ostrzejszy niż w SPEC, żeby szybki przypadek h = 8 też wykrywał za rzadkie węzły.
     targets = {
         "BULL": (99, Profile.from_sd((5.0, 5.0), (15.0, 15.0), 0.0)),
-        "T20": (99, Profile.from_sd((-10.0, -25.0), (15.0, 15.0), 0.0)),
+        "T20": (99, Profile.from_sd((-20.0, -50.0), (15.0, 15.0), 0.0)),
         "T19": (99, Profile.from_sd((8.0, 0.0), (20.0, 20.0), 0.0)),
     }
     shared = shared_profile(targets)
@@ -199,7 +202,7 @@ def test_map_error_stays_small_when_profile_changes_quickly(h: float) -> None:
     x, y = np.meshgrid(result.axis, result.axis, indexing="ij")
     around = np.hypot(x - T20[0], y - T20[1]) < 25
     exact = expected_points(np.stack([x[around], y[around]], axis=1), shared, targets, h=h)
-    assert np.max(np.abs(result.expected[around] - exact)) <= MAX_ERROR
+    assert np.max(np.abs(result.expected[around] - exact)) <= 0.01
 
 
 def test_map_does_not_depend_on_chunk_size() -> None:
@@ -236,10 +239,20 @@ def test_map_memory_stays_small() -> None:
     assert peak < 50_000_000
 
 
-@pytest.mark.parametrize("sd", [0.0, 1.9])
-def test_map_rejects_spread_below_2_mm(sd: float) -> None:
-    with pytest.raises(ProfileError, match="2 mm"):
+@pytest.mark.parametrize("sd", [0.0, 0.6])
+def test_map_rejects_spread_below_the_limit(sd: float) -> None:
+    with pytest.raises(ProfileError, match="0,63 mm"):
         aim_map(isotropic(sd), {})
+
+
+@pytest.mark.parametrize("corr", [-FIELDS_MAX_ABS_CORR, FIELDS_MAX_ABS_CORR])
+@pytest.mark.parametrize("sd", [FIELDS_MIN_SD_MM, 5.0])
+def test_map_accepts_every_spread_allowed_by_the_estimator(
+    sd: float, corr: float, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Sprawdzamy samą granicę, a pełna mapa trwa tu długo; liczy ją test slow.
+    monkeypatch.setattr(aim_module, "expected_points", lambda points, *a, **k: -(points[:, 0] ** 2))
+    assert aim_map(Profile.from_sd((0.0, 0.0), (sd, sd), corr), {}).best.point[0] == 0.0
 
 
 def test_map_rejects_invalid_input() -> None:
@@ -253,6 +266,7 @@ def test_map_rejects_invalid_input() -> None:
 
 SLOW_PROFILES = {
     "korelacja 0,9": Profile.from_sd((4.0, -7.0), (12.0, 8.0), 0.9),
+    "5 mm i korelacja 0,9": Profile.from_sd((0.0, 0.0), (5.0, 5.0), 0.9),
     "zawodowiec": Profile.from_sd((0.0, 0.0), (8.8, 6.2), 0.0),
     "przesunięcie": Profile.from_sd((25.0, -20.0), (14.0, 30.0), -0.5),
 }

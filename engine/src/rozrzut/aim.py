@@ -19,6 +19,8 @@ from scipy.ndimage import label
 from rozrzut.board import R_DOUBLE_OUTER, segment_at, segment_score
 from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.profile import (
+    FIELDS_MAX_ABS_CORR,
+    FIELDS_MIN_SD_MM,
     H_DEFAULT_MM,
     K_DEFAULT,
     Profile,
@@ -31,8 +33,9 @@ from rozrzut.profile import (
 CHUNK_POINTS = 2048
 # „Prawie tyle samo” punktów: 0,1 na lotkę, czyli 0,3 na 3 lotki.
 TOLERANCE_POINTS = 0.1
-# Poniżej tego rozrzutu mapy nie liczymy: to dolna granica szacowania, a czas rośnie do godzin.
-MIN_MAP_SD_MM = 2.0
+# Najmniejszy rozrzut w dowolnym kierunku, na jaki pozwalają ograniczenia szacowania: σx = σy = 2 mm
+# i |korelacja| = 0,9 dają ok. 0,63 mm. Poniżej mapy nie liczymy, bo czas rośnie do godzin.
+MIN_MAP_SD_MM = FIELDS_MIN_SD_MM * math.sqrt(1 - FIELDS_MAX_ABS_CORR)
 
 _GRID_MM = 1.0
 _MAX_STEP_MM = 5.0
@@ -166,8 +169,8 @@ def aim_map(
 
     sd = _smallest_sd(profiles_at(grid, shared, targets, k=k, h=h)[1])
     if sd < MIN_MAP_SD_MM * (1 - 1e-9):
-        found = f"{sd:.2f}".replace(".", ",")
-        raise ProfileError(f"rozrzut {found} mm jest za mały: mapę liczymy od {MIN_MAP_SD_MM:g} mm")
+        found, limit = (f"{v:.2f}".replace(".", ",") for v in (sd, MIN_MAP_SD_MM))
+        raise ProfileError(f"najmniejszy rozrzut to {found} mm, a mapę liczymy od {limit} mm")
 
     step = min(_MAX_STEP_MM, sd / _STEPS_PER_SD, h / _STEPS_PER_H)
     if step <= _GRID_MM:
