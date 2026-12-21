@@ -9,3 +9,4 @@ __pycache__/
 data/external/
 data/raw/*
 !data/raw/.gitkeep
+.hypothesis/
