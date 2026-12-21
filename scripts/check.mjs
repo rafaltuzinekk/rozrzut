@@ -15,7 +15,7 @@ if (hook) {
 }
 
 const checks = []
-if (existsSync(join(root, 'engine/pyproject.toml'))) checks.push(['engine', 'uv run ruff check .'], ['engine', 'uv run pytest -q'])
+if (existsSync(join(root, 'engine/pyproject.toml'))) checks.push(['engine', 'uv run ruff check .'], ['engine', 'uv run pytest -q -n auto --maxprocesses 6 --dist worksteal'])
 if (existsSync(join(root, 'app/package.json'))) checks.push(['app', 'npm run typecheck'], ['app', 'npm test -- --run'])
 if (!checks.length && !hook) console.log('Brak engine/ i app/, nie ma jeszcze czego sprawdzać.')
 

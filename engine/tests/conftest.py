@@ -3,8 +3,8 @@ import os
 import pytest
 from hypothesis import settings
 
-settings.register_profile("default", max_examples=100)
-settings.register_profile("ci", max_examples=500, derandomize=True)
+settings.register_profile("default", max_examples=100, deadline=None)
+settings.register_profile("ci", max_examples=500, derandomize=True, deadline=None)
 settings.load_profile("ci" if os.environ.get("CI") else "default")
 
 
