@@ -149,22 +149,22 @@ def _fmt(value: float) -> str:
 # --- nagłówek -------------------------------------------------------------------------------
 
 
-def _check_header(header: list[str], out: _Collector) -> bool:
+def _check_header(header: list[str], line: int, out: _Collector) -> bool:
     """Sprawdza nagłówek. Zwraca True, gdy plik jest w wersji surowej (ma session_updated_iso)."""
     if len(header) == 1 and ";" in header[0]:
-        out.add(1, "separatorem kolumn ma być przecinek, a nagłówek zawiera średniki")
+        out.add(line, "separatorem kolumn ma być przecinek, a nagłówek zawiera średniki")
         return False
     seen: set[str] = set()
     for name in header:
         if name in seen:
-            out.add(1, f"kolumna {name} występuje więcej niż raz")
+            out.add(line, f"kolumna {name} występuje więcej niż raz")
         seen.add(name)
     unknown = [name for name in header if name not in BASE_COLUMNS and name != UPDATED_COLUMN]
     if unknown:
-        out.add(1, "nieznane kolumny: " + ", ".join(unknown))
+        out.add(line, "nieznane kolumny: " + ", ".join(unknown))
     missing = [name for name in BASE_COLUMNS if name not in seen]
     if missing:
-        out.add(1, "brak kolumn: " + ", ".join(missing))
+        out.add(line, "brak kolumn: " + ", ".join(missing))
     return UPDATED_COLUMN in seen
 
 
@@ -299,29 +299,27 @@ def _check_position(
 # --- serie ----------------------------------------------------------------------------------
 
 
-def _same_update(row: _Row, first: _Row) -> bool:
-    """Ta sama chwila: porównanie po odczycie, a gdy któraś się nie wczytała, po tekście."""
-    a, b = row.values.get("updated"), first.values.get("updated")
-    if a is not None and b is not None:
-        return a == b
-    return row.raw[UPDATED_COLUMN] == first.raw[UPDATED_COLUMN]
-
-
 def _check_series(rows: list[_Row], out: _Collector, check_gaps: bool) -> None:
-    first = rows[0]
-    for row in rows[1:]:
-        if row.raw["target"] != first.raw["target"]:
+    session_id = rows[0].raw["session_id"]
+    # Wiersz ze złym celem albo złą datą ma już własny błąd. Do porównania bierzemy tylko wiersze
+    # z poprawną wartością, a wzorem jest pierwszy z nich, żeby nie obwiniać poprawnych wierszy.
+    with_target = [row for row in rows if "target" in row.values]
+    for row in with_target[1:]:
+        reference = with_target[0]
+        if row.values["target"] != reference.values["target"]:
             out.add(
                 row.line,
-                f"cel {row.raw['target']}, a seria {first.raw['session_id']} ma cel "
-                f"{first.raw['target']} (wiersz {first.line})",
+                f"cel {row.values['target']}, a seria {session_id} ma cel "
+                f"{reference.values['target']} (wiersz {reference.line})",
             )
-        if UPDATED_COLUMN in row.raw and not _same_update(row, first):
+    with_update = [row for row in rows if "updated" in row.values]
+    for row in with_update[1:]:
+        reference = with_update[0]
+        if row.values["updated"] != reference.values["updated"]:
             out.add(
                 row.line,
-                f"session_updated_iso {row.raw[UPDATED_COLUMN]}, a seria "
-                f"{first.raw['session_id']} ma {first.raw[UPDATED_COLUMN]} "
-                f"(wiersz {first.line})",
+                f"session_updated_iso {row.raw[UPDATED_COLUMN]}, a seria {session_id} ma "
+                f"{reference.raw[UPDATED_COLUMN]} (wiersz {reference.line})",
             )
 
     if any("throw_no" not in row.values for row in rows):
@@ -342,7 +340,7 @@ def _check_series(rows: list[_Row], out: _Collector, check_gaps: bool) -> None:
             after = f"po {expected - 1} jest {no}" if expected > 1 else f"pierwszy jest {no}"
             out.add(
                 by_number[no].line,
-                f"throw_no w serii {first.raw['session_id']} ma być kolejny od 1, a {after}",
+                f"throw_no w serii {session_id} ma być kolejny od 1, a {after}",
             )
             break
 
@@ -389,14 +387,20 @@ def parse_throws(text: str, source: str = "<tekst>") -> list[Series]:
     # Czy każdy wiersz dał się przypisać do serii. Jeśli nie, luka w throw_no może wynikać
     # z tego wiersza, więc wtedy luk nie zgłaszamy. Pozostałe kontrole serii działają zawsze.
     complete = True
+    line = 1
     try:
-        for cells in reader:
+        while True:
+            # Rekord może zajmować kilka linii (pole w cudzysłowie ze znakiem nowej linii),
+            # więc numerem wiersza jest linia, w której się zaczyna, a nie line_num po odczycie.
+            line = reader.line_num + 1
+            cells = next(reader, None)
+            if cells is None:
+                break
             if not cells or cells == [""]:
                 continue
-            line = reader.line_num
             if header is None:
                 header = cells
-                is_raw = _check_header(header, out)
+                is_raw = _check_header(header, line, out)
                 if out.issues:
                     raise ThrowsFileError(out.issues)
                 continue
@@ -408,7 +412,7 @@ def parse_throws(text: str, source: str = "<tekst>") -> list[Series]:
             complete = complete and "session_id" in row.values
             rows.append(row)
     except csv.Error as error:
-        out.add(reader.line_num, f"niepoprawny CSV: {error}")
+        out.add(line, f"niepoprawny CSV: {error}")
         raise ThrowsFileError(out.issues) from error
     if header is None:
         out.add(None, "plik jest pusty: brak nagłówka")

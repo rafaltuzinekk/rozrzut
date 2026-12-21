@@ -351,3 +351,50 @@ def test_all_errors_at_once_sorted_by_line() -> None:
     assert "liczb" in issues[1].message
     assert "X" in issues[2].message
     assert all(i.source == "many_errors.csv" for i in issues)
+
+
+# --- poprawki po przeglądzie ----------------------------------------------------------------
+
+
+def test_broken_first_row_does_not_blame_valid_rows() -> None:
+    """Zły cel w pierwszym wierszu serii to jeden błąd, a nie zarzut wobec poprawnych wierszy."""
+    issue = single_issue(edited(2, "target", "T21"))
+    assert issue.line == 2
+    assert "nieznany cel" in issue.message
+
+
+def test_broken_first_update_time_does_not_blame_valid_rows() -> None:
+    issue = single_issue(edited(2, "session_updated_iso", "wczoraj"))
+    assert issue.line == 2
+    assert "session_updated_iso" in issue.message
+
+
+def test_one_odd_target_in_series_is_reported_once() -> None:
+    issue = single_issue(edited(5, "target", "T21"))
+    assert issue.line == 5
+    assert "nieznany cel" in issue.message
+
+
+def test_multiline_field_reports_line_where_record_starts() -> None:
+    """Pole w cudzysłowie może mieć znak nowej linii; numer wiersza to początek rekordu."""
+    lines = raw_lines()
+    text = edited(3, "x_mm", '"5\n.2"', lines[:])
+    # Po wstawieniu nowej linii lotka bez pozycji (dawny wiersz 6) zaczyna się w linii 7.
+    text = edited(7, "segment", "S20", text.split("\n")[:-1])
+    issues = issues_of(text)
+    assert [i.line for i in issues] == [3, 7]
+    assert "liczb" in issues[0].message
+    assert "bez pozycji" in issues[1].message
+
+
+def test_unclosed_quote_reports_line_where_it_starts() -> None:
+    lines = raw_lines()
+    lines[2] = '"' + lines[2]
+    issues = issues_of("\n".join(lines) + "\n")
+    assert issues[0].line == 3
+
+
+def test_header_after_blank_lines_reports_its_own_line() -> None:
+    issues = issues_of("\n\nabc\n")
+    assert issues
+    assert all(i.line == 3 for i in issues)
