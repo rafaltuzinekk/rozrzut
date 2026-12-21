@@ -21,8 +21,14 @@ from rozrzut.throws import Series
 K_DEFAULT = 100.0
 H_DEFAULT_MM = 30.0
 BOARD_EDGE_MM = R_BOARD_EDGE
-MAX_SD_MM = 1000.0
-MAX_ABS_CORR = 0.999
+# Ograniczenia największej wiarygodności z pudłami bez pozycji. Bez nich przy kilku lotkach wynik
+# ucieka do elipsy bliskiej odcinkowi, a jedno dopasowanie trwa dziesiątki sekund.
+CENSORED_MIN_SD_MM = 2.0
+CENSORED_MAX_SD_MM = 300.0
+CENSORED_MAX_ABS_CORR = 0.9
+CENSORED_MAX_SHIFT_MM = BOARD_EDGE_MM
+# Szeroki start: przy ciasnej grupie P(pudła) ≈ 0 i start z momentów nie widzi pudeł.
+_WIDE_START_SD_MM = 60.0
 # Pudła bez pozycji: największa wiarygodność potrzebuje tylu lotek z pozycją.
 MIN_POSITIONED_WITH_MISSES = 3
 N_BOOT = 2000
@@ -132,7 +138,7 @@ _SHIFT_SCALE_MM = 10.0
 
 
 def _to_params(profile: Profile) -> NDArray:
-    sx, sy = (min(max(v, MIN_SD_MM), MAX_SD_MM) for v in profile.sd)
+    sx, sy = (max(v, MIN_SD_MM) for v in profile.sd)
     rho = min(max(profile.corr, -0.99), 0.99)
     shift = np.array(profile.shift) / _SHIFT_SCALE_MM
     return np.array([*shift, math.log(sx), math.log(sy), math.atanh(rho)])
@@ -148,21 +154,44 @@ def _from_params(params: NDArray) -> Profile:
     return Profile.from_sd((float(shift[0]), float(shift[1])), (sx, sy), math.tanh(params[4]))
 
 
-_BOUNDS = [
-    (None, None),
-    (None, None),
-    (math.log(MIN_SD_MM), math.log(MAX_SD_MM)),
-    (math.log(MIN_SD_MM), math.log(MAX_SD_MM)),
-    (-math.atanh(MAX_ABS_CORR), math.atanh(MAX_ABS_CORR)),
-]
+def _make_bounds(
+    max_shift: float, sd_limits: tuple[float, float], max_corr: float
+) -> list[tuple[float, float]]:
+    shift = (-max_shift / _SHIFT_SCALE_MM, max_shift / _SHIFT_SCALE_MM)
+    log_sd = (math.log(sd_limits[0]), math.log(sd_limits[1]))
+    return [shift, shift, log_sd, log_sd, (-math.atanh(max_corr), math.atanh(max_corr))]
+
+
+_BOUNDS = _make_bounds(
+    CENSORED_MAX_SHIFT_MM, (CENSORED_MIN_SD_MM, CENSORED_MAX_SD_MM), CENSORED_MAX_ABS_CORR
+)
+
+
+def _bound_warnings(
+    profile: Profile, max_shift: float, sd_limits: tuple[float, float], max_corr: float
+) -> list[str]:
+    """Ostrzeżenia o parametrach na ograniczeniu: to granica szacowania, a nie pomiar."""
+
+    def at(value: float, limit: float) -> bool:
+        return math.isclose(value, limit, rel_tol=1e-4)
+
+    out = []
+    for axis, shift, sd in zip(("poziomie", "pionie"), profile.shift, profile.sd, strict=True):
+        if at(abs(shift), max_shift):
+            out.append(f"przesunięcie w {axis} na ograniczeniu ±{max_shift:g} mm")
+        for limit in sd_limits:
+            if at(sd, limit):
+                out.append(f"rozrzut w {axis} na ograniczeniu {limit:g} mm")
+    if at(abs(profile.corr), max_corr):
+        out.append(f"korelacja na ograniczeniu ±{max_corr:g}".replace(".", ","))
+    return out
 
 
 def _local_optima(
     nll, starts: list[NDArray], bounds: list, ftol: float = 1e-12, gtol: float = 1e-9
 ) -> list[tuple[float, NDArray]]:
     """L-BFGS-B z gradientem z różnic centralnych z każdego startu; (−log L, parametry) rosnąco."""
-    low = np.array([-np.inf if b[0] is None else b[0] for b in bounds])
-    high = np.array([np.inf if b[1] is None else b[1] for b in bounds])
+    low, high = np.array(bounds).T
     results = []
     for start in starts:
         result = minimize(
@@ -192,8 +221,8 @@ def censored_ml(
     """Czysta największa wiarygodność z pudłami bez pozycji (r > 225,5 mm), bez poprawki n/(n−1).
 
     −log L = Σ −log φ(x_i) − n_c · log P(r > 225,5). Parametry: przesunięcie, log σx, log σy,
-    atanh ρ; ograniczenia σ ∈ [0,1; 1000] mm, |ρ| ≤ 0,999. Starty: momenty lotek z pozycją i te
-    same z σ × 1,5 (pudła tylko poszerzają rozkład), opcjonalnie podany start.
+    atanh ρ; ograniczenia σ ∈ [2; 300] mm, |ρ| ≤ 0,9, przesunięcie do ±225,5 mm w osi. Starty:
+    momenty lotek z pozycją i te same przesunięcia z σ = 60 mm; podany start zastępuje oba.
     """
     points = _check_points(target, points)
     if n_censored < 0:
@@ -227,9 +256,8 @@ def censored_ml(
 
     moments = _moments(target, points)
     first = _to_params(moments)
-    wider = first.copy()
-    wider[2:4] += math.log(1.5)
-    starts = [first, wider] if n_censored else [first]
+    wide = _to_params(Profile.from_sd(moments.shift, (_WIDE_START_SD_MM, _WIDE_START_SD_MM), 0.0))
+    starts = [first, wide] if n_censored else [first]
     if start is not None:
         # Bootstrap: start z wyniku na pełnych danych wystarcza i jest kilka razy szybszy.
         starts = [_to_params(start)]
@@ -406,6 +434,16 @@ def _estimate_target(
         warnings.append("tylko 2 lotki z pozycją: rozrzut bardzo niepewny")
     if profile.cov is not None and profile.sd == (0.0, 0.0):
         warnings.append("zerowy rozrzut: wszystkie lotki w jednym punkcie")
+    if n_censored:
+        # Ograniczenia dotyczą wyniku sprzed poprawki n/(n − 1).
+        n = n_pos + n_censored
+        pure = Profile(profile.shift, tuple(v * (n - 1) / n for v in profile._require_cov()))
+        warnings += _bound_warnings(
+            pure,
+            CENSORED_MAX_SHIFT_MM,
+            (CENSORED_MIN_SD_MM, CENSORED_MAX_SD_MM),
+            CENSORED_MAX_ABS_CORR,
+        )
     return profile, warnings
 
 
@@ -559,13 +597,9 @@ FIELDS_MAX_SHIFT_MM = 50.0
 FIELDS_MIN_SD_MM = 2.0
 FIELDS_MAX_SD_MM = 200.0
 FIELDS_MAX_ABS_CORR = 0.9
-_FIELDS_BOUNDS = [
-    (-FIELDS_MAX_SHIFT_MM / _SHIFT_SCALE_MM, FIELDS_MAX_SHIFT_MM / _SHIFT_SCALE_MM),
-    (-FIELDS_MAX_SHIFT_MM / _SHIFT_SCALE_MM, FIELDS_MAX_SHIFT_MM / _SHIFT_SCALE_MM),
-    (math.log(FIELDS_MIN_SD_MM), math.log(FIELDS_MAX_SD_MM)),
-    (math.log(FIELDS_MIN_SD_MM), math.log(FIELDS_MAX_SD_MM)),
-    (-math.atanh(FIELDS_MAX_ABS_CORR), math.atanh(FIELDS_MAX_ABS_CORR)),
-]
+_FIELDS_BOUNDS = _make_bounds(
+    FIELDS_MAX_SHIFT_MM, (FIELDS_MIN_SD_MM, FIELDS_MAX_SD_MM), FIELDS_MAX_ABS_CORR
+)
 # Nazwa S20 nie mówi, czy to część wewnętrzna, czy zewnętrzna, więc wiarygodność miewa kilka
 # maksimów. Startujemy z lokalnych minimów −log L na siatce przesunięć co 10 mm.
 _FIELDS_GRID_MM = np.linspace(-FIELDS_MAX_SHIFT_MM, FIELDS_MAX_SHIFT_MM, 11)
@@ -687,26 +721,6 @@ def _fit_fields(
     if zero:
         return Profile((0.0, 0.0), (sx * sx, 0.0, sy * sy)), optima
     return Profile.from_sd((float(shift[0]), float(shift[1])), (sx, sy), rho), optima
-
-
-def _bound_warnings(
-    profile: Profile, max_shift: float, sd_limits: tuple[float, float], max_corr: float
-) -> list[str]:
-    """Ostrzeżenia o parametrach na ograniczeniu: to granica szacowania, a nie pomiar."""
-
-    def at(value: float, limit: float) -> bool:
-        return math.isclose(value, limit, rel_tol=1e-4)
-
-    out = []
-    for axis, shift, sd in zip(("poziomie", "pionie"), profile.shift, profile.sd, strict=True):
-        if at(abs(shift), max_shift):
-            out.append(f"przesunięcie w {axis} na ograniczeniu ±{max_shift:g} mm")
-        for limit in sd_limits:
-            if at(sd, limit):
-                out.append(f"rozrzut w {axis} na ograniczeniu {limit:g} mm")
-    if at(abs(profile.corr), max_corr):
-        out.append(f"korelacja na ograniczeniu ±{max_corr:g}".replace(".", ","))
-    return out
 
 
 def estimate_from_fields(

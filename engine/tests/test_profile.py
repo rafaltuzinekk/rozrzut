@@ -329,3 +329,20 @@ def test_max_likelihood_beats_dropping_misses() -> None:
     rmse_ml = np.sqrt((np.array(errors_ml) ** 2).mean(axis=0))
     rmse_drop = np.sqrt((np.array(errors_drop) ** 2).mean(axis=0))
     assert np.all(rmse_ml < rmse_drop), (rmse_ml, rmse_drop)
+
+
+def test_miss_is_not_ignored_when_the_group_is_tight() -> None:
+    # Przy rozrzucie ok. 2 mm P(r > 225,5) jest mniejsze niż najmniejsza liczba zmiennoprzecinkowa,
+    # więc start z samych momentów nie widzi pudła.
+    points = np.random.default_rng(2).normal(0.0, 2.0, size=(6, 2))
+    assert max(target_profile("BULL", points).sd) < 3.0
+    with_miss = censored_ml("BULL", points, 1)
+    assert max(with_miss.sd) > 40.0
+
+
+def test_flat_group_with_miss_stays_within_bounds() -> None:
+    # Prawie ta sama wysokość lotek: bez ograniczeń jedno dopasowanie trwało 44 s.
+    p = censored_ml("T20", [(-30.0, 103.0), (5.0, 103.1), (28.0, 103.0)], 1)
+    assert p.sd[1] == pytest.approx(2.0)
+    assert p.sd[0] <= 300.0
+    assert abs(p.corr) <= 0.9 + 1e-9

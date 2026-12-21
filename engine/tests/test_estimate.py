@@ -345,6 +345,15 @@ def test_bootstrap_with_misses_uses_max_likelihood() -> None:
     assert all(math.isfinite(v) for v in (ci.sd_y.low, ci.sd_y.high))
 
 
+def test_censored_target_on_bound_has_warning() -> None:
+    flat = [(-30.0, 103.0), (5.0, 103.1), (28.0, 103.0), MISS]
+    result = estimate_profile([make_series("s", "T20", flat)], n_boot=0)
+    warnings = result.targets["T20"].warnings
+    assert any("rozrzut w pionie na ograniczeniu 2 mm" in w for w in warnings)
+    regular = estimate_profile([censored_series()], n_boot=0)
+    assert regular.targets["T20"].warnings == ()
+
+
 # --- z samych pól ----------------------------------------------------------------------------
 
 
