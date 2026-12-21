@@ -1,0 +1,220 @@
+"""Prawdopodobieństwa pól tarczy dla dwuwymiarowego rozkładu normalnego trafień.
+
+Jedna funkcja liczy je dla szacowania z samych pól, uciętych pudeł (r > 225,5 mm) i mapy
+celowania. Całka w układzie biegunowym o środku w środku tarczy, bo tam granice pól są proste:
+
+- wzdłuż promienia ∫ r·φ(r·u) dr ma postać zamkniętą (exp i Φ),
+- po kącie złożona kwadratura Gaussa–Legendre'a, 16 węzłów na przedział, przedziały wewnątrz
+  sektorów 18° nie szersze niż jedno „kątowe” odchylenie standardowe σ_min / max(ρ, σ_max),
+  gdzie ρ to odległość środka rozkładu od środka tarczy. σ_max w mianowniku obsługuje środek
+  rozkładu blisko środka tarczy: wtedy szerokość szczytu po kącie to ok. σ_min / σ_max.
+
+Kąt θ liczymy zgodnie z ruchem wskazówek zegara od góry, więc kierunek to u = (sin θ, cos θ).
+"""
+
+import math
+
+import numpy as np
+from numpy.typing import ArrayLike, NDArray
+from scipy.special import ndtr
+
+from rozrzut.board import (
+    R_DOUBLE_BULL,
+    R_DOUBLE_INNER,
+    R_DOUBLE_OUTER,
+    R_SINGLE_BULL,
+    R_TREBLE_INNER,
+    R_TREBLE_OUTER,
+    SECTOR_DEG,
+    SECTORS,
+)
+
+SEGMENT_ORDER: tuple[str, ...] = (
+    ("DB", "SB")
+    + tuple(f"S{n}" for n in range(1, 21))
+    + tuple(f"D{n}" for n in range(1, 21))
+    + tuple(f"T{n}" for n in range(1, 21))
+    + ("0",)
+)
+# Odchylenia poniżej rozdzielczości zapisu współrzędnych podnosimy do tej wartości.
+MIN_SD_MM = 0.1
+# Górna granica pamięci roboczej jednego wywołania; duże siatki liczymy porcjami.
+MAX_BYTES = 200_000_000
+
+_NODES = 16
+_GL_X, _GL_W = np.polynomial.legendre.leggauss(_NODES)
+_SECTOR_RAD = math.radians(SECTOR_DEG)
+_N_SECTORS = len(SECTORS)
+# Szacunek pamięci na jeden węzeł kąta jednego punktu: tablice pośrednie po 8 bajtów.
+_BYTES_PER_NODE = 8 * 24
+
+# Przedziały promienia: DB, SB, pojedyncze wewnętrzne, potrójne, pojedyncze zewnętrzne, podwójne,
+# poza polem punktowanym.
+_RADII = (
+    0.0,
+    R_DOUBLE_BULL,
+    R_SINGLE_BULL,
+    R_TREBLE_INNER,
+    R_TREBLE_OUTER,
+    R_DOUBLE_INNER,
+    R_DOUBLE_OUTER,
+    math.inf,
+)
+_INDEX = {name: i for i, name in enumerate(SEGMENT_ORDER)}
+
+
+def _validate(mean: ArrayLike, cov: ArrayLike) -> tuple[NDArray, NDArray, tuple[int, ...]]:
+    mean = np.asarray(mean, dtype=float)
+    cov = np.asarray(cov, dtype=float)
+    if mean.ndim < 1 or mean.shape[-1] != 2:
+        raise ValueError(f"mean ma mieć ostatni wymiar 2, a ma kształt {mean.shape}")
+    if cov.shape[-2:] != (2, 2) or cov.shape[:-2] != mean.shape[:-1]:
+        raise ValueError(f"cov ma mieć kształt {mean.shape[:-1] + (2, 2)}, a ma {cov.shape}")
+    if not (np.all(np.isfinite(mean)) and np.all(np.isfinite(cov))):
+        raise ValueError("mean i cov muszą być skończone")
+    lead = mean.shape[:-1]
+    mean = mean.reshape(-1, 2)
+    cov = cov.reshape(-1, 2, 2)
+    scale = np.maximum(1.0, np.abs(cov).max(axis=(1, 2)))
+    if np.any(np.abs(cov[:, 0, 1] - cov[:, 1, 0]) > 1e-9 * scale):
+        raise ValueError("macierz kowariancji musi być symetryczna")
+    return mean, cov, lead
+
+
+def _floored(cov: NDArray) -> tuple[NDArray, NDArray, NDArray]:
+    """Kowariancja z wartościami własnymi co najmniej MIN_SD_MM², najmniejsze i największe σ."""
+    sym = 0.5 * (cov + np.swapaxes(cov, 1, 2))
+    values, vectors = np.linalg.eigh(sym)
+    scale = np.maximum(1.0, np.abs(values).max(axis=1))
+    if np.any(values[:, 0] < -1e-9 * scale):
+        raise ValueError("macierz kowariancji nie może mieć ujemnych wartości własnych")
+    values = np.maximum(values, MIN_SD_MM**2)
+    floored = np.einsum("nij,nj,nkj->nik", vectors, values, vectors)
+    return floored, np.sqrt(values[:, 0]), np.sqrt(values[:, 1])
+
+
+def _panels(mean: NDArray, sd_min: NDArray, sd_max: NDArray, refine: int) -> NDArray:
+    """Liczba przedziałów kąta na sektor: przedział nie szerszy niż σ_min / max(ρ, σ_max)."""
+    rho = np.hypot(mean[:, 0], mean[:, 1])
+    width = sd_min / np.maximum(rho, sd_max)
+    return np.ceil(_SECTOR_RAD / width).astype(int).clip(min=1) * refine
+
+
+def _angle_nodes(panels: int) -> tuple[NDArray, NDArray]:
+    """Węzły i wagi kąta dla wszystkich sektorów; sektor i to kąty i·18° ± 9°."""
+    edges = np.linspace(-_SECTOR_RAD / 2, _SECTOR_RAD / 2, panels + 1)
+    half = np.diff(edges) / 2
+    mid = (edges[:-1] + edges[1:]) / 2
+    local = (mid[:, None] + half[:, None] * _GL_X[None, :]).ravel()
+    weights = (half[:, None] * _GL_W[None, :]).ravel()
+    centers = np.arange(_N_SECTORS) * _SECTOR_RAD
+    theta = (centers[:, None] + local[None, :]).ravel()
+    return theta, np.tile(weights, _N_SECTORS)
+
+
+def _delta_ndtr(t1: NDArray, t2: NDArray) -> NDArray:
+    """Φ(t2) − Φ(t1) bez utraty dokładności w górnym ogonie."""
+    upper = t1 > 0
+    return np.where(upper, ndtr(-t1) - ndtr(-t2), ndtr(t2) - ndtr(t1))
+
+
+def _ray_mass(mean: NDArray, cov: NDArray, radii: tuple[float, ...], panels: int) -> NDArray:
+    """Masa rozkładu w pierścieniach [radii[k], radii[k+1]] każdego sektora: (n, len−1, 20).
+
+    Wszystkie punkty dostają tę samą liczbę przedziałów kąta, więc wynik punktu nie zależy od
+    tego, z jakimi innymi punktami jest liczony.
+    """
+    theta, weights = _angle_nodes(panels)
+    ux, uy = np.sin(theta), np.cos(theta)
+    det = cov[:, 0, 0] * cov[:, 1, 1] - cov[:, 0, 1] ** 2
+    p00 = cov[:, 1, 1] / det
+    p11 = cov[:, 0, 0] / det
+    p01 = -cov[:, 0, 1] / det
+    pmx = p00 * mean[:, 0] + p01 * mean[:, 1]
+    pmy = p01 * mean[:, 0] + p11 * mean[:, 1]
+    c = (mean[:, 0] * pmx + mean[:, 1] * pmy)[:, None]
+    a = p00[:, None] * ux**2 + 2 * p01[:, None] * ux * uy + p11[:, None] * uy**2
+    b = pmx[:, None] * ux + pmy[:, None] * uy
+    norm = (1 / (2 * math.pi * np.sqrt(det)))[:, None]
+    m = b / a
+    s = 1 / np.sqrt(a)
+    kappa = np.maximum(c - b * m, 0.0)
+    # Część z Φ: norm · exp(−κ/2) · m · s · √(2π) · ΔΦ.
+    phi_factor = norm * np.exp(-kappa / 2) * m * s * math.sqrt(2 * math.pi)
+    del kappa
+
+    def q_exp(r: float) -> NDArray:
+        if math.isinf(r):
+            return np.zeros_like(a)
+        return np.exp(-(a * r * r - 2 * b * r + c) / 2)
+
+    def t(r: float) -> NDArray:
+        if math.isinf(r):
+            return np.full_like(a, math.inf)
+        return (r - m) / s
+
+    out = np.empty((mean.shape[0], len(radii) - 1, _N_SECTORS))
+    e_low, t_low = q_exp(radii[0]), t(radii[0])
+    for k in range(len(radii) - 1):
+        e_high, t_high = q_exp(radii[k + 1]), t(radii[k + 1])
+        mass = norm / a * (e_low - e_high) + phi_factor * _delta_ndtr(t_low, t_high)
+        mass *= weights
+        out[:, k, :] = mass.reshape(mean.shape[0], _N_SECTORS, -1).sum(axis=2)
+        e_low, t_low = e_high, t_high
+    return out
+
+
+def _sector_masses(
+    mean: ArrayLike, cov: ArrayLike, radii: tuple[float, ...], refine: int, max_bytes: int
+) -> tuple[NDArray, tuple[int, ...]]:
+    mean, cov, lead = _validate(mean, cov)
+    cov, sd_min, sd_max = _floored(cov)
+    panels = _panels(mean, sd_min, sd_max, refine)
+    out = np.empty((mean.shape[0], len(radii) - 1, _N_SECTORS))
+    for count in np.unique(panels):
+        idx = np.flatnonzero(panels == count)
+        nodes = int(count) * _NODES * _N_SECTORS
+        chunk = max(1, max_bytes // (nodes * _BYTES_PER_NODE))
+        for start in range(0, idx.size, chunk):
+            part = idx[start : start + chunk]
+            out[part] = _ray_mass(mean[part], cov[part], radii, int(count))
+    return out, lead
+
+
+def segment_probabilities(
+    mean: ArrayLike, cov: ArrayLike, *, max_bytes: int = MAX_BYTES, refine: int = 1
+) -> NDArray[np.float64]:
+    """Prawdopodobieństwa pól w kolejności SEGMENT_ORDER; "0" to r > 170 mm.
+
+    mean (..., 2): środek rozkładu trafień w mm (punkt celowania + przesunięcie),
+    cov (..., 2, 2) w mm². Zwraca (..., 63). Liczy porcjami w granicy max_bytes pamięci.
+    refine > 1 zagęszcza kwadraturę kąta, tylko do sprawdzania dokładności.
+    """
+    masses, lead = _sector_masses(mean, cov, _RADII, refine, max_bytes)
+    n = masses.shape[0]
+    out = np.zeros((n, len(SEGMENT_ORDER)))
+    out[:, _INDEX["DB"]] = masses[:, 0].sum(axis=1)
+    out[:, _INDEX["SB"]] = masses[:, 1].sum(axis=1)
+    out[:, _INDEX["0"]] = masses[:, 6].sum(axis=1)
+    for i, number in enumerate(SECTORS):
+        out[:, _INDEX[f"S{number}"]] = masses[:, 2, i] + masses[:, 4, i]
+        out[:, _INDEX[f"T{number}"]] = masses[:, 3, i]
+        out[:, _INDEX[f"D{number}"]] = masses[:, 5, i]
+    np.clip(out, 0.0, 1.0, out=out)
+    return out.reshape(lead + (len(SEGMENT_ORDER),))
+
+
+def outside_probability(
+    mean: ArrayLike, cov: ArrayLike, radius: float, *, max_bytes: int = MAX_BYTES
+) -> NDArray[np.float64]:
+    """P(r > radius) od środka tarczy, np. pudło poza tarczą dla radius = 225,5 mm."""
+    masses, lead = _sector_masses(mean, cov, (radius, math.inf), 1, max_bytes)
+    return np.clip(masses[:, 0].sum(axis=1), 0.0, 1.0).reshape(lead)
+
+
+def segment_probability_map(mean: ArrayLike, cov: ArrayLike) -> dict[str, float]:
+    """Prawdopodobieństwa pól dla jednego rozkładu jako słownik pole → prawdopodobieństwo."""
+    probs = segment_probabilities(mean, cov)
+    if probs.ndim != 1:
+        raise ValueError("segment_probability_map przyjmuje jeden rozkład")
+    return {name: float(p) for name, p in zip(SEGMENT_ORDER, probs, strict=True)}
