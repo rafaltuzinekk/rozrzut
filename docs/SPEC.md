@@ -13,7 +13,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Od 170 do 225,5 mm lotka jest w tarczy, ale nie punktuje (`0` z pozycją). Dalej jest poza tarczą.
    - **Cele:** BULL w (0, 0), T1–T20 na r = 103 i D1–D20 na r = 166, na środku kąta sektora. Pojedyncze pola, z podziałem na część wewnętrzną i zewnętrzną, dochodzą razem ze strategią.
 2. **Profil.** Punkt trafienia = punkt celowania + przesunięcie + szum normalny 2D. Rozrzut to odchylenie standardowe w poziomie i w pionie (σx, σy, nie promień), do tego korelacja. Przesunięcie i osie są w układzie tarczy i nie obracają się z celem.
-   - **Profil celu** j liczymy z n_j lotek z pozycją rzuconych w ten cel.
+   - **Profil celu** j liczymy z n_j lotek rzuconych w ten cel: lotek z pozycją plus pudeł bez pozycji, bo pudła wchodzą do największej wiarygodności. Lotki odbite (`X`) się nie liczą. Ta sama definicja n_j obowiązuje w profilu wspólnym i w profilu w punkcie celowania.
    - **Profil wspólny:** kowariancję liczymy wewnątrz każdego celu, względem jego własnej średniej, i łączymy z wagami n_j − 1. Przesunięcie to średnia przesunięć celów z wagami n_j.
    - **Profil w punkcie celowania** p zmienia się płynnie, bez skoków na granicach pól. Tym wzorem uśredniamy przesunięcie i macierz kowariancji:
      ```
@@ -24,10 +24,18 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Mapa, strategia i mecz dostają funkcję: punkt celowania → profil.
 3. **Szacowanie.**
    - Profil celu liczymy ze współrzędnych: średnia i kowariancja z dzielnikiem n − 1.
-   - Pudło poza tarczą (`0` bez pozycji) to obserwacja ucięta: wiemy tylko, że r > 225,5. Jeśli takie są, zamiast wzorów liczymy największą wiarygodność. Nie usuwamy ich po cichu.
-   - Lotki odbite (`X`) pomijamy w profilu i zakładamy, że odbicie nie zależy od miejsca trafienia. Wynik podaje ich odsetek i ostrzega, gdy przekracza 5%.
-   - Przedziały ufności 95%: bootstrap percentylowy, 2000 losowań, stałe ziarno. Losujemy całe podejścia, nie pojedyncze lotki.
-   - Z samych pól (dane zawodowców): największa wiarygodność, przedziały z bootstrapu parametrycznego. Nazwa `S20` nie mówi, czy lotka trafiła w część wewnętrzną, czy zewnętrzną.
+   - Pudło poza tarczą (`0` bez pozycji) to obserwacja ucięta: wiemy tylko, że r > 225,5 (od środka tarczy). Jeśli takie są, zamiast wzorów liczymy największą wiarygodność. Nie usuwamy ich po cichu. Kowariancję z największej wiarygodności mnożymy przez n/(n − 1), gdzie n to lotki z pozycją plus pudła bez pozycji, żeby bez pudeł zgadzała się ze zwykłym wzorem. Wartości w `shared/control/profile.json` są bez tej poprawki.
+   - Lotki odbite (`X`) pomijamy w profilu i zakładamy, że odbicie nie zależy od miejsca trafienia. Odsetek `X` = lotki `X` / wszystkie rzucone lotki, razem z pudłami. Liczymy go osobno dla każdego celu i dla całości, a ostrzeżenie pojawia się, gdy przekracza 5%, w obu miejscach niezależnie.
+   - Przedziały ufności 95%: bootstrap percentylowy, 2000 losowań, stałe ziarno. Losujemy całe podejścia, nie pojedyncze lotki, osobno w każdym celu.
+   - Z samych pól (dane zawodowców): największa wiarygodność, przedziały z bootstrapu parametrycznego. Nazwa `S20` nie mówi, czy lotka trafiła w część wewnętrzną, czy zewnętrzną. Jest opcja ustalonego przesunięcia (0, 0) i korelacji 0, potrzebna dla danych zawodowców.
+   - **Prawdopodobieństwa pól** dla rozkładu normalnego liczy jedna funkcja, z której korzystają szacowanie z pól, ucięte pudła i mapa celowania. Całka w układzie biegunowym o środku w środku tarczy: po promieniu postać zamknięta (exp i Φ), po kącie kwadratura Gaussa–Legendre'a z przedziałami nie szerszymi niż jedno „kątowe” odchylenie standardowe. Błąd na pole najwyżej 1e-9. Duże siatki liczymy porcjami, w granicy ok. 200 MB pamięci, a wynik nie zależy od wielkości porcji. Odchylenia standardowe poniżej 0,1 mm (rozdzielczość zapisu) podnosimy do 0,1 mm.
+   - **Przypadki brzegowe:**
+     1. Cel z 1 lotką z pozycją ma przesunięcie, ale nie ma kowariancji; w profilu w punkcie w jej miejsce wchodzi kowariancja wspólna. Cel z 2 lotkami ma kowariancję i dostaje ostrzeżenie. Przedziały ufności celu tylko przy co najmniej 2 podejściach. Przy pudłach bez pozycji i mniej niż 3 lotkach z pozycją cel nie ma profilu i nie wchodzi do wspólnego; wynik podaje liczbę tych pudeł z ostrzeżeniem.
+     2. Przy jednym celu profil wspólny jest profilem tego celu.
+     3. Gdy wszystkie lotki są w jednym punkcie, profil ma rozrzut 0 i korelację 0, z ostrzeżeniem.
+     4. Cel z samymi `X` albo samymi pudłami bez pozycji nie ma profilu; wynik ostrzega i liczy te lotki.
+     5. Bez żadnego celu z profilem szacowanie kończy się błędem z komunikatem.
+     6. Gdy suma n_j − 1 po celach z profilem wynosi 0 (np. kilka celów po jednej lotce z pozycją), kowariancji wspólnej nie ma i szacowanie kończy się błędem: potrzebne są co najmniej 2 lotki z pozycją w jednym celu. Losowanie bootstrapu, które da taki układ, powtarzamy, a liczbę powtórzeń podajemy.
 4. **Gdzie celować.** Oczekiwane punkty jednej lotki dla każdego punktu celowania na siatce 1 mm w obrębie r ≤ 170, z błędem obliczenia najwyżej 0,05 pkt. Wynik z 3 lotek to 3 × wynik jednej.
 5. **Strategia 501.** Start bez podwójnej, koniec na podwójnej albo DB. „Bust” (wynik poniżej zera, równy 1 albo zero bez podwójnej) kończy podejście i cofa wynik do stanu z jego początku. `0` i `X` to lotki rzucone za 0. W zapisie gry 501 lotka po wygranej albo po „bust” w tym samym podejściu to błąd. Serii treningowych to nie dotyczy.
    - Stan to (wynik na początku podejścia, obecny wynik, lotki w ręce), bo „bust” cofa do wyniku z początku. Programowanie dynamiczne daje dla każdego stanu cel o minimalnej oczekiwanej liczbie podejść do zera. Celowy „bust” jest dozwolony.
@@ -67,9 +75,9 @@ Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kier
 | 30 mm | 40,9 | 44,2 (okolice T19) |
 | 40 mm | 36,5 | 40,8 (pole 7, w stronę środka) |
 
-Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`.
+Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`.
 
-Odzyskiwanie profilu: 99 lotek w środek, przesunięcie (4, −7), rozrzut 19 × 26 mm, 200 powtórzeń ze stałym ziarnem. Typowy błąd (RMSE) rozrzutu, osobno dla każdej osi: ze współrzędnych poniżej 3 mm, z samych pól poniżej 3,5 mm (symulacja przed etapem 2 dała 2,5 i 3,0 mm). Pełna wersja jest testem `slow`.
+Odzyskiwanie profilu: 99 lotek w środek, przesunięcie (4, −7), rozrzut 19 × 26 mm, 200 powtórzeń ze stałym ziarnem. Typowy błąd (RMSE) rozrzutu, osobno dla każdej osi: ze współrzędnych poniżej 3 mm, z samych pól poniżej 4,0 mm. Symulacja z 2000 powtórzeń dała ze współrzędnych 1,4 i 1,8 mm, a z pól 2,4 mm w poziomie i 3,3 mm w pionie (wcześniejsze 2,5 i 3,0 mm opierały się na słabym założeniu o korelacji). Pełna wersja jest testem `slow`. Wersja krótka ma 30 powtórzeń i progi 3 mm dla współrzędnych oraz 5,0 mm dla pól.
 
 Zawodowcy (T20, sezon 2019, źródło w `data/README.md`), przy założeniu celowania w środek T20: van Gerwen 45,3% trafień, rozrzut ok. 8,8 × 6,2 mm; Wade 38,0%, ok. 8,8 × 7,6 mm.
 
