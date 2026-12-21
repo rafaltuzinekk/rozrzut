@@ -1,0 +1,4 @@
+session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso
+aaa,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:00:05.000Z
+aaa,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:00:05.000Z
+bbb,BULL,0.00,0.00,1,1,1,3,2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:02.000Z
