@@ -1,12 +1,7 @@
 import os
-from pathlib import Path
 
 import pytest
 from hypothesis import settings
-
-ROOT = Path(__file__).resolve().parents[2]
-SHARED = ROOT / "shared"
-DATA = Path(__file__).resolve().parent / "data"
 
 settings.register_profile("default", max_examples=100)
 settings.register_profile("ci", max_examples=500, derandomize=True)
