@@ -68,7 +68,7 @@ class Profile:
         sx, sy = self.sd
         if sx == 0.0 or sy == 0.0:
             return 0.0
-        return xy / (sx * sy)
+        return min(max(xy / (sx * sy), -1.0), 1.0)
 
     def matrix(self) -> NDArray[np.float64]:
         xx, xy, yy = self._require_cov()
@@ -101,6 +101,8 @@ def _moments(target: str, points: NDArray) -> Profile:
     if points.shape[0] < 2:
         return Profile(shift, None)
     centered = offsets - mean
+    # Ta sama współrzędna we wszystkich lotkach to dokładnie zero, a nie szum zaokrągleń średniej.
+    centered[:, np.ptp(points, axis=0) == 0.0] = 0.0
     cov = centered.T @ centered / (points.shape[0] - 1)
     return Profile(shift, _as_cov(cov))
 

@@ -91,6 +91,25 @@ def test_all_throws_in_one_point_give_zero_spread() -> None:
     assert p.corr == 0.0
 
 
+@pytest.mark.parametrize("target", ["BULL", "T20", "T19"])
+@pytest.mark.parametrize("n", [3, 7, 10, 30])
+def test_identical_throws_give_exactly_zero_spread(target: str, n: int) -> None:
+    # (3,3; 101,7) nie ma dokładnego zapisu binarnego, więc średnia zostawia szum rzędu 1e-15.
+    p = target_profile(target, [(3.3, 101.7)] * n)
+    assert p.cov == (0.0, 0.0, 0.0)
+    assert p.corr == 0.0
+
+
+def test_identical_coordinate_gives_zero_spread_on_that_axis() -> None:
+    p = target_profile("T19", [(3.3, 90.0), (3.3, 101.7), (3.3, 97.1)])
+    assert p.sd[0] == 0.0 and p.sd[1] > 1.0
+    assert p.corr == 0.0
+
+
+def test_correlation_never_exceeds_one() -> None:
+    assert Profile((0.0, 0.0), (0.1, 0.1 + 1e-16, 0.1)).corr <= 1.0
+
+
 @pytest.mark.parametrize(
     "points", [np.empty((0, 2)), np.array([[0.0, math.nan]]), np.array([1.0, 2.0])]
 )
