@@ -409,9 +409,9 @@ def test_fields_with_zero_shift_and_correlation() -> None:
 
 def test_fields_parametric_bootstrap_is_reproducible() -> None:
     counts = {"T20": _sample_counts("T20", 300, (0.0, 0.0), (15.0, 20.0), 0.0, 4)}
-    a = estimate_from_fields(counts, n_boot=10, seed=1)
-    b = estimate_from_fields(counts, n_boot=10, seed=1)
-    c = estimate_from_fields(counts, n_boot=10, seed=2)
+    a = estimate_from_fields(counts, zero_shift_and_corr=True, n_boot=10, seed=1)
+    b = estimate_from_fields(counts, zero_shift_and_corr=True, n_boot=10, seed=1)
+    c = estimate_from_fields(counts, zero_shift_and_corr=True, n_boot=10, seed=2)
     assert a.ci == b.ci
     assert a.ci != c.ci
     for value, interval in zip(a.profile.sd, (a.ci.sd_x, a.ci.sd_y), strict=True):
