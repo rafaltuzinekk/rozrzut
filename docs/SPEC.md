@@ -48,11 +48,14 @@ Kolumny opisuje `data/README.md`. Plik sprawdzamy w całości i zgłaszamy wszys
 - pole różne od wyznaczonego ze współrzędnych albo tylko jedna współrzędna;
 - `X` z pozycją albo pole inne niż `0` i `X` bez pozycji;
 - `0` z pozycją przy r ≤ 170 albo r > 225,6 (krawędź tarczy plus 0,1 mm na zaokrąglenie);
-- `throw_no` niekolejne od 1 w serii, powtórzone albo niezgodne z `visit` i `dart`.
+- `throw_no` niekolejne od 1 w serii, powtórzone albo niezgodne z `visit` i `dart`;
+- data w złej postaci albo nieistniejąca: w eksporcie `time_iso` i `session_updated_iso` to `RRRR-MM-DDTGG:MM:SS[.ułamek]Z` (tylko UTC), w wersji publicznej `time_iso` to sama `RRRR-MM-DD`; o postaci decyduje obecność kolumny `session_updated_iso`;
+- różny cel albo różne `session_updated_iso` w wierszach jednej serii;
+- nieznana albo powtórzona kolumna, separator inny niż przecinek, plik bez nagłówka, plik nie w UTF-8.
 
-Pusta współrzędna nigdy nie zamienia się w zero.
+Pusta współrzędna nigdy nie zamienia się w zero. Kolejność kolumn i wierszy jest dowolna. BOM i końce linii CRLF lub CR są dozwolone, puste linie pomijamy. Plik z samym nagłówkiem jest poprawny i nie ma serii.
 
-Każdy eksport zawiera wszystkie serie z telefonu, więc pliki się pokrywają. Dla każdego `session_id` bierzemy wersję z najpóźniejszym `session_updated_iso`. Ta sama chwila przy różnej treści to błąd. Wersja publiczna nie ma tej kolumny, więc jej serie nie mogą się powtarzać w innym pliku.
+Każdy eksport zawiera wszystkie serie z telefonu, więc pliki się pokrywają. Dla każdego `session_id` bierzemy wersję z najpóźniejszym `session_updated_iso`. Ta sama chwila przy różnej treści to błąd. Wersja publiczna nie ma tej kolumny i ma inne `session_id`, więc nie łączymy jej z eksportami ani z drugą wersją publiczną: te same rzuty policzyłyby się dwa razy.
 
 ## Wartości kontrolne
 Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kierunkach, bez przesunięcia:
