@@ -1,0 +1,74 @@
+"""Zasady 501 dla jednego podejścia: start bez podwójnej, koniec na podwójnej albo DB.
+
+„Bust” (wynik poniżej zera, równy 1 albo zero bez podwójnej) kończy podejście i cofa wynik do
+stanu z jego początku. Zasady są w docs/SPEC.md, punkt „Strategia 501”.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from functools import reduce
+from typing import Literal
+
+import numpy as np
+
+from rozrzut.board import segment_score
+
+START_SCORE = 501
+MIN_SCORE = 2
+DARTS_PER_VISIT = 3
+
+
+class RulesError(ValueError):
+    """Zapis gry niezgodny z zasadami. Komunikat trafia do użytkownika."""
+
+
+@dataclass(frozen=True)
+class Visit:
+    start: int
+    remaining: int  # po „bust” równe start
+    darts: int  # lotki faktycznie rzucone
+    status: Literal["open", "done", "won", "bust"]
+
+    @property
+    def points(self) -> int:
+        return self.start - self.remaining
+
+
+def is_double(segment: str) -> bool:
+    """Czy pole kończy lega: D1–D20 albo DB."""
+    return segment.startswith("D")
+
+
+def score_after(remaining: int, segment: str) -> int | None:
+    """Wynik po jednej lotce albo None, gdy to „bust”. 0 oznacza wygraną."""
+    left = remaining - segment_score(segment)
+    if left >= MIN_SCORE or (left == 0 and is_double(segment)):
+        return left
+    return None
+
+
+def new_visit(start: int) -> Visit:
+    valid = isinstance(start, (int, np.integer)) and not isinstance(start, bool)
+    if not valid or not MIN_SCORE <= start <= START_SCORE:
+        raise RulesError(
+            f"wynik ma być liczbą całkowitą od {MIN_SCORE} do {START_SCORE}, a jest {start!r}"
+        )
+    return Visit(int(start), int(start), 0, "open")
+
+
+def throw(visit: Visit, segment: str) -> Visit:
+    """Podejście po kolejnej lotce. Lotka po wygranej, „bust” albo trzeciej lotce to błąd."""
+    if visit.status != "open":
+        raise RulesError(f"podejście jest skończone po {visit.darts}. lotce, a jest kolejna")
+    darts = visit.darts + 1
+    left = score_after(visit.remaining, segment)
+    if left is None:
+        return Visit(visit.start, visit.start, darts, "bust")
+    if left == 0:
+        return Visit(visit.start, 0, darts, "won")
+    return Visit(visit.start, left, darts, "done" if darts == DARTS_PER_VISIT else "open")
+
+
+def play_visit(start: int, segments: Iterable[str]) -> Visit:
+    """Podejście od wyniku start. Przed trzecią lotką, bez wygranej i „bust”, zostaje „open”."""
+    return reduce(throw, segments, new_visit(start))

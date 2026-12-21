@@ -1,0 +1,121 @@
+{
+ "note": "Dokładne wartości oczekiwane policzone niezależnie od kodu projektu (łańcuch Markowa po podejściach), prosta strategia testowa, start od podanego wyniku, wyjście podwójną.",
+ "strategy": "Powyżej 60: T20. Parzysty do 40: podwójna wynik/2. 41-60: pojedyncza wynik-40. Nieparzysty do 39: pojedyncza wynik-p, p to największa z liczb 32, 16, 8, 4, 2 mniejsza od wyniku, przy której wynik-p <= 20. Cele: środek T20 (r = 103), środek podwójnej (r = 166), środek zewnętrznej części pojedynczej (r = 134,5).",
+ "relative_tolerance": 0.001,
+ "cases": [
+  {
+   "shift": [
+    0,
+    0
+   ],
+   "sd": [
+    9,
+    7
+   ],
+   "corr": 0,
+   "legs": [
+    {
+     "start": 501,
+     "expected_darts": 16.9845,
+     "expected_visits": 6.0728,
+     "finish_in_first_visit": 0.0
+    },
+    {
+     "start": 170,
+     "expected_darts": 7.1697,
+     "expected_visits": 2.7648,
+     "finish_in_first_visit": 0.0
+    },
+    {
+     "start": 40,
+     "expected_darts": 2.53,
+     "expected_visits": 1.3048,
+     "finish_in_first_visit": 0.78734
+    },
+    {
+     "start": 3,
+     "expected_darts": 3.9834,
+     "expected_visits": 1.843,
+     "finish_in_first_visit": 0.53636
+    }
+   ],
+   "three_dart_average_501": 88.492
+  },
+  {
+   "shift": [
+    0,
+    0
+   ],
+   "sd": [
+    20,
+    20
+   ],
+   "corr": 0,
+   "legs": [
+    {
+     "start": 501,
+     "expected_darts": 36.4275,
+     "expected_visits": 13.1384,
+     "finish_in_first_visit": 0.0
+    },
+    {
+     "start": 170,
+     "expected_darts": 17.2652,
+     "expected_visits": 6.7534,
+     "finish_in_first_visit": 0.0
+    },
+    {
+     "start": 40,
+     "expected_darts": 8.6707,
+     "expected_visits": 3.8178,
+     "finish_in_first_visit": 0.31641
+    },
+    {
+     "start": 3,
+     "expected_darts": 12.0138,
+     "expected_visits": 6.5633,
+     "finish_in_first_visit": 0.11579
+    }
+   ],
+   "three_dart_average_501": 41.26
+  },
+  {
+   "shift": [
+    4,
+    -7
+   ],
+   "sd": [
+    19,
+    26
+   ],
+   "corr": 0.2,
+   "legs": [
+    {
+     "start": 501,
+     "expected_darts": 41.3368,
+     "expected_visits": 15.1735,
+     "finish_in_first_visit": 0.0
+    },
+    {
+     "start": 170,
+     "expected_darts": 20.3622,
+     "expected_visits": 8.1879,
+     "finish_in_first_visit": 0.0
+    },
+    {
+     "start": 40,
+     "expected_darts": 10.9501,
+     "expected_visits": 4.9319,
+     "finish_in_first_visit": 0.25083
+    },
+    {
+     "start": 3,
+     "expected_darts": 16.3643,
+     "expected_visits": 9.4072,
+     "finish_in_first_visit": 0.0791
+    }
+   ],
+   "three_dart_average_501": 36.36
+  }
+ ]
+}
