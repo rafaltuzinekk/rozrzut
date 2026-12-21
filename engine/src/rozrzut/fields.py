@@ -13,6 +13,7 @@ Kąt θ liczymy zgodnie z ruchem wskazówek zegara od góry, więc kierunek to u
 """
 
 import math
+from functools import lru_cache
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -100,8 +101,12 @@ def _panels(mean: NDArray, sd_min: NDArray, sd_max: NDArray, refine: int) -> NDA
     return np.ceil(_SECTOR_RAD / width).astype(int).clip(min=1) * refine
 
 
-def _angle_nodes(panels: int) -> tuple[NDArray, NDArray]:
-    """Węzły i wagi kąta dla wszystkich sektorów; sektor i to kąty i·18° ± 9°."""
+@lru_cache(maxsize=256)
+def _angle_nodes(panels: int) -> tuple[NDArray, NDArray, NDArray]:
+    """Wagi i kierunki (sin θ, cos θ) węzłów kąta dla wszystkich sektorów; sektor i to i·18° ± 9°.
+
+    Wynik zależy tylko od liczby przedziałów, więc jest zapamiętywany (tablice tylko do odczytu).
+    """
     edges = np.linspace(-_SECTOR_RAD / 2, _SECTOR_RAD / 2, panels + 1)
     half = np.diff(edges) / 2
     mid = (edges[:-1] + edges[1:]) / 2
@@ -109,7 +114,10 @@ def _angle_nodes(panels: int) -> tuple[NDArray, NDArray]:
     weights = (half[:, None] * _GL_W[None, :]).ravel()
     centers = np.arange(_N_SECTORS) * _SECTOR_RAD
     theta = (centers[:, None] + local[None, :]).ravel()
-    return theta, np.tile(weights, _N_SECTORS)
+    out = (np.tile(weights, _N_SECTORS), np.sin(theta), np.cos(theta))
+    for array in out:
+        array.flags.writeable = False
+    return out
 
 
 def _delta_ndtr(t1: NDArray, t2: NDArray) -> NDArray:
@@ -124,8 +132,7 @@ def _ray_mass(mean: NDArray, cov: NDArray, radii: tuple[float, ...], panels: int
     Wszystkie punkty dostają tę samą liczbę przedziałów kąta, więc wynik punktu nie zależy od
     tego, z jakimi innymi punktami jest liczony.
     """
-    theta, weights = _angle_nodes(panels)
-    ux, uy = np.sin(theta), np.cos(theta)
+    weights, ux, uy = _angle_nodes(panels)
     det = cov[:, 0, 0] * cov[:, 1, 1] - cov[:, 0, 1] ** 2
     p00 = cov[:, 1, 1] / det
     p11 = cov[:, 0, 0] / det
