@@ -9,6 +9,7 @@ from hypothesis import given, settings
 from hypothesis import strategies as st
 from scipy import integrate
 
+from rozrzut import fields as fields_module
 from rozrzut.board import R_BOARD_EDGE, SECTORS, segment_at, target_center
 from rozrzut.fields import (
     MIN_SD_MM,
@@ -256,3 +257,14 @@ def test_outside_probability_batch() -> None:
 def test_invalid_input(mean: list, cov: list) -> None:
     with pytest.raises(ValueError):
         segment_probabilities(np.array(mean), np.array(cov))
+
+
+def test_only_small_angle_grids_are_cached() -> None:
+    fields_module._cached_angle_nodes.cache_clear()
+    for panels in (1, 64, 65, 400):
+        weights, ux, uy = fields_module._angle_nodes(panels)
+        assert weights.size == ux.size == uy.size == panels * 16 * 20
+        assert weights.sum() == pytest.approx(2 * math.pi)
+    info = fields_module._cached_angle_nodes.cache_info()
+    assert info.currsize == 2
+    assert info.maxsize == 64

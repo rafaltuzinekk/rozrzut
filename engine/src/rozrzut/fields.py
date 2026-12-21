@@ -48,6 +48,8 @@ _SECTOR_RAD = math.radians(SECTOR_DEG)
 _N_SECTORS = len(SECTORS)
 # Szacunek pamięci na jeden węzeł kąta jednego punktu: tablice pośrednie po 8 bajtów.
 _BYTES_PER_NODE = 8 * 24
+# Największa siatka kąta (przedziały na sektor), którą zapamiętujemy między wywołaniami.
+_CACHED_PANELS = 64
 
 # Przedziały promienia: DB, SB, pojedyncze wewnętrzne, potrójne, pojedyncze zewnętrzne, podwójne,
 # poza polem punktowanym.
@@ -101,12 +103,23 @@ def _panels(mean: NDArray, sd_min: NDArray, sd_max: NDArray, refine: int) -> NDA
     return np.ceil(_SECTOR_RAD / width).astype(int).clip(min=1) * refine
 
 
-@lru_cache(maxsize=256)
 def _angle_nodes(panels: int) -> tuple[NDArray, NDArray, NDArray]:
     """Wagi i kierunki (sin θ, cos θ) węzłów kąta dla wszystkich sektorów; sektor i to i·18° ± 9°.
 
-    Wynik zależy tylko od liczby przedziałów, więc jest zapamiętywany (tablice tylko do odczytu).
+    Wynik zależy tylko od liczby przedziałów, więc małe siatki są zapamiętywane. Duże liczymy
+    za każdym razem: jedna może zajmować kilkadziesiąt MB, a kilkaset takich kilka GB.
     """
+    if panels <= _CACHED_PANELS:
+        return _cached_angle_nodes(panels)
+    return _make_angle_nodes(panels)
+
+
+@lru_cache(maxsize=64)
+def _cached_angle_nodes(panels: int) -> tuple[NDArray, NDArray, NDArray]:
+    return _make_angle_nodes(panels)
+
+
+def _make_angle_nodes(panels: int) -> tuple[NDArray, NDArray, NDArray]:
     edges = np.linspace(-_SECTOR_RAD / 2, _SECTOR_RAD / 2, panels + 1)
     half = np.diff(edges) / 2
     mid = (edges[:-1] + edges[1:]) / 2
