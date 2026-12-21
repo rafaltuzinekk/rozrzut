@@ -1,0 +1,1 @@
+"""Silnik statystyczny projektu Rozrzut."""
