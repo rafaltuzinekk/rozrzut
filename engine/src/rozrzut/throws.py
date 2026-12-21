@@ -35,6 +35,7 @@ BASE_COLUMNS = (
     "time_iso",
 )
 UPDATED_COLUMN = "session_updated_iso"
+MERGE_SOURCE = "łączenie plików"
 
 TARGET_TOLERANCE_MM = 0.01
 # Krawędź tarczy 225,5 mm plus 0,1 mm na zaokrąglenie współrzędnych.
@@ -435,8 +436,81 @@ def read_throws(path: str | Path) -> list[Series]:
 
 
 def merge_series(files: Iterable[Sequence[Series]]) -> list[Series]:
-    raise NotImplementedError
+    """Łączy serie z kilku plików. Wynik nie zależy od kolejności plików.
+
+    Dla każdej serii wygrywa wersja z najpóźniejszym session_updated_iso. Ta sama chwila przy
+    różnej treści to błąd. Wersji publicznej (bez session_updated_iso) nie łączy się z niczym:
+    jej serie mają inne session_id niż w eksportach, więc te same rzuty liczyłyby się dwa razy.
+    """
+    files = [list(file) for file in files]
+    raw_sources = sorted({s.source for f in files for s in f if s.updated is not None})
+    public_sources = sorted({s.source for f in files for s in f if s.updated is None})
+    if public_sources and raw_sources:
+        raise MergeError(
+            [
+                Issue(
+                    MERGE_SOURCE,
+                    None,
+                    "nie można łączyć wersji surowej ("
+                    + ", ".join(raw_sources)
+                    + ") z publiczną ("
+                    + ", ".join(public_sources)
+                    + "): te same rzuty mają w nich inne session_id",
+                )
+            ]
+        )
+    if len(public_sources) > 1:
+        raise MergeError(
+            [
+                Issue(
+                    MERGE_SOURCE,
+                    None,
+                    "wersja publiczna to jeden plik, a podano kilka: " + ", ".join(public_sources),
+                )
+            ]
+        )
+
+    versions: dict[str, list[Series]] = {}
+    for file in files:
+        for series in file:
+            versions.setdefault(series.session_id, []).append(series)
+
+    merged: list[Series] = []
+    issues: list[Issue] = []
+    for session_id, candidates in sorted(versions.items()):
+        if public_sources and len(candidates) > 1:
+            issues.append(Issue(MERGE_SOURCE, None, f"seria {session_id} powtarza się"))
+            continue
+        latest = (
+            max(c.updated for c in candidates if c.updated is not None) if raw_sources else None
+        )
+        newest = sorted((c for c in candidates if c.updated == latest), key=lambda c: c.source)
+        if any(c != newest[0] for c in newest[1:]):
+            sources = ", ".join(sorted({c.source for c in newest}))
+            issues.append(
+                Issue(
+                    MERGE_SOURCE,
+                    None,
+                    f"seria {session_id} ma tę samą chwilę session_updated_iso "
+                    f"{latest.isoformat() if latest else ''} i różną treść w plikach: {sources}",
+                )
+            )
+            continue
+        merged.append(newest[0])
+    if issues:
+        raise MergeError(issues)
+    return sorted(merged, key=_order_key)
 
 
 def load_throws(paths: Iterable[str | Path]) -> list[Series]:
-    raise NotImplementedError
+    """Wczytuje kilka plików i łączy je. Najpierw zgłasza błędy ze wszystkich plików naraz."""
+    files: list[list[Series]] = []
+    issues: list[Issue] = []
+    for path in paths:
+        try:
+            files.append(read_throws(path))
+        except ThrowsFileError as error:
+            issues.extend(error.issues)
+    if issues:
+        raise ThrowsFileError(issues)
+    return merge_series(files)
