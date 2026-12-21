@@ -49,12 +49,21 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Zakończenia do 170 zależą od osobistego profilu: gracz celniejszy na D16 niż na D20 dostaje przy 48 inną radę. Liczy je telefon, jeśli pozwoli na to pomiar w etapie 3.
    - Powyżej 170 najpierw sprawdzamy, czy wystarczy celować w maksimum oczekiwanych punktów. Jeśli tak, tabel nie ma. Jeśli nie, Python liczy tabele dla siatki rozrzutów, a aplikacja bierze najbliższą.
    - Python liczy też pełną strategię jako punkt odniesienia dla aplikacji.
+   - **Symulacja lega** (jeden gracz): strategia to funkcja (wynik na początku podejścia, obecny wynik, lotki w ręce) → punkt celowania. Musi być deterministyczna, bo wołamy ją raz dla każdego stanu. Wynik startowy to liczba całkowita od 2 do 501, inny jest błędem.
+   - Lega przerywamy po 1000 podejść. Przerwane legi zostają w wyniku, a ostrzeżenie podaje ich liczbę: oczekiwana liczba lotek i podejść jest wtedy dolnym ograniczeniem, średnia z 3 lotek dotyczy tylko rozegranych podejść, a błąd Monte Carlo tego nie obejmuje.
 6. **Średnia z 3 lotek** = zdobyte punkty / lotki faktycznie rzucone × 3. Podejście z „bust” daje 0 punktów, a jego rzucone lotki się liczą.
+   - W symulacji to iloraz sum po wszystkich legach, a nie średnia ze średnich legów. Błąd Monte Carlo liczymy metodą delta, a jednostką jest leg, bo lotki w jednym legu są zależne:
+     ```
+     3 / D̄ · √( Σ(P_i − r · D_i)² / (n(n − 1)) ),  r = ΣP / ΣD
+     ```
+     P_i i D_i to punkty i lotki w legu i, D̄ to średnia liczba lotek, n to liczba legów.
+   - Błąd szansy zakończenia w pierwszym podejściu liczymy z p̃ = (k + 1)/(n + 2), a samą szansę z k/n. Bez tego przy k = 0 błąd wychodziłby równy 0.
 7. **Mecz.** Symulacja lotka po lotce: leg, set, format. Każda symulacja ma ziarno losowe i podany błąd Monte Carlo.
 
 ## Założenia i ograniczenia
 - Strategia minimalizuje oczekiwaną liczbę podejść do zera i nie patrzy na wynik rywala.
 - Pomijamy zasłanianie pola przez lotki już wbite w tarczę, zmęczenie i presję meczu.
+- Symulacja lega pomija lotki odbite (`X`), bo profil ich nie obejmuje. Średnia gracza z częstymi odbiciami jest więc trochę zawyżona.
 - Seria treningowa w jeden cel może być celniejsza niż gra, więc profil może zawyżać celność w meczu.
 
 ## Plik z rzutami
@@ -82,7 +91,7 @@ Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kier
 | 30 mm | 40,9 | 44,2 (okolice T19) |
 | 40 mm | 36,5 | 40,8 (pole 7, w stronę środka) |
 
-Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`.
+Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Dokładne oczekiwane liczby lotek i podejść dla prostej strategii są w `shared/control/leg.json`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`.
 
 Odzyskiwanie profilu: 99 lotek w środek, przesunięcie (4, −7), rozrzut 19 × 26 mm, 200 powtórzeń ze stałym ziarnem. Typowy błąd (RMSE) rozrzutu, osobno dla każdej osi: ze współrzędnych poniżej 3 mm, z samych pól poniżej 4,0 mm. Symulacja z 2000 powtórzeń dała ze współrzędnych 1,4 i 1,8 mm, a z pól 2,4 mm w poziomie i 3,3 mm w pionie (wcześniejsze 2,5 i 3,0 mm opierały się na słabym założeniu o korelacji). Pełna wersja jest testem `slow`. Wersja krótka ma 30 powtórzeń i progi 3 mm dla współrzędnych oraz 5,0 mm dla pól.
 
