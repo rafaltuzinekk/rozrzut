@@ -6,8 +6,9 @@ zapisujemy jako (xx, xy, yy) w mm².
 """
 
 import math
-from collections.abc import Mapping
-from dataclasses import dataclass
+from collections.abc import Mapping, Sequence
+from dataclasses import dataclass, replace
+from typing import Literal
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
@@ -15,6 +16,7 @@ from scipy.optimize import minimize
 
 from rozrzut.board import R_BOARD_EDGE, TARGETS, target_center
 from rozrzut.fields import MIN_SD_MM, outside_probability
+from rozrzut.throws import Series
 
 K_DEFAULT = 100.0
 H_DEFAULT_MM = 30.0
@@ -23,6 +25,9 @@ MAX_SD_MM = 1000.0
 MAX_ABS_CORR = 0.999
 # Pudła bez pozycji: największa wiarygodność potrzebuje tylu lotek z pozycją.
 MIN_POSITIONED_WITH_MISSES = 3
+N_BOOT = 2000
+SEED = 20261221
+BOUNCED_WARNING_SHARE = 0.05
 
 Cov = tuple[float, float, float]
 TargetInput = Mapping[str, tuple[int, "Profile"]]
@@ -100,17 +105,20 @@ def _moments(target: str, points: NDArray) -> Profile:
     return Profile(shift, _as_cov(cov))
 
 
-def target_profile(target: str, points: ArrayLike, n_censored: int = 0) -> Profile:
+def target_profile(
+    target: str, points: ArrayLike, n_censored: int = 0, start: Profile | None = None
+) -> Profile:
     """Profil celu z lotek z pozycją (mm od środka tarczy) i liczby pudeł bez pozycji.
 
-    Bez pudeł: średnia i kowariancja z dzielnikiem n − 1.
+    Bez pudeł: średnia i kowariancja z dzielnikiem n − 1. Z pudłami: największa wiarygodność
+    z kowariancją pomnożoną przez n/(n − 1), n = lotki z pozycją + pudła.
     """
     points = _check_points(target, points)
     if n_censored < 0:
         raise ValueError("liczba pudeł nie może być ujemna")
     if n_censored == 0:
         return _moments(target, points)
-    ml = censored_ml(target, points, n_censored)
+    ml = censored_ml(target, points, n_censored, start=start)
     assert ml.cov is not None
     n = points.shape[0] + n_censored
     return Profile(ml.shift, tuple(v * n / (n - 1) for v in ml.cov))
@@ -202,7 +210,8 @@ def censored_ml(
     wider[2:4] += math.log(1.5)
     starts = [first, wider] if n_censored else [first]
     if start is not None:
-        starts.insert(0, _to_params(start))
+        # Bootstrap: start z wyniku na pełnych danych wystarcza i jest kilka razy szybszy.
+        starts = [_to_params(start)]
     return _from_params(_minimize(nll, starts))
 
 
@@ -257,4 +266,264 @@ def profile_at(
     cov /= weight
     return Profile(
         (float(shift[0]), float(shift[1])), (float(cov[0]), float(cov[1]), float(cov[2]))
+    )
+
+
+# --- profil gracza z serii -------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Interval:
+    low: float
+    high: float
+
+
+@dataclass(frozen=True)
+class ProfileCI:
+    """Przedziały ufności 95%, percentylowe, z bootstrapu."""
+
+    shift_x: Interval
+    shift_y: Interval
+    sd_x: Interval
+    sd_y: Interval
+    corr: Interval
+
+
+@dataclass(frozen=True)
+class TargetProfile:
+    target: str
+    n: int  # lotki z pozycją + pudła bez pozycji
+    n_positioned: int
+    n_censored: int
+    n_bounced: int
+    n_visits: int
+    bounced_share: float  # X / wszystkie rzucone lotki celu
+    profile: Profile | None
+    ci: ProfileCI | None
+    method: Literal["moments", "censored_ml"]
+    warnings: tuple[str, ...]
+
+
+@dataclass(frozen=True)
+class PlayerProfile:
+    targets: Mapping[str, TargetProfile]
+    shared: Profile
+    shared_ci: ProfileCI | None
+    bounced_share: float  # X / wszystkie rzucone lotki ze wszystkich celów
+    warnings: tuple[str, ...]
+
+    def inputs(self) -> dict[str, tuple[int, Profile]]:
+        """Cele, które wchodzą do profilu wspólnego i profilu w punkcie: (n_j, profil_j)."""
+        return {t: (tp.n, tp.profile) for t, tp in self.targets.items() if tp.profile is not None}
+
+    def at(
+        self, point: tuple[float, float], k: float = K_DEFAULT, h: float = H_DEFAULT_MM
+    ) -> Profile:
+        return profile_at(point, self.shared, self.inputs(), k=k, h=h)
+
+
+@dataclass(frozen=True)
+class _Visit:
+    """Jedno podejście w jednym celu: jednostka losowania w bootstrapie."""
+
+    points: NDArray
+    n_censored: int
+    n_bounced: int
+
+
+def _visits_by_target(series: Sequence[Series]) -> dict[str, list[_Visit]]:
+    grouped: dict[str, dict[tuple[str, int], list]] = {}
+    for s in series:
+        for throw in s.throws:
+            key = (s.session_id, throw.visit)
+            grouped.setdefault(s.target, {}).setdefault(key, []).append(throw)
+    out: dict[str, list[_Visit]] = {}
+    for target in sorted(grouped):
+        visits = []
+        for key in sorted(grouped[target]):
+            throws = grouped[target][key]
+            points = [(t.x_mm, t.y_mm) for t in throws if t.x_mm is not None]
+            visits.append(
+                _Visit(
+                    points=np.array(points, dtype=float).reshape(-1, 2),
+                    n_censored=sum(t.segment == "0" and t.x_mm is None for t in throws),
+                    n_bounced=sum(t.segment == "X" for t in throws),
+                )
+            )
+        out[target] = visits
+    return out
+
+
+def _pool(visits: Sequence[_Visit]) -> tuple[NDArray, int, int]:
+    points = np.concatenate([v.points for v in visits]) if visits else np.empty((0, 2))
+    return points, sum(v.n_censored for v in visits), sum(v.n_bounced for v in visits)
+
+
+def _fmt_share(share: float) -> str:
+    return f"{share * 100:.1f}".replace(".", ",") + "%"
+
+
+def _estimate_target(
+    target: str, points: NDArray, n_censored: int, start: Profile | None = None
+) -> tuple[Profile | None, list[str]]:
+    """Profil celu albo None z powodem; zasady w SPEC, „Przypadki brzegowe”."""
+    n_pos = points.shape[0]
+    if n_pos == 0:
+        if n_censored:
+            return None, ["same pudła poza tarczą, rozrzutu nie da się oszacować"]
+        return None, ["brak lotek z pozycją"]
+    if n_censored and n_pos < MIN_POSITIONED_WITH_MISSES:
+        return None, [
+            f"{n_censored} pudła poza tarczą przy {n_pos} lotkach z pozycją: potrzeba co najmniej "
+            f"{MIN_POSITIONED_WITH_MISSES} lotek z pozycją, cel pominięty w profilu"
+        ]
+    profile = target_profile(target, points, n_censored, start=start)
+    warnings = []
+    if n_pos == 1:
+        warnings.append("tylko 1 lotka z pozycją: jest przesunięcie, rozrzutu nie ma")
+    elif n_pos == 2:
+        warnings.append("tylko 2 lotki z pozycją: rozrzut bardzo niepewny")
+    if profile.cov is not None and profile.sd == (0.0, 0.0):
+        warnings.append("zerowy rozrzut: wszystkie lotki w jednym punkcie")
+    return profile, warnings
+
+
+def _resample(rng: np.random.Generator, visits: Mapping[str, Sequence]) -> dict[str, list]:
+    """Losowanie ze zwracaniem całych podejść, osobno w każdym celu (w kolejności kluczy)."""
+    out = {}
+    for target, units in visits.items():
+        idx = rng.integers(0, len(units), size=len(units))
+        out[target] = [units[i] for i in idx]
+    return out
+
+
+def _values(profile: Profile) -> tuple[float, float, float, float, float]:
+    return (*profile.shift, *profile.sd, profile.corr)
+
+
+def _replicate(
+    rng: np.random.Generator,
+    visits: Mapping[str, Sequence[_Visit]],
+    full: Mapping[str, tuple[int, Profile]],
+) -> dict[str | None, tuple[float, ...]] | None:
+    """Jedno losowanie bootstrapu: wartości profili celów i wspólnego (klucz None).
+
+    None, gdy w losowaniu brakuje profilu albo kowariancji, które są w pełnych danych.
+    """
+    sample = _resample(rng, visits)
+    inputs: dict[str, tuple[int, Profile]] = {}
+    for target, chosen in sample.items():
+        points, n_censored, _ = _pool(chosen)
+        try:
+            profile, _ = _estimate_target(target, points, n_censored, start=full[target][1])
+        except ProfileError:
+            return None
+        if profile is None or (profile.cov is None and full[target][1].cov is not None):
+            return None
+        inputs[target] = (points.shape[0] + n_censored, profile)
+    try:
+        shared = shared_profile(inputs)
+    except ProfileError:
+        return None
+    out: dict[str | None, tuple[float, ...]] = {None: _values(shared)}
+    for target, (_, profile) in inputs.items():
+        if profile.cov is not None:
+            out[target] = _values(profile)
+    return out
+
+
+def _interval(samples: NDArray) -> ProfileCI:
+    low, high = np.percentile(samples, [2.5, 97.5], axis=0)
+    parts = [Interval(float(a), float(b)) for a, b in zip(low, high, strict=True)]
+    return ProfileCI(*parts)
+
+
+def estimate_profile(
+    series: Sequence[Series], *, n_boot: int = N_BOOT, seed: int = SEED
+) -> PlayerProfile:
+    """Profil gracza z serii rzutów: profile celów, wspólny i przedziały ufności 95%.
+
+    Bootstrap losuje całe podejścia, osobno w każdym celu. Losowanie, w którym brakuje profilu
+    albo kowariancji obecnych w pełnych danych, jest losowane od nowa.
+    """
+    visits = _visits_by_target(series)
+    total_thrown = sum(len(s.throws) for s in series)
+    total_bounced = sum(v.n_bounced for vs in visits.values() for v in vs)
+    total_censored = sum(v.n_censored for vs in visits.values() for v in vs)
+
+    targets: dict[str, TargetProfile] = {}
+    included: dict[str, tuple[int, Profile]] = {}
+    for target, target_visits in visits.items():
+        points, n_censored, n_bounced = _pool(target_visits)
+        thrown = points.shape[0] + n_censored + n_bounced
+        share = n_bounced / thrown
+        profile, warnings = _estimate_target(target, points, n_censored)
+        if share > BOUNCED_WARNING_SHARE:
+            warnings.append(f"lotki odbite: {_fmt_share(share)} rzuconych lotek, więcej niż 5%")
+        n = points.shape[0] + n_censored
+        if profile is not None:
+            included[target] = (n, profile)
+        targets[target] = TargetProfile(
+            target=target,
+            n=n,
+            n_positioned=points.shape[0],
+            n_censored=n_censored,
+            n_bounced=n_bounced,
+            n_visits=len(target_visits),
+            bounced_share=share,
+            profile=profile,
+            ci=None,
+            method="censored_ml" if n_censored else "moments",
+            warnings=tuple(warnings),
+        )
+
+    if not included:
+        raise ProfileError(
+            f"brak lotek z pozycją, z których da się policzyć profil (rzucone: {total_thrown}, "
+            f"odbite: {total_bounced}, pudła poza tarczą: {total_censored})"
+        )
+    shared = shared_profile(included)
+    overall = total_bounced / total_thrown
+    warnings = []
+    if overall > BOUNCED_WARNING_SHARE:
+        warnings.append(f"lotki odbite: {_fmt_share(overall)} wszystkich lotek, więcej niż 5%")
+
+    shared_ci = None
+    if n_boot > 0:
+        boot_visits = {t: visits[t] for t in included}
+        rng = np.random.default_rng(seed)
+        samples: dict[str | None, list[tuple[float, ...]]] = {}
+        redraws = 0
+        accepted = 0
+        while accepted < n_boot:
+            result = _replicate(rng, boot_visits, included)
+            if result is None:
+                redraws += 1
+                if redraws > n_boot:
+                    raise ProfileError(
+                        f"bootstrap: ponad {n_boot} losowań bez profilu albo rozrzutu, "
+                        "przedziałów ufności nie da się podać"
+                    )
+                continue
+            accepted += 1
+            for key, values in result.items():
+                samples.setdefault(key, []).append(values)
+        if redraws:
+            warnings.append(
+                f"bootstrap: powtórzono {redraws} losowań, w których brakowało profilu "
+                "albo rozrzutu celu"
+            )
+        if any(len(visits[t]) >= 2 for t in included):
+            shared_ci = _interval(np.array(samples[None]))
+        for target, tp in targets.items():
+            usable = tp.profile is not None and tp.profile.cov is not None
+            if usable and tp.n_visits >= 2 and len(samples.get(target, [])) == n_boot:
+                targets[target] = replace(tp, ci=_interval(np.array(samples[target])))
+
+    return PlayerProfile(
+        targets=targets,
+        shared=shared,
+        shared_ci=shared_ci,
+        bounced_share=overall,
+        warnings=tuple(warnings),
     )
