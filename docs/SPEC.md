@@ -44,7 +44,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
 
 ## Plik z rzutami
 Kolumny opisuje `data/README.md`. Plik sprawdzamy w całości i zgłaszamy wszystkie błędy z numerami wierszy. Błąd to:
-- brak kolumny, tekst zamiast liczby, nieznany cel, środek celu różny od reguły o więcej niż 0,01 mm;
+- brak kolumny, tekst zamiast liczby, nieznany cel, środek celu dalej od reguły niż 0,01 mm (odległość, nie każda oś osobno);
 - pole różne od wyznaczonego ze współrzędnych albo tylko jedna współrzędna;
 - `X` z pozycją albo pole inne niż `0` i `X` bez pozycji;
 - `0` z pozycją przy r ≤ 170 albo r > 225,6 (krawędź tarczy plus 0,1 mm na zaokrąglenie);
