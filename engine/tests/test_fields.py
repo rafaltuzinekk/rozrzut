@@ -200,6 +200,18 @@ def test_result_does_not_depend_on_chunk_size() -> None:
         assert np.max(np.abs(out - reference)) <= 1e-12, max_bytes
 
 
+def test_skipping_far_rays_loses_at_most_the_stated_mass() -> None:
+    means, covs = _grid(300, 12)
+    means[0], covs[0] = 0.0, np.diag([4.0, 900.0])
+    reference = segment_probabilities(means, covs)
+    for distance in (4.0, 8.0):
+        out = segment_probabilities(means, covs, max_distance=distance)
+        lost = reference.sum(axis=1) - out.sum(axis=1)
+        limit = math.exp(-(distance**2) / 2) + 1e-13
+        assert np.max(lost) <= limit
+        assert np.max(np.abs(out - reference)) <= limit
+
+
 def test_memory_stays_within_limit() -> None:
     means, covs = _grid(1000, 10)
     limit = 20_000_000

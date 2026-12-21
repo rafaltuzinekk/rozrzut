@@ -8,6 +8,7 @@ zapisujemy jako (xx, xy, yy) w mm².
 import math
 from collections.abc import Mapping, Sequence
 from dataclasses import dataclass, replace
+from functools import lru_cache
 from typing import Literal
 
 import numpy as np
@@ -785,16 +786,31 @@ def _distinct_optima(optima: list[tuple[float, NDArray]]) -> list[NDArray]:
     return out
 
 
-def _fields_starts(centers: NDArray, matrix: NDArray) -> list[NDArray]:
-    """Starty: lokalne minima −log L na siatce przesunięć dla kilku kształtów rozrzutu."""
-    size = _FIELDS_GRID_MM.size
-    shifts = np.stack(np.meshgrid(_FIELDS_GRID_MM, _FIELDS_GRID_MM, indexing="ij"), axis=-1)
-    means = centers + shifts[:, :, None, :]
-    minima = []
+def _fields_shifts() -> NDArray:
+    return np.stack(np.meshgrid(_FIELDS_GRID_MM, _FIELDS_GRID_MM, indexing="ij"), axis=-1)
+
+
+@lru_cache(maxsize=8)
+def _fields_grid_log_p(centers: tuple[tuple[float, float], ...]) -> tuple[NDArray, ...]:
+    """log p pól na siatce przesunięć dla każdego kształtu; zależy tylko od celów, nie od lotek."""
+    means = np.array(centers) + _fields_shifts()[:, :, None, :]
+    out = []
     for sx, sy, corr in _FIELDS_GRID_SHAPES:
         cov = Profile.from_sd((0.0, 0.0), (sx, sy), corr).matrix()
         covs = np.broadcast_to(cov, means.shape[:-1] + (2, 2))
         log_p = np.log(np.maximum(segment_probabilities(means, covs), 1e-300))
+        log_p.flags.writeable = False
+        out.append(log_p)
+    return tuple(out)
+
+
+def _fields_starts(centers: NDArray, matrix: NDArray) -> list[NDArray]:
+    """Starty: lokalne minima −log L na siatce przesunięć dla kilku kształtów rozrzutu."""
+    size = _FIELDS_GRID_MM.size
+    shifts = _fields_shifts()
+    grids = _fields_grid_log_p(tuple((float(x), float(y)) for x, y in centers))
+    minima = []
+    for (sx, sy, corr), log_p in zip(_FIELDS_GRID_SHAPES, grids, strict=True):
         nll = -(matrix * log_p).sum(axis=(2, 3))
         padded = np.pad(nll, 1, constant_values=np.inf)
         for i in range(size):

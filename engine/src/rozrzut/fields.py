@@ -143,11 +143,18 @@ def _delta_ndtr(t1: NDArray, tail1: NDArray, t2: NDArray, tail2: NDArray) -> NDA
     return np.where(t1 > 0, tail1 - tail2, np.where(t2 > 0, (1 - tail2) - tail1, tail2 - tail1))
 
 
-def _ray_mass(mean: NDArray, cov: NDArray, radii: tuple[float, ...], panels: int) -> NDArray:
+def _ray_mass(
+    mean: NDArray,
+    cov: NDArray,
+    radii: tuple[float, ...],
+    panels: int,
+    max_distance: float | None = None,
+) -> NDArray:
     """Masa rozkładu w pierścieniach [radii[k], radii[k+1]] każdego sektora: (n, len−1, 20).
 
     Wszystkie punkty dostają tę samą liczbę przedziałów kąta, więc wynik punktu nie zależy od
-    tego, z jakimi innymi punktami jest liczony.
+    tego, z jakimi innymi punktami jest liczony. Promienie w całości dalej niż max_distance
+    (odległość Mahalanobisa) mają masę 0.
     """
     weights, ux, uy = _angle_nodes(panels)
     det = cov[:, 0, 0] * cov[:, 1, 1] - cov[:, 0, 1] ** 2
@@ -163,18 +170,25 @@ def _ray_mass(mean: NDArray, cov: NDArray, radii: tuple[float, ...], panels: int
     m = b / a
     s = 1 / np.sqrt(a)
     kappa = np.maximum(c - b * m, 0.0)
+    keep = None
+    if max_distance is not None:
+        # Najbliższy środkowi rozkładu punkt promienia: r = m, a gdy m < 0, środek tarczy.
+        keep = np.where(m > 0, kappa, c) <= max_distance**2
+        weights, norm, c = (np.broadcast_to(v, keep.shape)[keep] for v in (weights, norm, c))
+        a, b, m, s, kappa = a[keep], b[keep], m[keep], s[keep], kappa[keep]
     # Część z Φ: norm · exp(−κ/2) · m · s · √(2π) · ΔΦ.
     phi_factor = norm * np.exp(-kappa / 2) * m * s * math.sqrt(2 * math.pi)
     del kappa
 
-    def q_exp(r: float) -> NDArray:
+    # Dla r = ∞ wystarczą liczby zamiast tablic zer i nieskończoności.
+    def q_exp(r: float) -> NDArray | float:
         if math.isinf(r):
-            return np.zeros_like(a)
+            return 0.0
         return np.exp(-(a * r * r - 2 * b * r + c) / 2)
 
-    def t(r: float) -> NDArray:
+    def t(r: float) -> NDArray | float:
         if math.isinf(r):
-            return np.full_like(a, math.inf)
+            return math.inf
         return (r - m) / s
 
     out = np.empty((mean.shape[0], len(radii) - 1, _N_SECTORS))
@@ -186,13 +200,22 @@ def _ray_mass(mean: NDArray, cov: NDArray, radii: tuple[float, ...], panels: int
         delta = _delta_ndtr(t_low, tail_low, t_high, tail_high)
         mass = norm / a * (e_low - e_high) + phi_factor * delta
         mass *= weights
+        if keep is not None:
+            full = np.zeros(keep.shape)
+            full[keep] = mass
+            mass = full
         out[:, k, :] = mass.reshape(mean.shape[0], _N_SECTORS, -1).sum(axis=2)
         e_low, t_low, tail_low = e_high, t_high, tail_high
     return out
 
 
 def _sector_masses(
-    mean: ArrayLike, cov: ArrayLike, radii: tuple[float, ...], refine: int, max_bytes: int
+    mean: ArrayLike,
+    cov: ArrayLike,
+    radii: tuple[float, ...],
+    refine: int,
+    max_bytes: int,
+    max_distance: float | None = None,
 ) -> tuple[NDArray, tuple[int, ...]]:
     mean, cov, lead = _validate(mean, cov)
     cov, sd_min, sd_max = _floored(cov)
@@ -204,20 +227,28 @@ def _sector_masses(
         chunk = max(1, min(max_bytes, _CACHE_BYTES) // (nodes * _BYTES_PER_NODE))
         for start in range(0, idx.size, chunk):
             part = idx[start : start + chunk]
-            out[part] = _ray_mass(mean[part], cov[part], radii, int(count))
+            out[part] = _ray_mass(mean[part], cov[part], radii, int(count), max_distance)
     return out, lead
 
 
 def segment_probabilities(
-    mean: ArrayLike, cov: ArrayLike, *, max_bytes: int = MAX_BYTES, refine: int = 1
+    mean: ArrayLike,
+    cov: ArrayLike,
+    *,
+    max_bytes: int = MAX_BYTES,
+    refine: int = 1,
+    max_distance: float | None = None,
 ) -> NDArray[np.float64]:
     """Prawdopodobieństwa pól w kolejności SEGMENT_ORDER; "0" to r > 170 mm.
 
     mean (..., 2): środek rozkładu trafień w mm (punkt celowania + przesunięcie),
     cov (..., 2, 2) w mm². Zwraca (..., 63). Liczy porcjami w granicy max_bytes pamięci.
     refine > 1 zagęszcza kwadraturę kąta, tylko do sprawdzania dokładności.
+    max_distance = d pomija promienie dalsze od środka rozkładu niż d odchyleń (Mahalanobis).
+    Traci najwyżej exp(−d²/2) prawdopodobieństwa i przyspiesza mapy. Nie dla wiarygodności: tam
+    liczą się też logarytmy bardzo małych prawdopodobieństw.
     """
-    masses, lead = _sector_masses(mean, cov, _RADII, refine, max_bytes)
+    masses, lead = _sector_masses(mean, cov, _RADII, refine, max_bytes, max_distance)
     n = masses.shape[0]
     out = np.zeros((n, len(SEGMENT_ORDER)))
     out[:, _INDEX["DB"]] = masses[:, 0].sum(axis=1)
