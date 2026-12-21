@@ -330,6 +330,116 @@ def test_bootstrap_redraws_samples_without_covariance() -> None:
     assert a.warnings == b.warnings
 
 
+def _values_from_ci_scale(rows: list[list[float]]) -> np.ndarray:
+    """Losowania (przesunięcia, sd, corr) z wartości na skali: mm, log(sd), atanh(corr)."""
+    t = np.array(rows, dtype=float)
+    return np.column_stack([t[:, 0], t[:, 1], np.exp(t[:, 2]), np.exp(t[:, 3]), np.tanh(t[:, 4])])
+
+
+@pytest.mark.parametrize(
+    ("n_visits", "n_targets", "factor"),
+    [
+        # t(0,975; V − J) z tablic razy √(V / (V − J)).
+        (10, 1, 2.262157 * 1.054093),
+        (12, 2, 2.228139 * 1.095445),
+        (2, 1, 12.706205 * 1.414214),
+    ],
+)
+def test_interval_matches_hand_calculation(n_visits: int, n_targets: int, factor: float) -> None:
+    # Kolumny to wielokrotności −2, −1, 0, 1, 2, których odchylenie (ddof = 1) to √2,5.
+    # Średnia losowań różni się od oszacowania, bo środkiem ma być oszacowanie z pełnych danych.
+    steps = [-2, -1, 0, 1, 2]
+    rows = [[7 + s, 9 + 2 * s, 3 + 0.1 * s, 2 + 0.2 * s, 0.5 + 0.05 * s] for s in steps]
+    estimate = Profile.from_sd((1.0, -4.0), (15.0, 20.0), 0.3)
+    ci = profile_module._t_interval(estimate, _values_from_ci_scale(rows), n_visits, n_targets)
+    half = factor * 1.5811388
+    assert (ci.shift_x.low, ci.shift_x.high) == pytest.approx((1 - half, 1 + half), rel=1e-5)
+    assert (ci.shift_y.low, ci.shift_y.high) == pytest.approx(
+        (-4 - 2 * half, -4 + 2 * half), rel=1e-5
+    )
+    ratio_x, ratio_y = math.exp(0.1 * half), math.exp(0.2 * half)
+    assert (ci.sd_x.low, ci.sd_x.high) == pytest.approx((15 / ratio_x, 15 * ratio_x), rel=1e-4)
+    assert (ci.sd_y.low, ci.sd_y.high) == pytest.approx((20 / ratio_y, 20 * ratio_y), rel=1e-4)
+    z = math.atanh(0.3)
+    assert (ci.corr.low, ci.corr.high) == pytest.approx(
+        (math.tanh(z - 0.05 * half), math.tanh(z + 0.05 * half)), rel=1e-4
+    )
+
+
+def test_interval_needs_more_visits_than_targets() -> None:
+    samples = _values_from_ci_scale([[s, s, s, s, s] for s in (0.0, 0.1, 0.2)])
+    estimate = Profile.from_sd((0.0, 0.0), (1.0, 1.0), 0.0)
+    assert profile_module._t_interval(estimate, samples, 2, 2) is None
+
+
+def test_shared_interval_uses_sums_over_targets(monkeypatch: pytest.MonkeyPatch) -> None:
+    calls = []
+    original = profile_module._t_interval
+
+    def recorded(estimate, samples, n_visits, n_targets):
+        calls.append((n_visits, n_targets))
+        return original(estimate, samples, n_visits, n_targets)
+
+    monkeypatch.setattr(profile_module, "_t_interval", recorded)
+    estimate_profile(control_series(), n_boot=20)
+    # BULL 12 lotek, T20 9, D16 15: podejścia 4 + 3 + 5.
+    assert sorted(calls) == [(3, 1), (4, 1), (5, 1), (12, 3)]
+
+
+def test_visit_with_only_bounced_darts_is_not_a_second_visit() -> None:
+    darts = [(1.0, 2.0), (10.0, -5.0), (-7.0, 3.0), X, X, X]
+    result = estimate_profile([make_series("s", "BULL", darts)], n_boot=N_BOOT)
+    assert result.targets["BULL"].ci is None
+    assert result.shared_ci is None
+
+
+def test_two_visits_with_one_dart_each_give_no_interval() -> None:
+    # Losowanie bez zerowego rozrzutu jest tylko jedno, więc nie mierzy niepewności.
+    darts = [(1.0, 2.0), X, X, (10.0, -5.0), X, X]
+    result = estimate_profile([make_series("s", "BULL", darts)], n_boot=N_BOOT)
+    assert result.targets["BULL"].ci is None
+    assert any("przedział" in w for w in result.targets["BULL"].warnings)
+
+
+def test_zero_spread_has_no_interval() -> None:
+    result = estimate_profile([make_series("s", "T20", [(3.3, 101.7)] * 6)], n_boot=N_BOOT)
+    assert result.targets["T20"].ci is None
+    assert result.shared_ci is None
+    assert any("zerowy rozrzut" in w for w in result.targets["T20"].warnings)
+    flat = [(3.3, y) for y in (90.0, 95.0, 101.0, 104.0, 99.0, 97.0)]
+    result = estimate_profile([make_series("s", "T20", flat)], n_boot=N_BOOT)
+    assert result.targets["T20"].ci is None
+    assert any("zerowy rozrzut w poziomie" in w for w in result.targets["T20"].warnings)
+
+
+def test_samples_with_zero_spread_are_redrawn() -> None:
+    # Trzy podejścia po jednej lotce: co dziewiąte losowanie to trzy razy ta sama lotka.
+    darts = [(1.0, 2.0), X, X, (10.0, -5.0), X, X, (-7.0, 3.0), X, X]
+    result = estimate_profile([make_series("s", "BULL", darts)], n_boot=N_BOOT)
+    ci = result.targets["BULL"].ci
+    assert ci is not None
+    assert ci.sd_x.low > 0 and math.isfinite(ci.sd_x.high)
+    assert any("powtórzono" in w for w in result.warnings)
+
+
+def test_many_sparse_targets_do_not_lose_the_profile() -> None:
+    # Każdy z tych celów traci profil w co czwartym losowaniu; razem to większość losowań.
+    sparse = [
+        make_series(t, t, around(t, 3, i) + [MISS] * 3) for i, t in enumerate(("T20", "T19", "T18"))
+    ]
+    series = [make_series("b", "BULL", around("BULL", 60, 9)), *sparse]
+    result = estimate_profile(series, n_boot=30)
+    assert result.shared_ci is not None
+    assert all(result.targets[t].ci is not None for t in ("BULL", "T20", "T19", "T18"))
+
+
+def test_shared_interval_names_targets_with_one_visit() -> None:
+    series = control_series() + [make_series("d", "D20", around("D20", 3, 9))]
+    result = estimate_profile(series, n_boot=N_BOOT)
+    assert any("jednym podejściem: D20" in w for w in result.warnings)
+    assert not any("jednym podejściem" in w for w in estimate_profile(control_series()).warnings)
+
+
 def test_bootstrap_gives_up_when_samples_keep_failing(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(profile_module, "_replicate", lambda *args, **kwargs: None)
     with pytest.raises(ProfileError, match="bootstrap"):

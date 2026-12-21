@@ -13,6 +13,7 @@ from typing import Literal
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
+from scipy.special import stdtrit
 
 from rozrzut.board import R_BOARD_EDGE, TARGETS, target_center
 from rozrzut.fields import MIN_SD_MM, SEGMENT_ORDER, outside_probability, segment_probabilities
@@ -34,6 +35,10 @@ MIN_POSITIONED_WITH_MISSES = 3
 N_BOOT = 2000
 SEED = 20261221
 BOUNCED_WARNING_SHARE = 0.05
+# Korelację w przedziałach przycinamy, żeby atanh było skończone.
+CI_MAX_ABS_CORR = 0.999
+# Tyle razy losujemy od nowa jeden cel, zanim uznamy, że losowanie się nie uda.
+_MAX_TARGET_REDRAWS = 1000
 
 Cov = tuple[float, float, float]
 TargetInput = Mapping[str, tuple[int, "Profile"]]
@@ -329,7 +334,7 @@ class Interval:
 
 @dataclass(frozen=True)
 class ProfileCI:
-    """Przedziały ufności 95%, percentylowe, z bootstrapu."""
+    """Przedziały ufności 95% z bootstrapu: t po podejściach, a z samych pól percentylowe."""
 
     shift_x: Interval
     shift_y: Interval
@@ -379,6 +384,11 @@ class _Visit:
     n_censored: int
     n_bounced: int
 
+    @property
+    def informative(self) -> bool:
+        """Czy podejście mówi coś o rozrzucie; same lotki odbite nie mówią nic."""
+        return self.points.shape[0] + self.n_censored > 0
+
 
 def _visits_by_target(series: Sequence[Series]) -> dict[str, list[_Visit]]:
     grouped: dict[str, dict[tuple[str, int], list]] = {}
@@ -412,6 +422,10 @@ def _fmt_share(share: float) -> str:
     return f"{share * 100:.1f}".replace(".", ",") + "%"
 
 
+def _has_zero_spread(profile: Profile) -> bool:
+    return min(profile.sd) == 0.0
+
+
 def _estimate_target(
     target: str, points: NDArray, n_censored: int, start: Profile | None = None
 ) -> tuple[Profile | None, list[str]]:
@@ -434,6 +448,9 @@ def _estimate_target(
         warnings.append("tylko 2 lotki z pozycją: rozrzut bardzo niepewny")
     if profile.cov is not None and profile.sd == (0.0, 0.0):
         warnings.append("zerowy rozrzut: wszystkie lotki w jednym punkcie")
+    elif profile.cov is not None and _has_zero_spread(profile):
+        axis = "poziomie" if profile.sd[0] == 0.0 else "pionie"
+        warnings.append(f"zerowy rozrzut w {axis}: brak przedziałów ufności")
     if n_censored:
         # Ograniczenia dotyczą wyniku sprzed poprawki n/(n − 1).
         n = n_pos + n_censored
@@ -460,41 +477,108 @@ def _values(profile: Profile) -> tuple[float, float, float, float, float]:
     return (*profile.shift, *profile.sd, profile.corr)
 
 
+def _same_kind(profile: Profile | None, full: Profile) -> bool:
+    """Czy profil z losowania ma to, co profil z pełnych danych: kowariancję i niezerowy rozrzut."""
+    if profile is None or (profile.cov is None) != (full.cov is None):
+        return False
+    return profile.cov is None or _has_zero_spread(full) or not _has_zero_spread(profile)
+
+
 def _replicate(
     rng: np.random.Generator,
     visits: Mapping[str, Sequence[_Visit]],
     full: Mapping[str, tuple[int, Profile]],
-) -> dict[str | None, tuple[float, ...]] | None:
+) -> tuple[dict[str | None, tuple[float, ...]], bool] | None:
     """Jedno losowanie bootstrapu: wartości profili celów i wspólnego (klucz None).
 
-    None, gdy w losowaniu brakuje profilu albo kowariancji, które są w pełnych danych.
+    Cel, któremu w losowaniu brakuje profilu, kowariancji albo rozrzutu, losujemy od nowa, każdy
+    osobno. Druga wartość mówi, czy było takie powtórzenie. None, gdy powtórzenia nie pomagają.
     """
-    sample = _resample(rng, visits)
     inputs: dict[str, tuple[int, Profile]] = {}
-    for target, chosen in sample.items():
-        points, n_censored, _ = _pool(chosen)
-        try:
-            profile, _ = _estimate_target(target, points, n_censored, start=full[target][1])
-        except ProfileError:
-            return None
-        if profile is None or (profile.cov is None and full[target][1].cov is not None):
+    redrawn = False
+    for target, units in visits.items():
+        for _ in range(_MAX_TARGET_REDRAWS):
+            points, n_censored, _ = _pool(_resample(rng, {target: units})[target])
+            try:
+                profile, _ = _estimate_target(target, points, n_censored, start=full[target][1])
+            except ProfileError:
+                profile = None
+            if _same_kind(profile, full[target][1]):
+                break
+            redrawn = True
+        else:
             return None
         inputs[target] = (points.shape[0] + n_censored, profile)
-    try:
-        shared = shared_profile(inputs)
-    except ProfileError:
-        return None
-    out: dict[str | None, tuple[float, ...]] = {None: _values(shared)}
+    out: dict[str | None, tuple[float, ...]] = {None: _values(shared_profile(inputs))}
     for target, (_, profile) in inputs.items():
         if profile.cov is not None:
             out[target] = _values(profile)
+    return out, redrawn
+
+
+def _to_ci_scale(values: ArrayLike) -> NDArray:
+    """(przesunięcia, sd, corr) → (przesunięcia, log sd, atanh corr), ostatni wymiar 5."""
+    out = np.array(values, dtype=float)
+    out[..., 2:4] = np.log(out[..., 2:4])
+    out[..., 4] = np.arctanh(np.clip(out[..., 4], -CI_MAX_ABS_CORR, CI_MAX_ABS_CORR))
     return out
 
 
+def _t_interval(
+    estimate: Profile, samples: NDArray, n_visits: int, n_targets: int
+) -> ProfileCI | None:
+    """Przedział 95%: oszacowanie ± t(0,975; V − J) · √(V / (V − J)) · odchylenie losowań.
+
+    V to liczba podejść, J liczba celów. Liczymy na skali: przesunięcie, log(sd), atanh(corr).
+    None, gdy V ≤ J albo losowania się nie różnią, więc nie mierzą niepewności.
+    """
+    dof = n_visits - n_targets
+    if dof < 1:
+        return None
+    center = _to_ci_scale(_values(estimate))
+    spread = _to_ci_scale(samples).std(axis=0, ddof=1)
+    if np.any(spread[:4] < 1e-9):
+        return None
+    half = float(stdtrit(dof, 0.975)) * math.sqrt(n_visits / dof) * spread
+    low, high = center - half, center + half
+    for bound in (low, high):
+        bound[2:4] = np.exp(bound[2:4])
+        bound[4] = np.tanh(bound[4])
+    if spread[4] < 1e-9:
+        # Dwa różne punkty dają zawsze korelację ±1: o niepewności nie wiemy nic.
+        low[4], high[4] = -1.0, 1.0
+    return ProfileCI(*(Interval(float(a), float(b)) for a, b in zip(low, high, strict=True)))
+
+
 def _interval(samples: NDArray) -> ProfileCI:
+    """Przedział percentylowy; tylko dla bootstrapu parametrycznego z samych pól."""
     low, high = np.percentile(samples, [2.5, 97.5], axis=0)
     parts = [Interval(float(a), float(b)) for a, b in zip(low, high, strict=True)]
     return ProfileCI(*parts)
+
+
+def _bootstrap(
+    visits: Mapping[str, Sequence[_Visit]],
+    full: Mapping[str, tuple[int, Profile]],
+    n_boot: int,
+    seed: int,
+) -> tuple[dict[str | None, list[tuple[float, ...]]], int]:
+    """n_boot losowań: wartości celów i profilu wspólnego oraz liczba losowań z powtórzeniem."""
+    rng = np.random.default_rng(seed)
+    samples: dict[str | None, list[tuple[float, ...]]] = {}
+    redrawn = 0
+    for _ in range(n_boot):
+        result = _replicate(rng, visits, full)
+        if result is None:
+            raise ProfileError(
+                "bootstrap: losowania bez profilu albo rozrzutu, przedziałów ufności nie da się "
+                "podać"
+            )
+        values, repeated = result
+        redrawn += repeated
+        for key, row in values.items():
+            samples.setdefault(key, []).append(row)
+    return samples, redrawn
 
 
 def estimate_profile(
@@ -502,9 +586,12 @@ def estimate_profile(
 ) -> PlayerProfile:
     """Profil gracza z serii rzutów: profile celów, wspólny i przedziały ufności 95%.
 
-    Bootstrap losuje całe podejścia, osobno w każdym celu. Losowanie, w którym brakuje profilu
-    albo kowariancji obecnych w pełnych danych, jest losowane od nowa.
+    Bootstrap losuje całe podejścia, osobno w każdym celu. Cel, któremu w losowaniu brakuje
+    profilu, kowariancji albo rozrzutu obecnych w pełnych danych, jest losowany od nowa.
+    Przedziały liczy _t_interval; n_boot = 0 je pomija.
     """
+    if n_boot < 0 or n_boot == 1:
+        raise ValueError("n_boot ma być równe 0 albo co najmniej 2")
     visits = _visits_by_target(series)
     total_thrown = sum(len(s.throws) for s in series)
     total_bounced = sum(v.n_bounced for vs in visits.values() for v in vs)
@@ -548,36 +635,35 @@ def estimate_profile(
         warnings.append(f"lotki odbite: {_fmt_share(overall)} wszystkich lotek, więcej niż 5%")
 
     shared_ci = None
-    if n_boot > 0:
+    if n_boot > 0 and not _has_zero_spread(shared):
         boot_visits = {t: visits[t] for t in included}
-        rng = np.random.default_rng(seed)
-        samples: dict[str | None, list[tuple[float, ...]]] = {}
-        redraws = 0
-        accepted = 0
-        while accepted < n_boot:
-            result = _replicate(rng, boot_visits, included)
-            if result is None:
-                redraws += 1
-                if redraws > n_boot:
-                    raise ProfileError(
-                        f"bootstrap: ponad {n_boot} losowań bez profilu albo rozrzutu, "
-                        "przedziałów ufności nie da się podać"
-                    )
-                continue
-            accepted += 1
-            for key, values in result.items():
-                samples.setdefault(key, []).append(values)
-        if redraws:
+        # V we wzorze na przedział: podejścia, które coś mówią o rozrzucie.
+        informative = {t: sum(v.informative for v in visits[t]) for t in included}
+        samples, redrawn = _bootstrap(boot_visits, included, n_boot, seed)
+        if redrawn:
             warnings.append(
-                f"bootstrap: powtórzono {redraws} losowań, w których brakowało profilu "
+                f"bootstrap: powtórzono {redrawn} z {n_boot} losowań, w których brakowało profilu "
                 "albo rozrzutu celu"
             )
-        if any(len(visits[t]) >= 2 for t in included):
-            shared_ci = _interval(np.array(samples[None]))
-        for target, tp in targets.items():
-            usable = tp.profile is not None and tp.profile.cov is not None
-            if usable and tp.n_visits >= 2 and len(samples.get(target, [])) == n_boot:
-                targets[target] = replace(tp, ci=_interval(np.array(samples[target])))
+        shared_ci = _t_interval(
+            shared, np.array(samples[None]), sum(informative.values()), len(included)
+        )
+        single = [t for t, count in informative.items() if count < 2]
+        if shared_ci is not None and single:
+            warnings.append(
+                "przedział profilu wspólnego nie obejmuje niepewności celów z jednym podejściem: "
+                + ", ".join(single)
+            )
+        for target, (_, profile) in included.items():
+            if profile.cov is None or _has_zero_spread(profile) or informative[target] < 2:
+                continue
+            ci = _t_interval(profile, np.array(samples[target]), informative[target], 1)
+            tp = targets[target]
+            if ci is None:
+                note = "za mało różnych podejść, żeby podać przedział ufności"
+                targets[target] = replace(tp, warnings=(*tp.warnings, note))
+            else:
+                targets[target] = replace(tp, ci=ci)
 
     return PlayerProfile(
         targets=targets,
