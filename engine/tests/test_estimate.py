@@ -11,9 +11,13 @@ import pytest
 from rozrzut import profile as profile_module
 from rozrzut.board import R_DOUBLE_OUTER, segment_at, target_center
 from rozrzut.profile import (
+    Interval,
     PlayerProfile,
+    Profile,
     ProfileError,
+    estimate_from_fields,
     estimate_profile,
+    field_counts,
     profile_at,
     shared_profile,
     target_profile,
@@ -339,3 +343,91 @@ def test_bootstrap_with_misses_uses_max_likelihood() -> None:
     assert ci is not None
     assert ci.sd_x.low < result.targets["T20"].profile.sd[0] < ci.sd_x.high
     assert all(math.isfinite(v) for v in (ci.sd_y.low, ci.sd_y.high))
+
+
+# --- z samych pól ----------------------------------------------------------------------------
+
+
+def _sample_counts(
+    target: str, n: int, shift: tuple, sd: tuple, corr: float, seed: int
+) -> dict[str, int]:
+    rng = np.random.default_rng(seed)
+    cx, cy = target_center(target)
+    sx, sy = sd
+    cov = [[sx * sx, corr * sx * sy], [corr * sx * sy, sy * sy]]
+    counts: dict[str, int] = {}
+    for x, y in rng.multivariate_normal((cx + shift[0], cy + shift[1]), cov, size=n):
+        segment = segment_at(float(x), float(y))
+        counts[segment] = counts.get(segment, 0) + 1
+    return counts
+
+
+def test_field_counts_skip_bounced_and_merge_misses() -> None:
+    darts = [(0.0, 103.0), (0.0, 103.5), (0.0, 200.0), MISS, X, (3.0, 60.0)]
+    counts = field_counts([make_series("s", "T20", darts)])
+    assert counts == {"T20": {"T20": 2, "0": 2, "S20": 1}}
+
+
+def test_fields_recover_known_profile_on_large_sample() -> None:
+    # Dwa cele, bo przy samym T20 pola słabo wyznaczają położenie w pionie (S20 nie mówi, czy
+    # wewnątrz, czy na zewnątrz potrójnej). Tolerancje to ok. 4 odchylenia standardowe
+    # estymatora zmierzone na 20 innych ziarnach: przesunięcie 0,54 i 0,74 mm, σ 0,27
+    # i 0,46 mm, korelacja 0,12.
+    truth = Profile.from_sd((2.0, -3.0), (12.0, 18.0), 0.3)
+    counts = {
+        "T20": _sample_counts("T20", 1000, truth.shift, truth.sd, truth.corr, 42),
+        "T6": _sample_counts("T6", 1000, truth.shift, truth.sd, truth.corr, 43),
+    }
+    fit = estimate_from_fields(counts, n_boot=0)
+    assert fit.n == 2000
+    assert not fit.zero_shift_and_corr
+    assert fit.profile.shift == pytest.approx(truth.shift, abs=3.0)
+    assert fit.profile.sd == pytest.approx(truth.sd, abs=2.0)
+    assert fit.profile.corr == pytest.approx(truth.corr, abs=0.5)
+
+
+def test_fields_from_several_targets() -> None:
+    truth = Profile.from_sd((0.0, 0.0), (15.0, 15.0), 0.0)
+    counts = {
+        t: _sample_counts(t, 600, truth.shift, truth.sd, truth.corr, seed)
+        for seed, t in enumerate(("T20", "D16", "BULL"))
+    }
+    fit = estimate_from_fields(counts, n_boot=0)
+    assert fit.n == 1800
+    assert fit.profile.sd == pytest.approx(truth.sd, abs=1.5)
+
+
+def test_fields_with_zero_shift_and_correlation() -> None:
+    counts = {"T20": _sample_counts("T20", 500, (3.0, 3.0), (9.0, 7.0), 0.4, 3)}
+    fit = estimate_from_fields(counts, zero_shift_and_corr=True, n_boot=20)
+    assert fit.zero_shift_and_corr
+    assert fit.profile.shift == (0.0, 0.0)
+    assert fit.profile.corr == 0.0
+    assert fit.ci is not None
+    assert fit.ci.shift_x == fit.ci.corr == Interval(0.0, 0.0)
+
+
+def test_fields_parametric_bootstrap_is_reproducible() -> None:
+    counts = {"T20": _sample_counts("T20", 300, (0.0, 0.0), (15.0, 20.0), 0.0, 4)}
+    a = estimate_from_fields(counts, n_boot=10, seed=1)
+    b = estimate_from_fields(counts, n_boot=10, seed=1)
+    c = estimate_from_fields(counts, n_boot=10, seed=2)
+    assert a.ci == b.ci
+    assert a.ci != c.ci
+    for value, interval in zip(a.profile.sd, (a.ci.sd_x, a.ci.sd_y), strict=True):
+        assert interval.low <= value <= interval.high
+
+
+@pytest.mark.parametrize(
+    "counts",
+    [{"S20": {"S20": 3}}, {"T20": {"S21": 3}}, {"T20": {"S20": -1}}, {"T20": {"S20": 1.5}}],
+    ids=["nieznany cel", "nieznane pole", "ujemna liczba", "nie całkowita"],
+)
+def test_fields_reject_bad_counts(counts: dict) -> None:
+    with pytest.raises(ValueError):
+        estimate_from_fields(counts, n_boot=0)
+
+
+def test_fields_without_throws() -> None:
+    with pytest.raises(ProfileError, match="brak"):
+        estimate_from_fields({"T20": {"S20": 0}}, n_boot=0)

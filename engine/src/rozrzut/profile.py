@@ -15,7 +15,7 @@ from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize
 
 from rozrzut.board import R_BOARD_EDGE, TARGETS, target_center
-from rozrzut.fields import MIN_SD_MM, outside_probability
+from rozrzut.fields import MIN_SD_MM, SEGMENT_ORDER, outside_probability, segment_probabilities
 from rozrzut.throws import Series
 
 K_DEFAULT = 100.0
@@ -124,15 +124,26 @@ def target_profile(
     return Profile(ml.shift, tuple(v * n / (n - 1) for v in ml.cov))
 
 
+# Przesunięcie w parametrach optymalizacji liczymy w jednostkach 10 mm, żeby krzywizna po nim
+# była podobna do krzywizny po log σ; bez tego L-BFGS-B potrzebuje wielu więcej iteracji.
+_SHIFT_SCALE_MM = 10.0
+
+
 def _to_params(profile: Profile) -> NDArray:
     sx, sy = (min(max(v, MIN_SD_MM), MAX_SD_MM) for v in profile.sd)
     rho = min(max(profile.corr, -0.99), 0.99)
-    return np.array([*profile.shift, math.log(sx), math.log(sy), math.atanh(rho)])
+    shift = np.array(profile.shift) / _SHIFT_SCALE_MM
+    return np.array([*shift, math.log(sx), math.log(sy), math.atanh(rho)])
+
+
+def _shift(params: NDArray) -> NDArray:
+    return params[:2] * _SHIFT_SCALE_MM
 
 
 def _from_params(params: NDArray) -> Profile:
     sx, sy = math.exp(params[2]), math.exp(params[3])
-    return Profile.from_sd((float(params[0]), float(params[1])), (sx, sy), math.tanh(params[4]))
+    shift = _shift(params)
+    return Profile.from_sd((float(shift[0]), float(shift[1])), (sx, sy), math.tanh(params[4]))
 
 
 _BOUNDS = [
@@ -144,7 +155,7 @@ _BOUNDS = [
 ]
 
 
-def _minimize(nll, starts: list[NDArray]) -> NDArray:
+def _minimize(nll, starts: list[NDArray], bounds: list | None = None) -> NDArray:
     """L-BFGS-B z gradientem z różnic centralnych; najlepszy wynik z kilku startów."""
     best = None
     for start in starts:
@@ -153,7 +164,7 @@ def _minimize(nll, starts: list[NDArray]) -> NDArray:
             start,
             method="L-BFGS-B",
             jac="3-point",
-            bounds=_BOUNDS,
+            bounds=_BOUNDS if bounds is None else bounds,
             options={"ftol": 1e-12, "gtol": 1e-9, "maxiter": 2000},
         )
         if not np.isfinite(result.fun):
@@ -191,7 +202,7 @@ def censored_ml(
     def nll(params: NDArray) -> float:
         sx, sy, rho = math.exp(params[2]), math.exp(params[3]), math.tanh(params[4])
         det = sx * sx * sy * sy * (1 - rho * rho)
-        d = offsets - params[:2]
+        d = offsets - _shift(params)
         quad = (
             d[:, 0] ** 2 / (sx * sx)
             - 2 * rho * d[:, 0] * d[:, 1] / (sx * sy)
@@ -200,7 +211,7 @@ def censored_ml(
         value = 0.5 * float(quad.sum()) + n * (math.log(2 * math.pi) + 0.5 * math.log(det))
         if n_censored:
             cov = np.array([[sx * sx, rho * sx * sy], [rho * sx * sy, sy * sy]])
-            outside = float(outside_probability(center + params[:2], cov, BOARD_EDGE_MM))
+            outside = float(outside_probability(center + _shift(params), cov, BOARD_EDGE_MM))
             value -= n_censored * math.log(max(outside, 1e-300))
         return value
 
@@ -527,3 +538,129 @@ def estimate_profile(
         bounced_share=overall,
         warnings=tuple(warnings),
     )
+
+
+# --- z samych pól ----------------------------------------------------------------------------
+
+_SEGMENT_INDEX = {name: i for i, name in enumerate(SEGMENT_ORDER)}
+# Z samych pól: najwęższe pole ma 6,35 mm, więc σ poniżej 1 mm i tak jest nie do odróżnienia,
+# a skrajne σ sprawdzane przez przeszukiwanie liniowe wymagają tysięcy węzłów kąta.
+FIELDS_MIN_SD_MM = 1.0
+FIELDS_MAX_SD_MM = 200.0
+_FIELDS_BOUNDS = [
+    (None, None),
+    (None, None),
+    (math.log(FIELDS_MIN_SD_MM), math.log(FIELDS_MAX_SD_MM)),
+    (math.log(FIELDS_MIN_SD_MM), math.log(FIELDS_MAX_SD_MM)),
+    (-math.atanh(MAX_ABS_CORR), math.atanh(MAX_ABS_CORR)),
+]
+
+
+@dataclass(frozen=True)
+class FieldsFit:
+    profile: Profile
+    ci: ProfileCI | None
+    n: int  # lotki bez X
+    zero_shift_and_corr: bool
+
+
+def field_counts(series: Sequence[Series]) -> dict[str, dict[str, int]]:
+    """Cel → pole → liczba lotek. X pomijamy; pudło bez pozycji i "0" z pozycją to "0"."""
+    out: dict[str, dict[str, int]] = {}
+    for s in series:
+        for throw in s.throws:
+            if throw.segment == "X":
+                continue
+            counts = out.setdefault(s.target, {})
+            counts[throw.segment] = counts.get(throw.segment, 0) + 1
+    return out
+
+
+def _count_matrix(counts: Mapping[str, Mapping[str, int]]) -> tuple[list[str], NDArray]:
+    targets = sorted(counts)
+    matrix = np.zeros((len(targets), len(SEGMENT_ORDER)))
+    for row, target in enumerate(targets):
+        if target not in TARGETS:
+            raise ValueError(f"nieznany cel: {target!r}")
+        for segment, count in counts[target].items():
+            if segment not in _SEGMENT_INDEX:
+                raise ValueError(f"nieznane pole: {segment!r}")
+            if isinstance(count, bool) or not isinstance(count, (int, np.integer)) or count < 0:
+                raise ValueError(f"liczba lotek ma być nieujemną liczbą całkowitą: {count!r}")
+            matrix[row, _SEGMENT_INDEX[segment]] += count
+    if matrix.sum() == 0:
+        raise ProfileError("brak lotek do szacowania z samych pól")
+    return targets, matrix
+
+
+def _fit_fields(centers: NDArray, matrix: NDArray, zero: bool, start: Profile | None) -> Profile:
+    """Największa wiarygodność z liczności pól: −Σ n · log p(pole | środek + przesunięcie, Σ)."""
+
+    def unpack(params: NDArray) -> tuple[NDArray, float, float, float]:
+        if zero:
+            return np.zeros(2), math.exp(params[0]), math.exp(params[1]), 0.0
+        return _shift(params), math.exp(params[2]), math.exp(params[3]), math.tanh(params[4])
+
+    def nll(params: NDArray) -> float:
+        shift, sx, sy, rho = unpack(params)
+        cov = np.array([[sx * sx, rho * sx * sy], [rho * sx * sy, sy * sy]])
+        covs = np.broadcast_to(cov, (centers.shape[0], 2, 2))
+        probs = segment_probabilities(centers + shift, covs)
+        return -float((matrix * np.log(np.maximum(probs, 1e-300))).sum())
+
+    if start is not None:
+        full = [_to_params(start)]
+    else:
+        full = [_to_params(Profile.from_sd((0.0, 0.0), (sd, sd), 0.0)) for sd in (20.0, 8.0)]
+    if zero:
+        starts = [p[2:4] for p in full]
+        bounds = _FIELDS_BOUNDS[2:4]
+    else:
+        starts, bounds = full, _FIELDS_BOUNDS
+    params = _minimize(nll, starts, bounds)
+    shift, sx, sy, rho = unpack(params)
+    if zero:
+        return Profile((0.0, 0.0), (sx * sx, 0.0, sy * sy))
+    return Profile.from_sd((float(shift[0]), float(shift[1])), (sx, sy), rho)
+
+
+def estimate_from_fields(
+    counts: Mapping[str, Mapping[str, int]],
+    *,
+    zero_shift_and_corr: bool = False,
+    n_boot: int = N_BOOT,
+    seed: int = SEED,
+) -> FieldsFit:
+    """Profil z samych nazw pól (dane zawodowców), z bootstrapem parametrycznym.
+
+    zero_shift_and_corr ustala przesunięcie (0, 0) i korelację 0; szacujemy tylko σx i σy.
+    Bootstrap losuje liczności pól z dopasowanego modelu przy tych samych n na cel i dopasowuje
+    od nowa, startując z wyniku na pełnych danych.
+    """
+    targets, matrix = _count_matrix(counts)
+    centers = np.array([target_center(t) for t in targets])
+    fit = _fit_fields(centers, matrix, zero_shift_and_corr, None)
+    ci = None
+    if n_boot > 0:
+        assert fit.cov is not None
+        covs = np.broadcast_to(fit.matrix(), (len(targets), 2, 2))
+        probs = segment_probabilities(centers + np.array(fit.shift), covs)
+        probs = probs / probs.sum(axis=1, keepdims=True)
+        totals = matrix.sum(axis=1).astype(int)
+        rng = np.random.default_rng(seed)
+        samples = []
+        failures = 0
+        while len(samples) < n_boot:
+            simulated = np.array(
+                [rng.multinomial(n, p) for n, p in zip(totals, probs, strict=True)], dtype=float
+            )
+            try:
+                samples.append(_values(_fit_fields(centers, simulated, zero_shift_and_corr, fit)))
+            except ProfileError:
+                failures += 1
+                if failures > n_boot:
+                    raise ProfileError(
+                        f"bootstrap: ponad {n_boot} dopasowań się nie zbiegło"
+                    ) from None
+        ci = _interval(np.array(samples))
+    return FieldsFit(fit, ci, int(matrix.sum()), zero_shift_and_corr)
