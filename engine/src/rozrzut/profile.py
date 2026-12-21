@@ -122,3 +122,39 @@ def shared_profile(targets: TargetInput) -> Profile:
         )
     cov = sum(np.array(p.cov) * (n - 1) for n, p in targets.values() if p.cov is not None) / dof
     return Profile((float(shift[0]), float(shift[1])), tuple(float(v) for v in cov))
+
+
+def profile_at(
+    point: tuple[float, float],
+    shared: Profile,
+    targets: TargetInput,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
+) -> Profile:
+    """Profil w punkcie celowania: średnia ważona profilu wspólnego i profili celów.
+
+    profil(p) = (k · wspólny + Σ n_j · K_j · profil_j) / (k + Σ n_j · K_j),
+    K_j = exp(−d_j² / (2h²)), d_j to odległość p od środka celu j. Uśredniamy przesunięcie
+    i kowariancję. Cel bez kowariancji (jedna lotka) wnosi kowariancję wspólną.
+    """
+    if shared.cov is None:
+        raise ProfileError("profil wspólny musi mieć rozrzut")
+    if k < 0 or h <= 0:
+        raise ValueError("k musi być nieujemne, a h dodatnie")
+    px, py = float(point[0]), float(point[1])
+    weight = k
+    shift = np.array(shared.shift) * k
+    cov = np.array(shared.cov) * k
+    for target, (n, profile) in targets.items():
+        cx, cy = target_center(target)
+        w = n * math.exp(-((px - cx) ** 2 + (py - cy) ** 2) / (2 * h * h))
+        weight += w
+        shift += w * np.array(profile.shift)
+        cov += w * np.array(profile.cov if profile.cov is not None else shared.cov)
+    if weight <= 0:
+        raise ProfileError("profil w punkcie wymaga k > 0 albo celów w pobliżu")
+    shift /= weight
+    cov /= weight
+    return Profile(
+        (float(shift[0]), float(shift[1])), (float(cov[0]), float(cov[1]), float(cov[2]))
+    )
