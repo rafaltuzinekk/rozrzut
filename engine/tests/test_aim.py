@@ -186,6 +186,22 @@ def test_target_with_two_darts_does_not_block_the_map() -> None:
     assert map_errors(result, shared, targets, 150).max() <= MAX_ERROR
 
 
+@pytest.mark.parametrize("h", [pytest.param(3.0, marks=pytest.mark.slow), 5.0])
+def test_map_error_stays_small_when_profile_changes_quickly(h: float) -> None:
+    # Małe h: profil zmienia się wokół celu szybciej, niż wynikałoby z samego rozrzutu.
+    targets = {
+        "BULL": (99, Profile.from_sd((5.0, 5.0), (15.0, 15.0), 0.0)),
+        "T20": (99, Profile.from_sd((-10.0, -25.0), (15.0, 15.0), 0.0)),
+        "T19": (99, Profile.from_sd((8.0, 0.0), (20.0, 20.0), 0.0)),
+    }
+    shared = shared_profile(targets)
+    result = aim_map(shared, targets, h=h)
+    x, y = np.meshgrid(result.axis, result.axis, indexing="ij")
+    around = np.hypot(x - T20[0], y - T20[1]) < 25
+    exact = expected_points(np.stack([x[around], y[around]], axis=1), shared, targets, h=h)
+    assert np.max(np.abs(result.expected[around] - exact)) <= MAX_ERROR
+
+
 def test_map_does_not_depend_on_chunk_size() -> None:
     shared, targets = two_darts_on_t20()
     a = aim_map(shared, targets)

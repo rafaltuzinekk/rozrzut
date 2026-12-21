@@ -38,6 +38,8 @@ _GRID_MM = 1.0
 _MAX_STEP_MM = 5.0
 # Krok węzłów σ/3 daje błąd splajnu rzędu 0,001 pkt; przy kroku σ byłoby to ok. 0,2 pkt.
 _STEPS_PER_SD = 3.0
+# Profil zmienia się z punktem celowania w skali h, więc węzły muszą być gęste także wobec h.
+_STEPS_PER_H = 3.0
 # Węzły poza r = 170, żeby warunek brzegowy splajnu nie psuł mapy przy krawędzi.
 _MARGIN_STEPS = 4
 # Zapas na błąd splajnu przy wyborze punktów, które liczymy dokładnie.
@@ -147,8 +149,8 @@ def aim_map(
     """Oczekiwane punkty jednej lotki co 1 mm w r ≤ 170 mm i najlepszy cel.
 
     regions to osobne obszary celów gorszych od najlepszego najwyżej o tolerance punktu na
-    lotkę. Najmniejszy rozrzut profilu połączonego na siatce wyznacza gęstość węzłów, a poniżej
-    2 mm kończy się błędem.
+    lotkę. Gęstość węzłów wyznacza h i najmniejszy rozrzut profilu połączonego na siatce; zbyt
+    mały rozrzut kończy się błędem.
     """
     if not tolerance >= 0:
         raise ValueError("tolerancja musi być nieujemna")
@@ -167,7 +169,7 @@ def aim_map(
         found = f"{sd:.2f}".replace(".", ",")
         raise ProfileError(f"rozrzut {found} mm jest za mały: mapę liczymy od {MIN_MAP_SD_MM:g} mm")
 
-    step = min(_MAX_STEP_MM, sd / _STEPS_PER_SD)
+    step = min(_MAX_STEP_MM, sd / _STEPS_PER_SD, h / _STEPS_PER_H)
     if step <= _GRID_MM:
         values = exact(grid)
     else:
