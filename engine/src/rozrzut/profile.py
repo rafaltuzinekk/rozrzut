@@ -11,11 +11,18 @@ from dataclasses import dataclass
 
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
+from scipy.optimize import minimize
 
-from rozrzut.board import TARGETS, target_center
+from rozrzut.board import R_BOARD_EDGE, TARGETS, target_center
+from rozrzut.fields import MIN_SD_MM, outside_probability
 
 K_DEFAULT = 100.0
 H_DEFAULT_MM = 30.0
+BOARD_EDGE_MM = R_BOARD_EDGE
+MAX_SD_MM = 1000.0
+MAX_ABS_CORR = 0.999
+# Pudła bez pozycji: największa wiarygodność potrzebuje tylu lotek z pozycją.
+MIN_POSITIONED_WITH_MISSES = 3
 
 Cov = tuple[float, float, float]
 TargetInput = Mapping[str, tuple[int, "Profile"]]
@@ -103,7 +110,100 @@ def target_profile(target: str, points: ArrayLike, n_censored: int = 0) -> Profi
         raise ValueError("liczba pudeł nie może być ujemna")
     if n_censored == 0:
         return _moments(target, points)
-    raise NotImplementedError("pudła bez pozycji: największa wiarygodność")
+    ml = censored_ml(target, points, n_censored)
+    assert ml.cov is not None
+    n = points.shape[0] + n_censored
+    return Profile(ml.shift, tuple(v * n / (n - 1) for v in ml.cov))
+
+
+def _to_params(profile: Profile) -> NDArray:
+    sx, sy = (min(max(v, MIN_SD_MM), MAX_SD_MM) for v in profile.sd)
+    rho = min(max(profile.corr, -0.99), 0.99)
+    return np.array([*profile.shift, math.log(sx), math.log(sy), math.atanh(rho)])
+
+
+def _from_params(params: NDArray) -> Profile:
+    sx, sy = math.exp(params[2]), math.exp(params[3])
+    return Profile.from_sd((float(params[0]), float(params[1])), (sx, sy), math.tanh(params[4]))
+
+
+_BOUNDS = [
+    (None, None),
+    (None, None),
+    (math.log(MIN_SD_MM), math.log(MAX_SD_MM)),
+    (math.log(MIN_SD_MM), math.log(MAX_SD_MM)),
+    (-math.atanh(MAX_ABS_CORR), math.atanh(MAX_ABS_CORR)),
+]
+
+
+def _minimize(nll, starts: list[NDArray]) -> NDArray:
+    """L-BFGS-B z gradientem z różnic centralnych; najlepszy wynik z kilku startów."""
+    best = None
+    for start in starts:
+        result = minimize(
+            nll,
+            start,
+            method="L-BFGS-B",
+            jac="3-point",
+            bounds=_BOUNDS,
+            options={"ftol": 1e-12, "gtol": 1e-9, "maxiter": 2000},
+        )
+        if not np.isfinite(result.fun):
+            continue
+        if best is None or result.fun < best.fun:
+            best = result
+    if best is None or not (best.success or "ABNORMAL" in str(best.message)):
+        raise ProfileError("szacowanie największej wiarygodności nie zbiegło się")
+    return best.x
+
+
+def censored_ml(
+    target: str, points: ArrayLike, n_censored: int, start: Profile | None = None
+) -> Profile:
+    """Czysta największa wiarygodność z pudłami bez pozycji (r > 225,5 mm), bez poprawki n/(n−1).
+
+    −log L = Σ −log φ(x_i) − n_c · log P(r > 225,5). Parametry: przesunięcie, log σx, log σy,
+    atanh ρ; ograniczenia σ ∈ [0,1; 1000] mm, |ρ| ≤ 0,999. Starty: momenty lotek z pozycją i te
+    same z σ × 1,5 (pudła tylko poszerzają rozkład), opcjonalnie podany start.
+    """
+    points = _check_points(target, points)
+    if n_censored < 0:
+        raise ValueError("liczba pudeł nie może być ujemna")
+    if n_censored > 0 and points.shape[0] < MIN_POSITIONED_WITH_MISSES:
+        raise ProfileError(
+            f"przy pudłach poza tarczą potrzeba co najmniej {MIN_POSITIONED_WITH_MISSES} lotek "
+            f"z pozycją, a są {points.shape[0]}"
+        )
+    if points.shape[0] < 2:
+        raise ProfileError("za mało lotek z pozycją, żeby policzyć rozrzut")
+    center = np.array(target_center(target))
+    offsets = points - center
+    n = offsets.shape[0]
+
+    def nll(params: NDArray) -> float:
+        sx, sy, rho = math.exp(params[2]), math.exp(params[3]), math.tanh(params[4])
+        det = sx * sx * sy * sy * (1 - rho * rho)
+        d = offsets - params[:2]
+        quad = (
+            d[:, 0] ** 2 / (sx * sx)
+            - 2 * rho * d[:, 0] * d[:, 1] / (sx * sy)
+            + d[:, 1] ** 2 / (sy * sy)
+        ) / (1 - rho * rho)
+        value = 0.5 * float(quad.sum()) + n * (math.log(2 * math.pi) + 0.5 * math.log(det))
+        if n_censored:
+            cov = np.array([[sx * sx, rho * sx * sy], [rho * sx * sy, sy * sy]])
+            outside = float(outside_probability(center + params[:2], cov, BOARD_EDGE_MM))
+            value -= n_censored * math.log(max(outside, 1e-300))
+        return value
+
+    moments = _moments(target, points)
+    first = _to_params(moments)
+    wider = first.copy()
+    wider[2:4] += math.log(1.5)
+    starts = [first, wider] if n_censored else [first]
+    if start is not None:
+        starts.insert(0, _to_params(start))
+    return _from_params(_minimize(nll, starts))
 
 
 def shared_profile(targets: TargetInput) -> Profile:

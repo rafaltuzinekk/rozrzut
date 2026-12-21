@@ -13,6 +13,7 @@ from rozrzut.profile import (
     K_DEFAULT,
     Profile,
     ProfileError,
+    censored_ml,
     profile_at,
     shared_profile,
     target_profile,
@@ -234,3 +235,78 @@ def test_no_jump_at_field_boundaries() -> None:
                 np.max(np.abs(a - b))
                 <= _lipschitz(targets, shared) * math.dist(inside, outside) + 1e-12
             )
+
+
+# --- ucięte pudła: największa wiarygodność -------------------------------------------------
+
+CENSORED = CONTROL["censored"]
+
+
+def test_control_censored_max_likelihood() -> None:
+    expected = CENSORED["max_likelihood"]
+    assert CENSORED["board_edge_mm"] == 225.5
+    ml = censored_ml(
+        CENSORED["target"], np.array(CENSORED["throws"]), CENSORED["misses_without_position"]
+    )
+    assert ml.shift == pytest.approx(tuple(expected["shift"]), abs=CENSORED["tolerance_shift_mm"])
+    assert ml.sd == pytest.approx(tuple(expected["sd"]), abs=CENSORED["tolerance_sd_mm"])
+    # Plik podaje korelację z dokładnością 0,001.
+    assert ml.corr == pytest.approx(expected["corr"], abs=1e-3)
+
+
+def test_target_profile_with_misses_applies_small_sample_correction() -> None:
+    points = np.array(CENSORED["throws"])
+    misses = CENSORED["misses_without_position"]
+    n = len(points) + misses
+    ml = censored_ml(CENSORED["target"], points, misses)
+    corrected = target_profile(CENSORED["target"], points, n_censored=misses)
+    assert corrected.shift == pytest.approx(ml.shift, abs=1e-12)
+    assert corrected.cov == pytest.approx(tuple(v * n / (n - 1) for v in ml.cov), rel=1e-12)
+
+
+@pytest.mark.parametrize("target", sorted(COORDS["throws"]))
+def test_max_likelihood_without_misses_matches_formulas(target: str) -> None:
+    points = np.array(COORDS["throws"][target])
+    n = len(points)
+    ml = censored_ml(target, points, 0)
+    corrected = Profile(ml.shift, tuple(v * n / (n - 1) for v in ml.cov))
+    formulas = target_profile(target, points)
+    assert corrected.shift == pytest.approx(formulas.shift, abs=1e-3)
+    assert corrected.sd == pytest.approx(formulas.sd, abs=1e-3)
+    assert corrected.corr == pytest.approx(formulas.corr, abs=1e-4)
+
+
+def test_miss_without_position_is_not_a_point_at_zero() -> None:
+    points = np.array(CENSORED["throws"])
+    with_miss = target_profile("T20", points, n_censored=1)
+    with_zero = target_profile("T20", np.vstack([points, [0.0, 0.0]]))
+    without = target_profile("T20", points)
+    # Pudło poza tarczą poszerza rozrzut, punkt (0, 0) przesuwa średnią w dół.
+    assert with_miss.sd[0] > without.sd[0] and with_miss.sd[1] > without.sd[1]
+    assert with_zero.shift[1] < without.shift[1]
+    assert with_miss.shift != pytest.approx(with_zero.shift, abs=0.1)
+
+
+def test_misses_need_three_throws_with_position() -> None:
+    points = np.array(CENSORED["throws"][:2])
+    with pytest.raises(ProfileError, match="pud"):
+        target_profile("T20", points, n_censored=1)
+
+
+def test_max_likelihood_beats_dropping_misses() -> None:
+    """Przy ok. 10% lotek poza tarczą ML trafia bliżej prawdziwego rozrzutu niż pominięcie pudeł."""
+    from rozrzut.board import R_BOARD_EDGE
+
+    rng = np.random.default_rng(31337)
+    true_sd = 105.0
+    errors_ml, errors_drop = [], []
+    for _ in range(15):
+        points = rng.normal(0.0, true_sd, size=(300, 2))
+        on_board = np.hypot(points[:, 0], points[:, 1]) <= R_BOARD_EDGE
+        kept, misses = points[on_board], int((~on_board).sum())
+        assert misses > 0
+        errors_ml.append(np.array(target_profile("BULL", kept, n_censored=misses).sd) - true_sd)
+        errors_drop.append(np.array(target_profile("BULL", kept).sd) - true_sd)
+    rmse_ml = np.sqrt((np.array(errors_ml) ** 2).mean(axis=0))
+    rmse_drop = np.sqrt((np.array(errors_drop) ** 2).mean(axis=0))
+    assert np.all(rmse_ml < rmse_drop), (rmse_ml, rmse_drop)
