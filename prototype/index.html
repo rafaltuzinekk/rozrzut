@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="pl"><head><meta charset="utf-8">
+<title>Zapis rzutów darta</title>
+<meta name="claude:search" content="Narzędzie na telefon do zapisywania rzutów w darta. Na rysunku tarczy zaznacza się dokładny punkt trafienia każdej lotki, a strona liczy rozrzut w milimetrach i eksportuje rzuty do CSV. Tarcza na bordowym tle, dart throw logger, dartboard scatter tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#4a0f1c">
+<!--pwa--><link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><!--/pwa-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Barlow:wght@400;600&display=swap">
+<style>
+:root{color-scheme:dark;--wall:#4a0f1c;--deep:#340812;--cream:#f3e6c8;--soft:#dcbcae;--line:#7d3442;--black:#17140f;--red:#c8202f;--green:#0c7a4a;--mark:#ffd84a}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--wall);color:var(--cream);font:16px/1.45 Barlow,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big,button,select,.chip{font-family:"Barlow Condensed","Arial Narrow",system-ui,sans-serif}
+button,select{font-size:19px;font-weight:700;color:var(--cream);background:var(--deep);border:1px solid var(--line);border-radius:8px;min-height:46px;padding:0 14px;cursor:pointer}
+button:disabled{opacity:.45;cursor:default}
+button[aria-pressed=true],button.main{background:var(--cream);color:var(--black);border-color:var(--cream)}
+:focus-visible{outline:3px solid var(--mark);outline-offset:2px}
+main{max-width:1080px;margin:auto;padding:10px 16px 28px;display:grid;gap:12px}
+@media(min-width:860px){main{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:12px 36px;align-items:start}#stage{grid-row:1/4}}
+@media(prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style></head><body>
+<style>
+.top{display:flex;align-items:center;gap:10px;padding:10px 16px 0;max-width:1080px;margin:auto}
+.top h1{font-size:25px;line-height:1.05;margin:0;flex:1}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.bar label{color:var(--soft)}#target{flex:1 1 130px}
+#board{display:block;width:100%;max-width:min(100%,68vh);margin:8px auto 0;touch-action:none;user-select:none;-webkit-user-select:none;cursor:crosshair}
+#wrap{position:relative}
+#loupe{position:absolute;width:132px;height:132px;border-radius:50%;border:3px solid var(--cream);background:var(--deep);pointer-events:none;overflow:hidden;display:none;box-shadow:0 6px 0 #0005}
+#loupe b{position:absolute;inset:auto 0 6px;text-align:center;font:700 19px "Barlow Condensed",sans-serif;color:#fff;text-shadow:0 0 4px #000,0 0 4px #000}
+</style>
+<claude-header class="top"><h1>Zapis rzutów</h1></claude-header>
+<main>
+<section id="stage" aria-label="Tarcza">
+  <div class="bar"><label for="target">Celuję w</label><select id="target"></select><button id="zoom" aria-pressed="false">Przybliż</button></div>
+  <div id="wrap"><svg id="board" role="img" aria-label="Tarcza do zaznaczania trafień"><defs><g id="face"></g></defs><use href="#face"/><g id="marks"></g></svg><div id="loupe"><svg id="lens" width="126" height="126"></svg><b></b></div></div>
+</section>
+<style>
+.visit{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.chip{background:var(--deep);border:1px solid var(--line);border-radius:8px;text-align:center;font-weight:700;font-size:27px;line-height:52px;height:54px}
+.chip.on{border-color:var(--mark);color:var(--mark)}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}.acts button{padding:0 2px;font-size:17px;white-space:nowrap;letter-spacing:-.01em}
+.prog{height:10px;border-radius:5px;background:var(--deep);overflow:hidden;margin:6px 0 10px}.prog i{display:block;height:100%;background:var(--mark)}
+.row{display:flex;justify-content:space-between;gap:10px;align-items:baseline}.row span{color:var(--soft)}
+.big{font-size:23px;font-weight:700}
+</style>
+<section aria-label="Bieżące podejście">
+  <div class="row"><b class="big" id="count" aria-live="polite"></b><span id="visitno"></span></div>
+  <div class="prog"><i id="fill"></i></div>
+  <div class="visit" id="visit"></div>
+  <div class="acts"><button id="undo">Cofnij</button><button id="bounce">Odbita</button><button id="off">Poza tarczą</button></div>
+</section>
+<style>
+#result{border-top:1px solid var(--line);padding-top:12px}#result h2{font-size:25px;line-height:1.1;margin:0 0 6px}
+#result p{margin:0 0 10px;max-width:62ch}
+dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin:0 0 10px}dt{color:var(--soft)}dd{margin:0;font:700 27px/1.15 "Barlow Condensed",sans-serif}
+.note{color:var(--soft);font-size:15px}
+.exp{display:flex;flex-wrap:wrap;gap:8px}.exp button{flex:1 1 130px;font-size:18px;padding:0 8px;white-space:nowrap}
+#confirm{background:var(--deep);border-radius:8px;padding:12px;margin-top:8px}
+</style>
+<section id="result">
+  <h2 id="rtitle"></h2><div id="rbody"></div>
+  <div class="exp"><button id="save" class="main">Pobierz CSV</button><button id="copy">Kopiuj CSV</button><button id="fresh">Nowa seria</button></div>
+  <div id="confirm" hidden><p>Zacząć nową serię na ten cel? Dotychczasowe rzuty zostają zapisane i trafią do CSV.</p><div class="exp"><button id="yes" class="main">Zacznij nową</button><button id="no">Wróć</button></div></div>
+  <p class="note" id="status" aria-live="polite" style="margin-top:10px"></p>
+</section>
+</main>
+<script>
+{
+// Geometry in millimetres, origin = bull centre, x right, y UP. Standard steel-tip board.
+const NUM=[20,1,18,4,13,6,10,15,2,17,3,19,7,16,8,11,14,9,12,5],R={db:6.35,sb:15.9,ti:99,to:107,di:162,do:170,edge:225.5};
+const polar=(r,deg)=>[r*Math.sin(deg*Math.PI/180),r*Math.cos(deg*Math.PI/180)];
+const TARGETS={BULL:{name:'Środek (bull)',p:[0,0],goal:99},T20:{name:'T20',p:polar(103,0),goal:99},T19:{name:'T19',p:polar(103,198),goal:99},D20:{name:'D20 (podwójna 20)',p:polar(166,0),goal:99},D16:{name:'D16 (podwójna 16)',p:polar(166,234),goal:99}};
+function segment(x,y){const r=Math.hypot(x,y);if(r<=R.db)return'DB';if(r<=R.sb)return'SB';if(r>R.do)return'0';
+  const n=NUM[Math.floor(((Math.atan2(x,y)*180/Math.PI+369)%360)/18)];return(r>=R.ti&&r<=R.to?'T':r>=R.di?'D':'S')+n}
+const points=s=>s==='DB'?50:s==='SB'?25:s==='0'||s==='X'?0:+s.slice(1)*({S:1,D:2,T:3})[s[0]];
+function spread(throws,[tx,ty]){const p=throws.filter(t=>t.x!==null).map(t=>[t.x-tx,t.y-ty]),n=p.length;if(n<2)return null;
+  const mx=p.reduce((a,q)=>a+q[0],0)/n,my=p.reduce((a,q)=>a+q[1],0)/n;let a=0,b=0,c=0;for(const[u,v]of p){a+=(u-mx)**2;b+=(v-my)**2;c+=(u-mx)*(v-my)}
+  return{n,mx,my,sx:Math.sqrt(a/(n-1)),sy:Math.sqrt(b/(n-1)),cov:c/(n-1)}}
+self.dartCore={segment,points,spread,TARGETS};
+
+const $=i=>document.getElementById(i),KEY='rozrzut.v1';
+let S={target:'BULL',sessions:{}},zoom=false,db=null,cloud='';
+try{const o=JSON.parse(localStorage.getItem(KEY));if(o&&o.sessions)S=o}catch{}
+if(!TARGETS[S.target])S.target='BULL';
+const current=()=>Object.values(S.sessions).filter(s=>s.target===S.target).sort((a,b)=>b.started-a.started)[0];
+const fresh=()=>{const t=Date.now(),id='s'+t.toString(36)+Math.random().toString(36).slice(2,6);return S.sessions[id]={id,target:S.target,started:t,updated:t,throws:[]}};
+
+// --- drawing
+const wedge=(r1,r2,a)=>{const p=(r,d)=>{const[x,y]=polar(r,d);return x.toFixed(2)+' '+(-y).toFixed(2)};return`M${p(r1,a-9)}L${p(r2,a-9)}A${r2} ${r2} 0 0 1 ${p(r2,a+9)}L${p(r1,a+9)}A${r1} ${r1} 0 0 0 ${p(r1,a-9)}Z`};
+$('face').innerHTML=`<circle r="${R.edge}" fill="#17140f"/>`+NUM.map((n,i)=>{const a=i*18,e=i%2===0,[x,y]=polar(195,a);
+  return`<path d="${wedge(R.sb,R.do,a)}" fill="${e?'#17140f':'#ead9b0'}"/><path d="${wedge(R.ti,R.to,a)}${wedge(R.di,R.do,a)}" fill="${e?'#c8202f':'#0c7a4a'}"/><path d="${wedge(R.sb,R.do,a)}" fill="none" stroke="#b9b4a6" stroke-width=".9"/><text x="${x}" y="${-y}" fill="#f3e6c8" font-family="Barlow Condensed,Arial Narrow,sans-serif" font-weight="700" font-size="31" text-anchor="middle" dominant-baseline="central">${n}</text>`}).join('')
+  +[R.ti,R.to,R.di,R.do].map(r=>`<circle r="${r}" fill="none" stroke="#b9b4a6" stroke-width=".9"/>`).join('')+`<circle r="${R.sb}" fill="#0c7a4a" stroke="#b9b4a6" stroke-width=".9"/><circle r="${R.db}" fill="#c8202f" stroke="#b9b4a6" stroke-width=".9"/>`;
+$('target').innerHTML=Object.entries(TARGETS).map(([k,t])=>`<option value="${k}">${t.name}</option>`).join('');
+let view=[-232,-232,464];
+function setView(){const[tx,ty]=TARGETS[S.target].p,h=zoom?92:232,c=v=>Math.max(-232+h,Math.min(232-h,v));view=[c(tx)-h,c(-ty)-h,2*h];$('board').setAttribute('viewBox',`${view[0]} ${view[1]} ${view[2]} ${view[2]}`)}
+const dot=(t,hot)=>t.x===null?'':`<circle cx="${t.x}" cy="${-t.y}" r="${(hot?5.5:3.6)*(zoom?.5:1)}" fill="${hot?'#ffd84a':'#fff'}" fill-opacity="${hot?1:.8}" stroke="#000" stroke-width="${zoom?.7:1.4}"/>`;
+const mm=v=>String(Math.round(v)),drift=(v,a,b)=>Math.round(v)===0?'0 mm':`${mm(Math.abs(v))} mm ${v>0?a:b}`;
+function draw(){
+  const s=current(),th=s?s.throws:[],T=TARGETS[S.target],n=th.length,k=n%3||(n?3:0),now=th.slice(n-k),st=spread(th,T.p);
+  $('target').value=S.target;$('zoom').setAttribute('aria-pressed',zoom);
+  let m=th.slice(0,n-k).map(t=>dot(t)).join('')+now.map(t=>dot(t,1)).join('');
+  const[tx,ty]=T.p,c=zoom?.5:1;m+=`<path d="M${tx-13*c} ${-ty}h${26*c}M${tx} ${-ty-13*c}v${26*c}" stroke="#fff" stroke-width="${1.6*c}" opacity=".85"/>`;
+  if(st&&st.n>=15){const d=(st.sx**2-st.sy**2)/2,q=Math.hypot(d,st.cov),h=(st.sx**2+st.sy**2)/2,ang=-Math.atan2(st.cov,d)/2*180/Math.PI;
+    m+=`<ellipse transform="translate(${tx+st.mx} ${-ty-st.my}) rotate(${ang})" rx="${Math.sqrt(h+q)}" ry="${Math.sqrt(Math.max(h-q,.01))}" fill="none" stroke="#ffd84a" stroke-width="${2.4*c}"/>`}
+  $('marks').innerHTML=m;
+  $('count').textContent=n<=T.goal?`${n} z ${T.goal} lotek`:`${n} lotek (cel: ${T.goal})`;$('visitno').textContent=n?`podejście ${Math.ceil(n/3)}`:'';$('fill').style.width=Math.min(100,n/T.goal*100)+'%';
+  $('visit').innerHTML=[0,1,2].map(i=>`<div class="chip${now[i]?' on':''}">${now[i]?now[i].s:'–'}</div>`).join('');
+  $('undo').disabled=!n;$('fresh').disabled=!n;
+  const total=Object.values(S.sessions).reduce((a,q)=>a+q.throws.length,0);$('save').disabled=$('copy').disabled=!total;
+  if(!n){$('rtitle').textContent='Dotknij tarczy tam, gdzie wbiła się lotka';$('rbody').innerHTML='<p>Przytrzymaj palec, a lupa pokaże dokładne miejsce. Punkt zapisze się, gdy puścisz. Zaznaczaj lotki dopiero po całym podejściu.</p>'}
+  else if(!st||st.n<15){$('rtitle').textContent='Zbieram dane';$('rbody').innerHTML=`<p>Rozrzut pokażę od 15 lotek z zaznaczoną pozycją. Masz ${st?st.n:th.filter(t=>t.x!==null).length}.</p>`}
+  else{const lost=n-st.n,avg=th.reduce((a,t)=>a+points(t.s),0)/n*3;$('rtitle').textContent=`Twój rozrzut: ${mm(st.sx)} × ${mm(st.sy)} mm`;
+    $('rbody').innerHTML=`<dl><div><dt>W poziomie</dt><dd>${mm(st.sx)} mm</dd></div><div><dt>W pionie</dt><dd>${mm(st.sy)} mm</dd></div><div><dt>Znosi w bok</dt><dd>${drift(st.mx,'w prawo','w lewo')}</dd></div><div><dt>Znosi w pionie</dt><dd>${drift(st.my,'w górę','w dół')}</dd></div><div><dt>Średnia z 3 lotek</dt><dd>${avg.toFixed(1).replace('.',',')}</dd></div><div><dt>Lotki z pozycją</dt><dd>${st.n}</dd></div></dl><p class="note">Żółta elipsa to jedno odchylenie standardowe.${st.n<60?' Przy tej liczbie lotek wynik jest jeszcze orientacyjny.':''}${lost?` Bez pozycji: ${lost}. Jeśli to pudła poza tarczę, prawdziwy rozrzut jest większy.`:''}</p>`}
+  $('status').textContent=(n||total)?(cloud||'Zapisane w tej przeglądarce. Po treningu pobierz CSV.'):'';
+}
+// --- saving: this browser first, then the artifact database when there is one
+let queue=new Set,busy=false;
+function store(id){try{localStorage.setItem(KEY,JSON.stringify(S))}catch{cloud=db?cloud:'Ta przeglądarka nie zapisuje danych. Pobierz CSV, zanim zamkniesz stronę.'}if(id){queue.add(id);flush()}}
+async function flush(){if(!db||busy)return;busy=true;while(queue.size){const id=queue.values().next().value;queue.delete(id);try{await db.doc('sessions/'+id).set(JSON.parse(JSON.stringify(S.sessions[id])));cloud='Zapisane w bazie tej strony.'}catch{queue.add(id);cloud='Baza chwilowo niedostępna. Rzuty są zapisane w tej przeglądarce.';setTimeout(flush,8000);break}}busy=false;draw()}
+(async()=>{try{db=self.claude?await claude.use('db'):null;if(!db)return;const snap=await db.collection('sessions').get(),seen={};
+  for(const d of snap.docs){const v=d.data();if(!v||!TARGETS[v.target]||!Array.isArray(v.throws))continue;seen[d.id]=v.updated;if(!S.sessions[d.id]||S.sessions[d.id].updated<v.updated)S.sessions[d.id]=JSON.parse(JSON.stringify(v))}
+  for(const id in S.sessions)if(!(seen[id]>=S.sessions[id].updated))queue.add(id);store();if(snap.docs.length)cloud='Zapisane w bazie tej strony.';flush()}catch{}draw()})();
+function add(t){const s=current()||fresh();s.throws.push({...t,t:Date.now()});s.updated=Date.now();store(s.id);draw();if(navigator.vibrate)try{navigator.vibrate(12)}catch{}}
+
+// --- pointing
+const B=$('board'),L=$('loupe'),lens=$('lens');lens.innerHTML='<use href="#face"/><path stroke="#fff" stroke-width="3" d=""/><path stroke="#000" stroke-width="1" d=""/>';
+let at=null,pid=null;
+function aim(e){const r=B.getBoundingClientRect(),x=view[0]+(e.clientX-r.left)/r.width*view[2],y=-(view[1]+(e.clientY-r.top)/r.height*view[2]);at={x:Math.round(x*10)/10,y:Math.round(y*10)/10};
+  const w=26;lens.setAttribute('viewBox',`${x-w} ${-y-w} ${2*w} ${2*w}`);const d=`M${x-6} ${-y}h12M${x} ${-y-6}v12`,p=lens.querySelectorAll('path');p[0].setAttribute('d',d);p[1].setAttribute('d',d);p[0].setAttribute('stroke-width',1.8);p[1].setAttribute('stroke-width',.6);
+  const on=Math.hypot(x,y)<=R.edge;L.querySelector('b').textContent=on?segment(at.x,at.y):'puść, by anulować';if(!on)at=null;
+  const wr=$('wrap').getBoundingClientRect(),fx=e.clientX-wr.left,top=Math.max(4,e.clientY-176),ly=top-wr.top;let lx=fx-66;if(e.clientY-top<168)lx=fx>wr.width/2?fx-176:fx+44;lx=Math.max(0,Math.min(wr.width-132,lx));L.style.cssText=`display:block;left:${lx}px;top:${ly}px`}
+B.addEventListener('pointerdown',e=>{if(pid!==null||e.button)return;e.preventDefault();pid=e.pointerId;try{B.setPointerCapture(pid)}catch{}aim(e)});
+B.addEventListener('pointermove',e=>{if(e.pointerId===pid)aim(e)});
+B.addEventListener('pointerup',e=>{if(e.pointerId!==pid)return;aim(e);pid=null;L.style.display='none';if(at)add({x:at.x,y:at.y,s:segment(at.x,at.y)})});
+B.addEventListener('pointercancel',()=>{pid=null;L.style.display='none'});
+B.addEventListener('contextmenu',e=>e.preventDefault());
+
+// --- buttons
+$('target').onchange=e=>{S.target=e.target.value;$('confirm').hidden=true;store();setView();draw()};
+$('zoom').onclick=()=>{zoom=!zoom;setView();draw()};
+$('undo').onclick=()=>{const s=current();if(!s||!s.throws.length)return;s.throws.pop();s.updated=Date.now();store(s.id);draw()};
+$('bounce').onclick=()=>add({x:null,y:null,s:'X'});
+$('off').onclick=()=>add({x:null,y:null,s:'0'});
+$('fresh').onclick=()=>{$('confirm').hidden=false;$('yes').focus()};$('no').onclick=()=>{$('confirm').hidden=true};
+$('yes').onclick=()=>{$('confirm').hidden=true;store(fresh().id);draw()};
+function csv(){const o=['session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso'];
+  for(const s of Object.values(S.sessions).sort((a,b)=>a.started-b.started)){const[tx,ty]=TARGETS[s.target].p;s.throws.forEach((t,i)=>o.push([s.id,s.target,tx.toFixed(2),ty.toFixed(2),i+1,Math.floor(i/3)+1,i%3+1,t.x===null?'':t.x,t.y===null?'':t.y,t.s,new Date(t.t).toISOString()].join(',')))}return o.join('\n')+'\n'}
+self.dartCore.csv=csv;
+const say=t=>{$('status').textContent=t};
+$('save').onclick=async()=>{const d=new Date,name=`rzuty-${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}.csv`,data=csv();
+  try{if(self.claude){const dl=await claude.use('downloads');if(!dl)return say('Pobieranie jest tu niedostępne. Użyj „Kopiuj CSV”.');await dl.save({filename:name,data})}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type:'text/csv'}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5000)}say('Plik '+name+' przekazany do pobrania.')}catch{say('Nie pobrano pliku. Możesz użyć „Kopiuj CSV”.')}};
+$('copy').onclick=async()=>{try{await navigator.clipboard.writeText(csv());say('Skopiowano wszystkie rzuty jako CSV.')}catch{say('Przeglądarka zablokowała kopiowanie. Użyj „Pobierz CSV”.')}};
+setView();draw();
+/*pwa*/if(!self.claude&&'serviceWorker'in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js');/*pwa-end*/
+}
+</script></body></html>

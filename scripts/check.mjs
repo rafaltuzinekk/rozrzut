@@ -1,0 +1,32 @@
+// Runs every check that exists so far. With --hook it stays quiet when engine/, app/ and shared/ are unchanged
+// and reports failure with exit code 2.
+import { spawnSync } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { dirname, join } from 'node:path'
+import { fileURLToPath } from 'node:url'
+
+const root = join(dirname(fileURLToPath(import.meta.url)), '..')
+const hook = process.argv.includes('--hook')
+const run = (cmd, cwd = root) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8' })
+
+if (hook) {
+  const changed = run('git status --porcelain -- engine app shared')
+  if (changed.status === 0 && !changed.stdout.trim()) process.exit(0)
+}
+
+const checks = []
+if (existsSync(join(root, 'engine/pyproject.toml'))) checks.push(['engine', 'uv run ruff check .'], ['engine', 'uv run pytest -q'])
+if (existsSync(join(root, 'app/package.json'))) checks.push(['app', 'npm run typecheck'], ['app', 'npm test -- --run'])
+if (!checks.length && !hook) console.log('Brak engine/ i app/, nie ma jeszcze czego sprawdzać.')
+
+let failed = false
+for (const [dir, cmd] of checks) {
+  const r = run(cmd, join(root, dir))
+  const ok = r.status === 0
+  if (!hook) console.log(`${ok ? 'OK  ' : 'BŁĄD'} ${dir}: ${cmd}`)
+  if (!ok) {
+    failed = true
+    console.error(`${dir}: ${cmd}\n${(r.stdout + r.stderr).slice(-4000)}`)
+  }
+}
+process.exit(failed ? (hook ? 2 : 1) : 0)

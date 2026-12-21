@@ -1,0 +1,26 @@
+{
+ "note": "Oczekiwane punkty z 3 lotek, rozrzut równy w każdą stronę, bez przesunięcia. Tolerancja 0.3.",
+ "tolerance": 0.3,
+ "cases": [
+  {
+   "sigma_mm": 10,
+   "t20": 88.5,
+   "best": 88.6
+  },
+  {
+   "sigma_mm": 20,
+   "t20": 51.7,
+   "best": 53.4
+  },
+  {
+   "sigma_mm": 30,
+   "t20": 40.9,
+   "best": 44.2
+  },
+  {
+   "sigma_mm": 40,
+   "t20": 36.5,
+   "best": 40.8
+  }
+ ]
+}

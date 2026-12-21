@@ -1,0 +1,101 @@
+[
+ {
+  "start": 501,
+  "darts": [
+   "T20",
+   "T20",
+   "T20"
+  ],
+  "after": 321,
+  "note": ""
+ },
+ {
+  "start": 40,
+  "darts": [
+   "D20"
+  ],
+  "after": 0,
+  "note": "wygrana"
+ },
+ {
+  "start": 40,
+  "darts": [
+   "S20",
+   "D10"
+  ],
+  "after": 0,
+  "note": "wygrana"
+ },
+ {
+  "start": 50,
+  "darts": [
+   "DB"
+  ],
+  "after": 0,
+  "note": "wygrana, środek liczy się jako podwójna"
+ },
+ {
+  "start": 170,
+  "darts": [
+   "T20",
+   "T20",
+   "DB"
+  ],
+  "after": 0,
+  "note": "najwyższe zakończenie"
+ },
+ {
+  "start": 41,
+  "darts": [
+   "S1",
+   "D20"
+  ],
+  "after": 0,
+  "note": "wygrana"
+ },
+ {
+  "start": 32,
+  "darts": [
+   "S16",
+   "S16"
+  ],
+  "after": 32,
+  "note": "bust: zero bez podwójnej"
+ },
+ {
+  "start": 60,
+  "darts": [
+   "T20"
+  ],
+  "after": 60,
+  "note": "bust: zero na potrójnej"
+ },
+ {
+  "start": 2,
+  "darts": [
+   "S1"
+  ],
+  "after": 2,
+  "note": "bust: zostaje 1"
+ },
+ {
+  "start": 20,
+  "darts": [
+   "S1",
+   "S1",
+   "S20"
+  ],
+  "after": 20,
+  "note": "bust cofa całe podejście"
+ },
+ {
+  "start": 100,
+  "darts": [
+   "0",
+   "X",
+   "S20"
+  ],
+  "after": 80,
+  "note": "pudło i odbita dają 0"
+ }
+]
