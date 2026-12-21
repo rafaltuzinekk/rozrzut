@@ -65,6 +65,24 @@ class LegSample:
     def expected_visits(self) -> Estimate:
         return _mean(self.visits)
 
+    @property
+    def finish_in_first_visit(self) -> Estimate:
+        n = self.darts.size
+        hits = int(np.count_nonzero((self.remaining == 0) & (self.visits == 1)))
+        # Przy 0 albo n trafieniach zwykły wzór dałby błąd 0, czyli fałszywą pewność.
+        p = (hits + 1) / (n + 2)
+        return Estimate(hits / n, math.sqrt(p * (1 - p) / n))
+
+    @property
+    def three_dart_average(self) -> Estimate:
+        """3 × zdobyte punkty / rzucone lotki: iloraz sum, z błędem metodą delta."""
+        n = self.darts.size
+        points = self.start - self.remaining
+        ratio = points.sum() / self.darts.sum()
+        residuals = points - ratio * self.darts
+        error = math.sqrt(float(residuals @ residuals) / (n * (n - 1))) / self.darts.mean()
+        return Estimate(3 * float(ratio), 3 * float(error))
+
 
 @cache
 def _after_table() -> NDArray[np.int64]:

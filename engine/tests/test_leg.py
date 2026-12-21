@@ -2,6 +2,7 @@
 
 import json
 import math
+from dataclasses import replace
 from functools import cache
 from pathlib import Path
 
@@ -140,6 +141,62 @@ def test_worse_profile_on_d20_makes_leg_longer() -> None:
     plain = simulate_legs(simple_strategy, GOOD, {}, start=40, n_legs=5000)
     worse = simulate_legs(simple_strategy, GOOD, targets, start=40, n_legs=5000)
     assert worse.expected_darts.value > 2 * plain.expected_darts.value
+
+
+# --- szansa zakończenia i średnia z 3 lotek ------------------------------------------------
+
+
+@pytest.mark.parametrize(("case", "leg"), LEGS, ids=LEG_IDS)
+def test_control_finish_in_first_visit(case: int, leg: dict) -> None:
+    sample = control_sample(case, leg["start"])
+    assert_close(sample.finish_in_first_visit, leg["finish_in_first_visit"])
+
+
+@pytest.mark.parametrize("case", range(len(CASES)), ids=lambda i: str(CASES[i]["sd"]))
+def test_control_three_dart_average(case: int) -> None:
+    average = control_sample(case, 501).three_dart_average
+    assert_close(average, CASES[case]["three_dart_average_501"])
+
+
+def tiny_sample(darts: list[int], visits: list[int], remaining: list[int]) -> LegSample:
+    columns = (np.array(values) for values in (darts, visits, remaining))
+    return LegSample(40, 0, 2, *columns, warnings=())
+
+
+def test_average_is_ratio_of_sums_and_counts_thrown_darts() -> None:
+    # 40 punktów w 1 lotce, 40 w 5 lotkach (po „bust”) i 0 w 6 lotkach legu przerwanego.
+    sample = tiny_sample([1, 5, 6], [1, 2, 2], [0, 0, 40])
+    assert sample.three_dart_average.value == pytest.approx(3 * 80 / 12)
+    assert sample.finish_in_first_visit.value == pytest.approx(1 / 3)
+
+
+def test_first_visit_that_does_not_finish_is_not_a_finish() -> None:
+    sample = tiny_sample([3, 3], [1, 1], [40, 0])
+    assert sample.finish_in_first_visit.value == 0.5
+
+
+@pytest.mark.parametrize("finished", [True, False])
+def test_error_is_positive_when_every_leg_ends_the_same(finished: bool) -> None:
+    sample = tiny_sample([1] * 100, [1] * 100, [0 if finished else 40] * 100)
+    chance = sample.finish_in_first_visit
+    assert chance.value == float(finished)
+    assert 0 < chance.error < 0.02
+
+
+@pytest.mark.parametrize("max_visits", [1000, 12], ids=["całe legi", "przerwane legi"])
+def test_error_of_average_matches_spread_between_samples(max_visits: int) -> None:
+    # 400 prób po 250 legów: rozrzut ich średnich mierzy błąd niezależnie od wzoru.
+    profile = Profile.from_sd((0.0, 0.0), (20.0, 20.0), 0.0)
+    whole = simulate_legs(simple_strategy, profile, {}, n_legs=100_000, max_visits=max_visits)
+    parts = [
+        replace(whole, darts=d, visits=v, remaining=r).three_dart_average
+        for d, v, r in zip(
+            *(np.split(a, 400) for a in (whole.darts, whole.visits, whole.remaining)), strict=True
+        )
+    ]
+    observed = np.std([part.value for part in parts], ddof=1)
+    # Względny błąd odchylenia z 400 prób to ok. 3,5%.
+    assert np.mean([part.error for part in parts]) == pytest.approx(observed, rel=0.14)
 
 
 # --- limit podejść i błędne dane -----------------------------------------------------------
