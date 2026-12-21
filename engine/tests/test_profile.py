@@ -15,6 +15,7 @@ from rozrzut.profile import (
     ProfileError,
     censored_ml,
     profile_at,
+    profiles_at,
     shared_profile,
     target_profile,
 )
@@ -254,6 +255,55 @@ def test_no_jump_at_field_boundaries() -> None:
                 np.max(np.abs(a - b))
                 <= _lipschitz(targets, shared) * math.dist(inside, outside) + 1e-12
             )
+
+
+# --- profil w wielu punktach naraz ---------------------------------------------------------
+
+
+def _assert_same_as_profile_at(
+    points: np.ndarray, shared: Profile, targets: dict, **params: float
+) -> None:
+    shifts, covs = profiles_at(points, shared, targets, **params)
+    assert shifts.shape == (len(points), 2)
+    assert covs.shape == (len(points), 2, 2)
+    for point, shift, cov in zip(points, shifts, covs, strict=True):
+        single = profile_at((point[0], point[1]), shared, targets, **params)
+        assert tuple(shift) == pytest.approx(single.shift, abs=1e-9)
+        assert np.max(np.abs(cov - single.matrix())) <= 1e-9
+
+
+@given(st.lists(st.tuples(coord, coord), min_size=1, max_size=5), st.floats(0.1, 500))
+def test_profiles_at_equals_profile_at(points: list[tuple[float, float]], k: float) -> None:
+    targets = _control_targets()
+    targets["D20"] = (1, Profile((40.0, 0.0), None))
+    _assert_same_as_profile_at(np.array(points), shared_profile(targets), targets, k=k, h=25.0)
+
+
+def test_profiles_at_uses_the_same_defaults() -> None:
+    targets = _control_targets()
+    points = np.array([target_center(t) for t in ("BULL", "T20", "D16", "D20")])
+    _assert_same_as_profile_at(points, shared_profile(targets), targets)
+
+
+def test_profiles_at_without_targets_is_shared() -> None:
+    shared = Profile.from_sd((4.0, -7.0), (19.0, 26.0), 0.3)
+    _assert_same_as_profile_at(np.array([[0.0, 0.0], [10.0, 160.0]]), shared, {})
+
+
+def test_profiles_at_rejects_invalid_input() -> None:
+    shared = Profile.from_sd((0.0, 0.0), (20.0, 20.0), 0.0)
+    point = np.zeros((1, 2))
+    with pytest.raises(ProfileError):
+        profiles_at(point, Profile((0.0, 0.0), None), {})
+    with pytest.raises(ProfileError):
+        profiles_at(point, shared, {}, k=0.0)
+    with pytest.raises(ValueError):
+        profiles_at(point, shared, {}, k=-1.0)
+    with pytest.raises(ValueError):
+        profiles_at(point, shared, {}, h=0.0)
+    for bad in (np.zeros(2), np.zeros((2, 3)), np.array([[math.nan, 0.0]])):
+        with pytest.raises(ValueError):
+            profiles_at(bad, shared, {})
 
 
 # --- ucięte pudła: największa wiarygodność -------------------------------------------------

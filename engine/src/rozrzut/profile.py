@@ -323,6 +323,39 @@ def profile_at(
     )
 
 
+def profiles_at(
+    points: ArrayLike,
+    shared: Profile,
+    targets: TargetInput,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """profile_at dla wielu punktów (n, 2) naraz: przesunięcia (n, 2) i kowariancje (n, 2, 2)."""
+    if shared.cov is None:
+        raise ProfileError("profil wspólny musi mieć rozrzut")
+    if k < 0 or h <= 0:
+        raise ValueError("k musi być nieujemne, a h dodatnie")
+    points = np.asarray(points, dtype=float)
+    if points.ndim != 2 or points.shape[1] != 2:
+        raise ValueError(f"punkty mają mieć kształt (n, 2), a mają {points.shape}")
+    if not np.all(np.isfinite(points)):
+        raise ValueError("współrzędne punktów muszą być skończone")
+    n_points = points.shape[0]
+    weight = np.full(n_points, float(k))
+    # Kolumny: przesunięcie x i y, kowariancja xx, xy, yy.
+    total = np.tile(k * np.array([*shared.shift, *shared.cov]), (n_points, 1))
+    for target, (n, profile) in targets.items():
+        d2 = ((points - np.array(target_center(target))) ** 2).sum(axis=1)
+        w = n * np.exp(-d2 / (2 * h * h))
+        weight += w
+        cov = profile.cov if profile.cov is not None else shared.cov
+        total += w[:, None] * np.array([*profile.shift, *cov])
+    if np.any(weight <= 0):
+        raise ProfileError("profil w punkcie wymaga k > 0 albo celów w pobliżu")
+    total /= weight[:, None]
+    return total[:, :2], total[:, [2, 3, 3, 4]].reshape(n_points, 2, 2)
+
+
 # --- profil gracza z serii -------------------------------------------------------------------
 
 
