@@ -188,6 +188,45 @@ def test_t_probabilities_match_simulation(nu: float) -> None:
     assert abs(scores.mean() - probs @ SCORES) < 4 * se
 
 
+def mixture_outside(mean: np.ndarray, scale: np.ndarray, nu: float, radius: float) -> float:
+    """To samo jako mieszanka rozkładów normalnych: kwantyle gamma na gęstej siatce."""
+    x, w = np.polynomial.legendre.leggauss(80)
+    v = (x + 1) / 2
+    u, du = v**3 * (10 - 15 * v + 6 * v * v), 30 * v**2 * (1 - v) ** 2
+    g = stats.gamma.ppf(u, nu / 2, scale=2 / nu)
+    means = np.broadcast_to(mean, (g.size, 2))
+    return float((w / 2 * du) @ outside_probability(means, scale / g[:, None, None], radius))
+
+
+@pytest.mark.parametrize("nu", [2.0, 5.0, 14.0, 200.0])
+@pytest.mark.parametrize(
+    ("mean", "sd", "corr"),
+    [
+        ((-13.0, 164.0), (27.0, 33.0), 0.0),
+        ((51.0, -130.0), (15.0, 60.0), -0.8),
+        ((0.0, 0.0), (24.0, 34.0), 0.3),
+        ((0.0, 215.0), (5.0, 3.0), 0.5),
+        ((300.0, 0.0), (20.0, 20.0), 0.0),
+    ],
+)
+def test_t_outside_probability_matches_mixture(
+    nu: float, mean: tuple[float, float], sd: tuple[float, float], corr: float
+) -> None:
+    scale = Profile.from_sd((0.0, 0.0), sd, corr).matrix()
+    exact = mixture_outside(np.array(mean), scale, nu, R_BOARD_EDGE)
+    value = float(t_outside_probability(mean, scale, nu, R_BOARD_EDGE))
+    assert value == pytest.approx(exact, abs=1e-9)
+
+
+def test_t_outside_probability_of_narrow_normal_and_batch() -> None:
+    means = np.array([(0.0, 224.0), (159.0, 159.0), (0.0, 0.0)])
+    scale = np.broadcast_to(Profile.from_sd((0.0, 0.0), (2.0, 2.0), 0.9).matrix(), (3, 2, 2))
+    together = t_outside_probability(means, scale, math.inf, R_BOARD_EDGE)
+    assert together == pytest.approx(outside_probability(means, scale, R_BOARD_EDGE), abs=1e-9)
+    alone = [float(t_outside_probability(m, scale[0], 6.0, R_BOARD_EDGE)) for m in means]
+    assert t_outside_probability(means, scale, 6.0, R_BOARD_EDGE) == pytest.approx(alone, abs=1e-9)
+
+
 # --- wspólne ν ------------------------------------------------------------------------------
 
 

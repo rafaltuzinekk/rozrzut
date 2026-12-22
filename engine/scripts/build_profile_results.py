@@ -9,6 +9,7 @@ zaokrągleniami.
 
 import argparse
 import hashlib
+import io
 import json
 import math
 import os
@@ -16,7 +17,7 @@ import re
 import sys
 import time
 from collections.abc import Mapping, Sequence
-from concurrent.futures import Future, ProcessPoolExecutor
+from concurrent.futures import Future, ProcessPoolExecutor, as_completed
 from pathlib import Path
 
 from rozrzut.aim import AimPoint, aim_map, expected_points
@@ -251,6 +252,30 @@ def p_value(lr: float, null: Sequence[float]) -> float:
 # --- całość ---------------------------------------------------------------------------------
 
 
+def _show_progress(null: Sequence[Future], parts: Mapping[str, Sequence[Future]]) -> None:
+    """Wypisuje postęp losowań ν z czasem do końca i nazwy pozostałych części po każdej z nich."""
+    start = time.perf_counter()
+    names = {future: name for name, futures in parts.items() for future in futures}
+    names.update(dict.fromkeys(null, "losowania ν"))
+    left = {name: len(futures) for name, futures in parts.items()} | {"losowania ν": len(null)}
+    for future in as_completed(names):
+        future.result()
+        name = names[future]
+        left[name] -= 1
+        elapsed = time.perf_counter() - start
+        done = len(null) - left["losowania ν"]
+        if name == "losowania ν" and left[name] and done % max(1, len(null) // 10) == 0:
+            rest = elapsed / done * left[name]
+            print(
+                f"{elapsed:4.0f} s  losowania ν: {100 * done // len(null)}%, "
+                f"do końca ok. {rest:.0f} s",
+                flush=True,
+            )
+        elif not left[name]:
+            waiting = ", ".join(n for n, count in left.items() if count) or "nic"
+            print(f"{elapsed:4.0f} s  gotowe: {name}; zostało: {waiting}", flush=True)
+
+
 def build(data_file: Path, workers: int) -> dict:
     series = read_throws(data_file)
     without = without_unplaced_misses(series)
@@ -272,6 +297,14 @@ def build(data_file: Path, workers: int) -> dict:
         tails_without = pool.submit(_tails_part, without)
         influence = [pool.submit(_influence_part, series, r) for r in removals]
 
+        parts = {
+            "profil z pudłami": [with_misses, small],
+            "profil bez pudeł": [without_misses],
+            "profile z pól": list(fields.values()),
+            "dopasowania t": [tails, tails_without, *influence],
+            "strata na decyzji": decisions,
+        }
+        _show_progress(null, parts)
         null_values = [v for part in null for v in part.result()]
         tails_dict = tails.result()
         rows = [{"removed": [], "nu": tails_dict["nu"], "lr": tails_dict["lr"]}]
@@ -396,6 +429,9 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description="Liczy wolne wyniki do notatnika z profilem.")
     parser.add_argument("--workers", type=int, default=max(1, (os.cpu_count() or 2) - 2))
     args = parser.parse_args(argv)
+    # Konsola Windows ma domyślnie stronę kodową bez polskich liter i ν.
+    if isinstance(sys.stdout, io.TextIOWrapper):
+        sys.stdout.reconfigure(encoding="utf-8")
     # Procesy liczą równolegle, więc każdy ma używać jednego wątku algebry liniowej.
     for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):
         os.environ[name] = "1"

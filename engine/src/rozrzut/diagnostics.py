@@ -5,8 +5,9 @@ To sprawdzenie modelu, a nie jego część: wynik nie zmienia ani profilu, ani m
 
 Rozkład t-Studenta 2D to mieszanka rozkładów normalnych o kowariancji S/g, gdzie g ma rozkład
 gamma o średniej 1 i kształcie ν/2. Dzięki temu prawdopodobieństwa pól liczą te same funkcje co
-dla rozkładu normalnego. S to macierz skali, nie kowariancja: kowariancja t to S · ν/(ν − 2).
-ν = ∞ oznacza rozkład normalny.
+dla rozkładu normalnego. Tylko pudła poza tarczą mają osobny wzór (t_outside_probability).
+S to macierz skali, nie kowariancja: kowariancja t to S · ν/(ν − 2). ν = ∞ oznacza rozkład
+normalny.
 """
 
 import math
@@ -17,11 +18,11 @@ from functools import lru_cache
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 from scipy.optimize import minimize, minimize_scalar
-from scipy.special import gammaincinv, stdtrit
+from scipy.special import gammaincinv, gammaln, ndtr, stdtr, stdtrit
 
 from rozrzut.aim import AimPoint, aim_map, expected_points
 from rozrzut.board import R_BOARD_EDGE, segment_at, segment_score, target_center
-from rozrzut.fields import SEGMENT_ORDER, outside_probability, segment_probabilities
+from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.profile import (
     _BOUNDS,
     MIN_POSITIONED_WITH_MISSES,
@@ -114,9 +115,44 @@ def t_segment_probabilities(mean: ArrayLike, scale: ArrayLike, nu: float) -> NDA
 def t_outside_probability(
     mean: ArrayLike, scale: ArrayLike, nu: float, radius: float
 ) -> NDArray[np.float64]:
-    """P(r > radius) od środka tarczy w modelu t."""
-    means, covs, weights = _mixed(mean, scale, nu)
-    return np.tensordot(weights, outside_probability(means, covs, radius), axes=1)
+    """P(r > radius) od środka tarczy w modelu t; mean (..., 2), scale (..., 2, 2).
+
+    Wzór zamiast mieszanki, bo bootstrap woła to setki tysięcy razy. Wzdłuż promienia kąta θ
+    kwadrat odległości Mahalanobisa to a(r − m)² + κ, więc ∫ r·f(r) dr ma postać zamkniętą:
+    potęga (dla ν = ∞ exp) i dystrybuanta t o ν + 1 stopniach swobody (dla ν = ∞ Φ). Po kącie
+    funkcja jest gładka i okresowa, więc suma trapezów zbiega wykładniczo.
+    """
+    mean, scale = np.asarray(mean, dtype=float), np.asarray(scale, dtype=float)
+    angle = np.arange(_angle_count(mean, scale)) * 2 * math.pi
+    angle /= angle.size
+    ux, uy = np.sin(angle), np.cos(angle)
+    mx, my = mean[..., 0, None], mean[..., 1, None]
+    xx, xy, yy = (scale[..., i, j, None] for i, j in ((0, 0), (0, 1), (1, 1)))
+    det = xx * yy - xy * xy
+    a = (yy * ux**2 - 2 * xy * ux * uy + xx * uy**2) / det
+    m = ((yy * mx - xy * my) * ux + (xx * my - xy * mx) * uy) / det / a
+    center = (yy * mx**2 - 2 * xy * mx * my + xx * my**2) / det
+    kappa = np.maximum(center - a * m * m, 0.0)
+    q = a * (radius - m) ** 2 + kappa
+    if math.isinf(nu):
+        first = np.exp(-q / 2) / a
+        second = np.exp(-kappa / 2) * np.sqrt(2 * math.pi / a) * ndtr((m - radius) * np.sqrt(a))
+    else:
+        base = 1 + kappa / nu
+        width = np.sqrt(nu * base / (a * (nu + 1)))
+        # Odwrotność stałej normującej gęstości t o ν + 1 stopniach swobody.
+        norm = math.exp(gammaln((nu + 1) / 2) - gammaln(nu / 2 + 1)) * math.sqrt((nu + 1) * math.pi)
+        first = (1 + q / nu) ** (-nu / 2) / a
+        second = base ** (-nu / 2 - 1) * width * norm * stdtr(nu + 1, (m - radius) / width)
+    return ((first + m * second) / np.sqrt(det)).mean(axis=-1)
+
+
+def _angle_count(mean: NDArray, scale: NDArray) -> int:
+    """Liczba kątów: krok najwyżej 1/3 „kątowego” odchylenia σ_min / max(ρ, σ_max)."""
+    values = np.linalg.eigvalsh(scale)
+    reach = np.maximum(np.hypot(mean[..., 0], mean[..., 1]), np.sqrt(values[..., 1]))
+    width = float(np.min(np.sqrt(values[..., 0]) / reach))
+    return max(256, 2 ** math.ceil(math.log2(6 * math.pi / width)))
 
 
 @dataclass(frozen=True)
