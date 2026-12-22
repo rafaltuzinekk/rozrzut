@@ -404,15 +404,16 @@ def test_visit_correlation_ignores_dart_order() -> None:
 
 
 @pytest.mark.slow
-def test_visit_correlation_interval_coverage() -> None:
-    """Przedział 95% przy 33 podejściach i korelacji 0,2 obejmuje prawdę w ok. 95% przypadków."""
+@pytest.mark.parametrize("corr", [0.0, 0.2])
+def test_visit_correlation_interval_coverage(corr: float) -> None:
+    """Przedział 95% przy 33 podejściach. Przedział z losowania podejść miał tu tylko 90%."""
     rng = np.random.default_rng(14)
-    runs = 300
+    runs = 2000
     hits = 0
     for _ in range(runs):
-        row = visit_correlation([visit_series(rng, 0.2, 33)], "y", n_perm=1, n_boot=400)["T20"]
-        hits += row.low <= 0.2 <= row.high
-    assert 0.90 <= hits / runs <= 0.99
+        row = visit_correlation([visit_series(rng, corr, 33)], "y", n_perm=1)["T20"]
+        hits += row.low <= corr <= row.high
+    assert 0.915 <= hits / runs <= 0.97
 
 
 # --- Q-Q ------------------------------------------------------------------------------------

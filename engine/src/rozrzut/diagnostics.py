@@ -448,7 +448,7 @@ def model_agreement(
 @dataclass(frozen=True)
 class VisitCorrelation:
     corr: float  # średnia korelacja dwóch lotek z tego samego podejścia
-    low: float  # przedział 95% z losowania podejść
+    low: float  # przedział 95%, jackknife po podejściach
     high: float
     p: float  # dwustronne, z permutacji lotek między podejściami
     null_sd: float  # odchylenie standardowe korelacji, gdy lotki są niezależne
@@ -471,17 +471,18 @@ def _pair_correlation(values: NDArray, present: NDArray) -> NDArray:
 
 
 def visit_correlation(
-    series: Sequence[Series], axis: str, *, n_perm: int = 5000, n_boot: int = 2000, seed: int = 1
+    series: Sequence[Series], axis: str, *, n_perm: int = 5000, seed: int = 1
 ) -> dict[str | None, VisitCorrelation]:
     """Korelacja dwóch lotek z jednego podejścia w osi "x" albo "y", dla celów i łącznie (None).
 
-    Łączna korelacja to średnia z celów. Przedział liczymy jak w profilu: t po podejściach.
+    Łączna korelacja to średnia z celów. Przedział: t po podejściach z błędem jackknife, czyli
+    z korelacji liczonych bez kolejnych podejść. Losowanie podejść dawało przedział za wąski.
     Kolejności lotek nie używamy, bo w danych bywa przypadkowa.
     """
     column = {"x": 0, "y": 1}[axis]
     rng = np.random.default_rng(seed)
     rows: dict[str | None, VisitCorrelation] = {}
-    all_perm, all_boot, estimates, visits_total = [], [], [], 0
+    all_perm, variances, estimates, visits_total = [], [], [], 0
     for target, visits in _visits_by_target(series).items():
         used = [v.points[:, column] for v in visits if v.points.shape[0] > 0]
         n_visits = len(used)
@@ -495,18 +496,19 @@ def visit_correlation(
         permuted = np.zeros((n_perm, n_visits, width))
         permuted[:, filled] = rng.permuted(np.tile(values[filled], (n_perm, 1)), axis=1)
         perm = _pair_correlation(permuted, np.broadcast_to(present, permuted.shape))
-        idx = rng.integers(0, n_visits, size=(n_boot, n_visits))
-        boot = _pair_correlation(values[idx], present[idx])
+        others = np.nonzero(~np.eye(n_visits, dtype=bool))[1].reshape(n_visits, -1)
+        left_out = _pair_correlation(values[others], present[others])
+        variance = (n_visits - 1) * float(left_out.var())
 
-        rows[target] = _visit_row(estimate, perm, boot, n_visits, 1)
+        rows[target] = _visit_row(estimate, perm, variance, n_visits, 1)
         all_perm.append(perm)
-        all_boot.append(boot)
+        variances.append(variance)
         estimates.append(estimate)
         visits_total += n_visits
     rows[None] = _visit_row(
         float(np.mean(estimates)),
         np.mean(all_perm, axis=0),
-        np.mean(all_boot, axis=0),
+        sum(variances) / len(variances) ** 2,
         visits_total,
         len(estimates),
     )
@@ -514,10 +516,10 @@ def visit_correlation(
 
 
 def _visit_row(
-    estimate: float, perm: NDArray, boot: NDArray, n_visits: int, n_targets: int
+    estimate: float, perm: NDArray, variance: float, n_visits: int, n_targets: int
 ) -> VisitCorrelation:
     dof = n_visits - n_targets
-    half = float(stdtrit(dof, 0.975)) * math.sqrt(n_visits / dof) * float(boot.std(ddof=1))
+    half = float(stdtrit(dof, 0.975)) * math.sqrt(variance)
     center = perm.mean()
     p = (1 + int((np.abs(perm - center) >= abs(estimate - center) - 1e-12).sum())) / (1 + perm.size)
     null_sd = float(perm.std(ddof=1)) if perm.size > 1 else math.nan
