@@ -1,4 +1,4 @@
-"""Plik z rzutami: wczytywanie, sprawdzanie i łączenie eksportów CSV.
+"""Plik z rzutami: wczytywanie, sprawdzanie, łączenie eksportów CSV i wersja publiczna.
 
 Format kolumn opisuje data/README.md, reguły sprawdzania sekcja „Plik z rzutami” w docs/SPEC.md.
 Komunikaty są po polsku, bo trafiają do użytkownika.
@@ -11,6 +11,7 @@ import re
 from collections.abc import Iterable, Sequence
 from dataclasses import dataclass, field
 from datetime import date, datetime
+from decimal import Decimal
 from pathlib import Path
 
 from rozrzut.board import (
@@ -522,3 +523,49 @@ def load_throws(paths: Iterable[str | Path]) -> list[Series]:
     if issues:
         raise ThrowsFileError(issues)
     return merge_series(files)
+
+
+def _position_text(value: float | None) -> str:
+    """Współrzędna bez zaokrąglania; None to puste pole, nigdy zero."""
+    if value is None:
+        return ""
+    text = format(Decimal(repr(value)), "f")
+    return text.rstrip("0").rstrip(".") if "." in text else text
+
+
+def format_public(series: Iterable[Series]) -> str:
+    """Tekst wersji publicznej z eksportów, już połączonych przez load_throws.
+
+    Serie dostają numery s1, s2… w kolejności rozpoczęcia, z time_iso zostaje data UTC,
+    a session_updated_iso znika. Reszta kolumn się nie zmienia.
+    """
+    ordered = sorted(series, key=_order_key)
+    seen: set[str] = set()
+    for s in ordered:
+        if s.updated is None:
+            raise ValueError(f"seria {s.session_id} jest już w wersji publicznej")
+        if s.session_id in seen:
+            raise ValueError(f"seria {s.session_id} powtarza się; najpierw połącz pliki")
+        seen.add(s.session_id)
+
+    out = io.StringIO()
+    writer = csv.writer(out, lineterminator="\n")
+    writer.writerow(BASE_COLUMNS)
+    for number, s in enumerate(ordered, start=1):
+        for t in s.throws:
+            row = {
+                "session_id": f"s{number}",
+                "target": t.target,
+                "target_x_mm": f"{t.target_x_mm:.2f}",
+                "target_y_mm": f"{t.target_y_mm:.2f}",
+                "throw_no": t.throw_no,
+                "visit": t.visit,
+                "dart": t.dart,
+                "x_mm": _position_text(t.x_mm),
+                "y_mm": _position_text(t.y_mm),
+                "segment": t.segment,
+                # Eksport ma czas tylko w UTC, więc początek zapisu to data UTC.
+                "time_iso": t.time.isoformat()[:10],
+            }
+            writer.writerow([row[name] for name in BASE_COLUMNS])
+    return out.getvalue()
