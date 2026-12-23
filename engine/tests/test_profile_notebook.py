@@ -6,6 +6,7 @@ na innym systemie niż kontrole w CI.
 
 import copy
 import json
+import math
 import re
 
 import build_profile_results as results_script
@@ -22,6 +23,21 @@ def test_results_match_data_and_code() -> None:
     results = results_script.load_results()
     series = read_throws(results_script.DATA_FILE)
     assert results_script.differences(results, series) == []
+
+
+def test_unusual_throws_exist_in_public_data() -> None:
+    series = read_throws(results_script.DATA_FILE)
+    removed = [*results_script.UNUSUAL, *results_script.FARTHEST]
+    names = [["T20", 79], ["BULL", 51], ["BULL", 79], ["D20", 57]]
+    assert results_script.removed_names(series, removed) == names
+
+
+def test_decision_for_normal_model_has_no_loss() -> None:
+    series = read_throws(results_script.DATA_FILE)
+    decision = results_script._decision_part([s for s in series if s.target == "T20"], math.inf)
+    assert decision["nu"] is None
+    assert decision["loss"] == pytest.approx(0.0, abs=1e-6)
+    assert decision["best"]["point"] == pytest.approx(decision["normal_point"], abs=1.0)
 
 
 @pytest.mark.slow

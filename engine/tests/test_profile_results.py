@@ -3,6 +3,7 @@
 import json
 import math
 from concurrent.futures import ProcessPoolExecutor
+from dataclasses import replace
 from pathlib import Path
 
 import build_profile_results as results_script
@@ -10,6 +11,7 @@ import numpy as np
 import pytest
 
 from rozrzut.diagnostics import fit_common_nu
+from rozrzut.throws import Series, read_throws
 
 
 def write_results(tmp_path: Path, data: bytes) -> tuple[Path, Path]:
@@ -55,6 +57,28 @@ def test_null_distribution_does_not_depend_on_workers() -> None:
             runs.append([v for part in parts for v in part.result()])
     assert len(runs[0]) == 45
     assert runs[0] == runs[1]
+
+
+def series_with_second_t20() -> tuple[list[Series], list[Series]]:
+    """Małe serie w T20 (a1b2) i drugi cel oraz to samo z drugą serią w T20."""
+    series = read_throws(Path(__file__).parent / "data" / "valid_raw.csv")
+    first = next(s for s in series if s.target == "T20")
+    second = replace(
+        first, session_id="s6", throws=tuple(replace(t, session_id="s6") for t in first.throws)
+    )
+    return series, [*series, second]
+
+
+def test_target_order_has_each_target_once() -> None:
+    one, two = series_with_second_t20()
+    assert results_script.target_order(two) == [s.target for s in one]
+
+
+def test_removed_throw_is_named_by_target_and_by_series_when_needed() -> None:
+    one, two = series_with_second_t20()
+    sid = next(s.session_id for s in one if s.target == "T20")
+    assert results_script.removed_names(one, [(sid, 2)]) == [["T20", 2]]
+    assert results_script.removed_names(two, [(sid, 2)]) == [[f"T20 ({sid})", 2]]
 
 
 def test_p_value_is_never_zero() -> None:

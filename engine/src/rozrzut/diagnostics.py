@@ -65,11 +65,21 @@ def without_unplaced_misses(series: Sequence[Series]) -> list[Series]:
 
 
 def without_throws(series: Sequence[Series], skip: Collection[tuple[str, int]]) -> list[Series]:
-    """Serie bez lotek podanych jako (cel, throw_no)."""
+    """Serie bez lotek podanych jako (session_id, throw_no)."""
     return [
-        replace(s, throws=tuple(t for t in s.throws if (t.target, t.throw_no) not in skip))
+        replace(s, throws=tuple(t for t in s.throws if (s.session_id, t.throw_no) not in skip))
         for s in series
     ]
+
+
+def with_enough_throws(series: Sequence[Series]) -> list[Series]:
+    """Serie celów z co najmniej 3 lotkami z pozycją; do pozostałych nie da się dopasować t."""
+    enough = {
+        target
+        for target, visits in _visits_by_target(series).items()
+        if sum(v.points.shape[0] for v in visits) >= MIN_POSITIONED_WITH_MISSES
+    }
+    return [s for s in series if s.target in enough]
 
 
 def observations(series: Sequence[Series]) -> dict[str, tuple[NDArray[np.float64], int]]:
@@ -477,7 +487,8 @@ def visit_correlation(
 
     Łączna korelacja to średnia z celów. Przedział: t po podejściach z błędem jackknife, czyli
     z korelacji liczonych bez kolejnych podejść. Losowanie podejść dawało przedział za wąski.
-    Kolejności lotek nie używamy, bo w danych bywa przypadkowa.
+    Kolejności lotek nie używamy, bo w danych bywa przypadkowa. Cel, w którym mniej niż 2 podejścia
+    mają po 2 lotki z pozycją, pomijamy, bo korelacji z błędem nie da się policzyć.
     """
     column = {"x": 0, "y": 1}[axis]
     rng = np.random.default_rng(seed)
@@ -485,6 +496,8 @@ def visit_correlation(
     all_perm, variances, estimates, visits_total = [], [], [], 0
     for target, visits in _visits_by_target(series).items():
         used = [v.points[:, column] for v in visits if v.points.shape[0] > 0]
+        if sum(v.size >= 2 for v in used) < 2:
+            continue
         n_visits = len(used)
         width = max(v.size for v in used)
         values, present = np.zeros((n_visits, width)), np.zeros((n_visits, width))
@@ -505,6 +518,8 @@ def visit_correlation(
         variances.append(variance)
         estimates.append(estimate)
         visits_total += n_visits
+    if not rows:
+        raise ProfileError("korelacja wymaga celu, w którym 2 podejścia mają po 2 lotki z pozycją")
     rows[None] = _visit_row(
         float(np.mean(estimates)),
         np.mean(all_perm, axis=0),

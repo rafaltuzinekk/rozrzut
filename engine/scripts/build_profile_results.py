@@ -33,6 +33,7 @@ from rozrzut.diagnostics import (
     observations,
     simulate_null_lr,
     t_inputs,
+    with_enough_throws,
     without_throws,
     without_unplaced_misses,
 )
@@ -62,8 +63,9 @@ NU_GRID = (5.0, 7.0, 10.0, 15.0, 20.0, 30.0)
 COMPARED_TARGETS = ("T20", "T19", "BULL")
 
 # Nietypowe lotki, których wpływ na test ogonów sprawdzamy. We wszystkich innych wynikach zostają.
-UNUSUAL = (("T20", 79), ("BULL", 51), ("BULL", 79))
-FARTHEST = (("D20", 57),)
+# Seria i numer lotki: s1 to T20, s3 to BULL, s4 to D20.
+UNUSUAL = (("s1", 79), ("s3", 51), ("s3", 79))
+FARTHEST = (("s4", 57),)
 
 TOL_MM = 0.05
 TOL_CI = 0.1  # końce przedziałów przesunięcia i rozrzutu, mm
@@ -105,6 +107,23 @@ def to_profile(value: Mapping) -> Profile:
 
 def to_inputs(targets: Mapping[str, Mapping]) -> dict[str, tuple[int, Profile]]:
     return {t: (row["n"], to_profile(row)) for t, row in targets.items()}
+
+
+def target_order(series: Sequence[Series]) -> list[str]:
+    """Cele w kolejności rzucania, każdy raz, także gdy ma kilka serii."""
+    return list(dict.fromkeys(s.target for s in series))
+
+
+def removed_names(
+    series: Sequence[Series], removed: Sequence[tuple[str, int]]
+) -> list[list[str | int]]:
+    """[cel, throw_no] lotek podanych jako (session_id, throw_no); przy kilku seriach z numerem."""
+    targets = [s.target for s in series]
+    names = {
+        s.session_id: s.target if targets.count(s.target) == 1 else f"{s.target} ({s.session_id})"
+        for s in series
+    }
+    return [[names[session], number] for session, number in removed]
 
 
 def _profile_dict(profile: Profile) -> dict:
@@ -212,18 +231,18 @@ def _tails_part(series: Sequence[Series]) -> dict:
 
 def _influence_part(series: Sequence[Series], removed: Sequence[tuple[str, int]]) -> dict:
     fit = fit_common_nu(observations(without_throws(series, removed)))
-    return {"removed": [list(r) for r in removed], "nu": _finite(fit.nu), "lr": fit.lr}
+    return {"removed": removed_names(series, removed), "nu": _finite(fit.nu), "lr": fit.lr}
 
 
 def _decision_part(series: Sequence[Series], nu: float) -> dict:
-    """Strata na decyzji przy ustalonym ν, z profilem t dopasowanym dla tego ν."""
+    """Strata na decyzji przy ustalonym ν, z profilem t dopasowanym dla tego ν; dla ν = ∞ to 0."""
     player = estimate_profile(series, n_boot=0)
     obs = observations(series)
     fits = {t: fit_t(t, points, c, nu) for t, (points, c) in obs.items()}
     inputs = t_inputs(fits, obs)
     loss = decision_loss(player.shared, player.inputs(), shared_profile(inputs), inputs, nu)
     return {
-        "nu": nu,
+        "nu": _finite(nu),
         "normal_point": list(loss.normal_point),
         "best": _aim_dict(loss.best),
         "three_darts_at_normal_point": 3 * loss.at_normal,
@@ -277,12 +296,12 @@ def _show_progress(null: Sequence[Future], parts: Mapping[str, Sequence[Future]]
 
 
 def build(data_file: Path, workers: int) -> dict:
-    series = read_throws(data_file)
+    series = with_enough_throws(read_throws(data_file))
     without = without_unplaced_misses(series)
     obs = observations(series)
     # Dopasowanie w głównym procesie: od niego zależą symulacja i strata przy dopasowanym ν.
     main_fit = fit_common_nu(obs)
-    nus = list(NU_GRID) if math.isinf(main_fit.nu) else [main_fit.nu, *NU_GRID]
+    nus = [main_fit.nu, *NU_GRID]
     removals = [*[(r,) for r in UNUSUAL], UNUSUAL, FARTHEST]
 
     with ProcessPoolExecutor(workers) as pool:
@@ -311,8 +330,7 @@ def build(data_file: Path, workers: int) -> dict:
         rows += [part.result() for part in influence]
         for row in rows:
             row["p"] = p_value(row["lr"], null_values)
-        by_nu = [part.result() for part in decisions]
-        fitted = None if math.isinf(main_fit.nu) else by_nu.pop(0)
+        fitted, *by_nu = [part.result() for part in decisions]
         return {
             "data_file": data_file.name,
             "data_sha256": data_hash(data_file),
@@ -350,6 +368,7 @@ def differences(results: Mapping, series: Sequence[Series]) -> list[str]:
     i dopasowanie t. Długich bootstrapów i p nie powtarza.
     """
     out: list[str] = []
+    series = with_enough_throws(series)
 
     def check(name: str, saved: float, now: float, tolerance: float) -> None:
         if not abs(saved - now) <= tolerance:

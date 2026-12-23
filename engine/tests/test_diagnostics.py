@@ -22,11 +22,12 @@ from rozrzut.diagnostics import (
     t_outside_probability,
     t_segment_probabilities,
     visit_correlation,
+    with_enough_throws,
     without_throws,
     without_unplaced_misses,
 )
 from rozrzut.fields import SEGMENT_ORDER, outside_probability, segment_probabilities
-from rozrzut.profile import Profile, censored_ml, estimate_profile, shared_profile
+from rozrzut.profile import Profile, ProfileError, censored_ml, estimate_profile, shared_profile
 from rozrzut.throws import Series, Throw
 
 SHAPE = Profile.from_sd((-9.0, 4.0), (26.0, 35.0), 0.1)
@@ -90,8 +91,30 @@ def test_without_unplaced_misses_keeps_positioned_zero_and_bounces() -> None:
 
 def test_without_throws_removes_only_named() -> None:
     series = to_series("T20", np.array([(0.0, 103.0)] * 4))
-    (kept,) = without_throws([series], {("T20", 3), ("T19", 1)})
+    (kept,) = without_throws([series], {("s1", 3), ("s2", 1)})
     assert [t.throw_no for t in kept.throws] == [1, 2, 4]
+
+
+def test_without_throws_leaves_other_series_of_the_same_target() -> None:
+    points = np.array([(0.0, 103.0)] * 4)
+    first, second = without_throws(
+        [to_series("T20", points, "s1"), to_series("T20", points, "s6")], {("s1", 3)}
+    )
+    assert [t.throw_no for t in first.throws] == [1, 2, 4]
+    assert [t.throw_no for t in second.throws] == [1, 2, 3, 4]
+
+
+def test_with_enough_throws_drops_only_targets_without_a_fit() -> None:
+    good = to_series("T20", np.array([(0.0, 103.0), (5.0, 90.0), (-9.0, 110.0)]), "s1")
+    misses = to_series("D20", np.array([(0.0, 240.0)] * 3), "s2")
+    single = to_series("T19", np.array([(0.0, -103.0)]), "s3")
+    # Dwie serie w jeden cel liczą się razem: 1 + 2 lotki z pozycją wystarczą.
+    halves = [
+        to_series("BULL", np.array([(0.0, 1.0)]), "s4"),
+        to_series("BULL", np.array([(3.0, 1.0), (0.0, 9.0)]), "s5"),
+    ]
+    kept = with_enough_throws([good, misses, single, *halves])
+    assert [s.session_id for s in kept] == ["s1", "s4", "s5"]
 
 
 def test_observations_count_misses() -> None:
@@ -401,6 +424,21 @@ def test_visit_correlation_ignores_dart_order() -> None:
     swapped = to_series("T20", points[:, ::-1].reshape(-1, 2), sid=series.session_id)
     a, b = (visit_correlation([s], "y")["T20"].corr for s in (series, swapped))
     assert a == pytest.approx(b, abs=1e-12)
+
+
+def test_visit_correlation_skips_targets_without_pairs() -> None:
+    series = visit_series(np.random.default_rng(18), 0.3, 30)
+    misses = to_series("D20", np.array([(0.0, 240.0)] * 3), "s2")
+    single = to_series("T19", np.array([(0.0, -103.0)]), "s3")
+    one_visit = to_series("BULL", np.array([(0.0, 1.0), (3.0, 2.0), (1.0, 8.0)]), "s4")
+    rows = visit_correlation([series, misses, single, one_visit], "y", n_perm=50)
+    assert rows == visit_correlation([series], "y", n_perm=50)
+
+
+def test_visit_correlation_without_any_pairs_is_an_error() -> None:
+    single = to_series("T19", np.array([(0.0, -103.0)]))
+    with pytest.raises(ProfileError, match="podejścia"):
+        visit_correlation([single], "y", n_perm=50)
 
 
 @pytest.mark.slow
