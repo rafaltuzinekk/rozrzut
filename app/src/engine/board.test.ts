@@ -34,5 +34,6 @@ describe('tarcza', () => {
   it('odrzuca nieznany cel', () => {
     expect(() => targetCenter('S20')).toThrow('nieznany cel')
     expect(() => targetCenter('T0')).toThrow('nieznany cel')
+    expect(() => targetCenter('T05')).toThrow('nieznany cel')
   })
 })

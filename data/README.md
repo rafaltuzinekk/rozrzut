@@ -48,6 +48,14 @@ cd engine
 uv run python scripts/build_phone_cases.py
 ```
 
+## Pliki CSV do sprawdzenia TypeScriptu
+`shared/csv_cases.json` ma poprawne i zepsute pliki z rzutami razem z odpowiedzią silnika: wczytane serie albo numery wierszy z błędami. Aplikacja ma przyjąć i odrzucić to samo. Po zmianie `throws.py` albo przypadków w skrypcie trzeba je policzyć od nowa:
+
+```
+cd engine
+uv run python scripts/build_csv_cases.py
+```
+
 ## Cele na ekran startowy
 `shared/start.json` ma najlepszy cel i punkty z 3 lotek dla każdego ustawienia suwaka celności oraz przykład z profilem autora. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa (ok. minuty):
 

@@ -18,6 +18,9 @@ const SECTOR_DEG = 18
 
 const NUMBERS = Array.from({ length: 20 }, (_, i) => i + 1)
 
+/** Cele serii treningowych. Pojedyncze pola to cele tylko w grze. */
+export const TARGETS: readonly string[] = ['BULL', ...['T', 'D'].flatMap((ring) => NUMBERS.map((n) => ring + n))]
+
 /** Kolejność pól w tablicach prawdopodobieństw. „0” to wszystko dalej niż 170 mm. */
 export const SEGMENTS: readonly string[] = [
   'DB',
@@ -57,10 +60,9 @@ function sectorPoint(number: number, r: number): Point {
 
 /** Środek celu treningowego: BULL, T1–T20 albo D1–D20. */
 export function targetCenter(target: string): Point {
+  if (!TARGETS.includes(target)) throw new Error(`nieznany cel: ${target}`)
   if (target === 'BULL') return [0, 0]
-  const number = Number(target.slice(1))
-  if (!/^[TD]\d+$/.test(target) || !SECTORS.includes(number)) throw new Error(`nieznany cel: ${target}`)
-  return sectorPoint(number, R_BY_RING[target[0] as 'T' | 'D'])
+  return sectorPoint(Number(target.slice(1)), R_BY_RING[target[0] as 'T' | 'D'])
 }
 
 /** 81 środków pól: T, D, S (część zewnętrzna), s (wewnętrzna) i BULL. */

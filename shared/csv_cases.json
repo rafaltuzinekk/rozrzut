@@ -1,0 +1,3415 @@
+{
+ "note": "Odpowiedzi silnika w Pythonie do sprawdzenia TypeScriptu.",
+ "command": "uv run python scripts/build_csv_cases.py",
+ "files": [
+  {
+   "name": "poprawny eksport",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "poprawna wersja publiczna",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": null,
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": null,
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "sam nagłówek",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\n",
+   "series": []
+  },
+  {
+   "name": "sam nagłówek wersji publicznej",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\n",
+   "series": []
+  },
+  {
+   "name": "bez nowej linii na końcu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "BOM",
+   "base64": "77u/c2Vzc2lvbl9pZCx0YXJnZXQsdGFyZ2V0X3hfbW0sdGFyZ2V0X3lfbW0sdGhyb3dfbm8sdmlzaXQsZGFydCx4X21tLHlfbW0sc2VnbWVudCx0aW1lX2lzbyxzZXNzaW9uX3VwZGF0ZWRfaXNvCmExLFQyMCwwLjAwLDEwMy4wMCwxLDEsMSwwLDEwMyxUMjAsMjAyNi0xMi0yMFQxMDowMDowMS4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsMiwxLDIsNS4yLDk1LjEsUzIwLDIwMjYtMTItMjBUMTA6MDA6MDIuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDMsMSwzLDIsMTgwLDAsMjAyNi0xMi0yMFQxMDowMDowMy4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsNCwyLDEsLCwwLDIwMjYtMTItMjBUMTA6MDE6MDEuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDUsMiwyLCwsWCwyMDI2LTEyLTIwVDEwOjAxOjAyLjAwMFosMjAyNi0xMi0yMFQxMDowNTowMC4wMDBaCmIyLEJVTEwsMC4wMCwwLjAwLDEsMSwxLDMsLTIsREIsMjAyNi0xMi0yMFQxMTowMDowMS4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgpiMixCVUxMLDAuMDAsMC4wMCwyLDEsMiwtMzAsLTUsUzgsMjAyNi0xMi0yMFQxMTowMDowMi4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgo=",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dwa BOM-y",
+   "base64": "77u/77u/c2Vzc2lvbl9pZCx0YXJnZXQsdGFyZ2V0X3hfbW0sdGFyZ2V0X3lfbW0sdGhyb3dfbm8sdmlzaXQsZGFydCx4X21tLHlfbW0sc2VnbWVudCx0aW1lX2lzbyxzZXNzaW9uX3VwZGF0ZWRfaXNvCmExLFQyMCwwLjAwLDEwMy4wMCwxLDEsMSwwLDEwMyxUMjAsMjAyNi0xMi0yMFQxMDowMDowMS4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsMiwxLDIsNS4yLDk1LjEsUzIwLDIwMjYtMTItMjBUMTA6MDA6MDIuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDMsMSwzLDIsMTgwLDAsMjAyNi0xMi0yMFQxMDowMDowMy4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsNCwyLDEsLCwwLDIwMjYtMTItMjBUMTA6MDE6MDEuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDUsMiwyLCwsWCwyMDI2LTEyLTIwVDEwOjAxOjAyLjAwMFosMjAyNi0xMi0yMFQxMDowNTowMC4wMDBaCmIyLEJVTEwsMC4wMCwwLjAwLDEsMSwxLDMsLTIsREIsMjAyNi0xMi0yMFQxMTowMDowMS4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgpiMixCVUxMLDAuMDAsMC4wMCwyLDEsMiwtMzAsLTUsUzgsMjAyNi0xMi0yMFQxMTowMDowMi4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgo=",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CRLF",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\r\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\r\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\r\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\r\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\r\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\r\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\r\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\r\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "CR",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\ra1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\ra1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\ra1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\ra1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\ra1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\rb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\rb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\r",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pomieszane końce linii",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\r\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\r\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\r\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\ra1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\ra1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "puste linie",
+   "text": "\n\nsession_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\n\r\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\n\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\n\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\n\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\n\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\n\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pusta linia przed błędem",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\n\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,abc,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "linia z pustym cudzysłowem",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n\"\"\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "linia ze spacją",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n \na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "separator linii U+2028 w polu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb 2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb 2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b 2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pusty plik",
+   "text": "",
+   "error_lines": [
+    null
+   ]
+  },
+  {
+   "name": "same nowe linie",
+   "text": "\n\r\n\r",
+   "error_lines": [
+    null
+   ]
+  },
+  {
+   "name": "nie UTF-8",
+   "base64": "c2Vzc2lvbl9pZCx0YXJnZXQsdGFyZ2V0X3hfbW0sdGFyZ2V0X3lfbW0sdGhyb3dfbm8sdmlzaXQsZGFydCx4X21tLHlfbW0sc2VnbWVudCx0aW1lX2lzbyxzZXNzaW9uX3VwZGF0ZWRfaXNvCmExLFQyMCwwLjAwLDEwMy4wMCwxLDEsMSwwLDEwMyxUMjAsMjAyNi0xMi0yMFQxMDowMDowMS4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsMiwxLDIsNS4yLDk1LjEsUzIwLDIwMjYtMTItMjBUMTA6MDA6MDIuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDMsMSwzLDIsMTgwLDAsMjAyNi0xMi0yMFQxMDowMDowMy4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsNCwyLDEsLCwwLDIwMjYtMTItMjBUMTA6MDE6MDEuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDUsMiwyLCwsWCwyMDI2LTEyLTIwVDEwOjAxOjAyLjAwMFosMjAyNi0xMi0yMFQxMDowNTowMC4wMDBaCmIyLEJVTEwsMC4wMCwwLjAwLDEsMSwxLDMsLTIsREIsMjAyNi0xMi0yMFQxMTowMDowMS4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgpiMixCVUxMLDAuMDAsMC4wMCwyLDEsMiwtMzAsLTUsUzgsMjAyNi0xMi0yMFQxMTowMDowMi4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWv8K",
+   "error_lines": [
+    null
+   ]
+  },
+  {
+   "name": "UTF-16",
+   "base64": "//5zAGUAcwBzAGkAbwBuAF8AaQBkACwAdABhAHIAZwBlAHQALAB0AGEAcgBnAGUAdABfAHgAXwBtAG0ALAB0AGEAcgBnAGUAdABfAHkAXwBtAG0ALAB0AGgAcgBvAHcAXwBuAG8ALAB2AGkAcwBpAHQALABkAGEAcgB0ACwAeABfAG0AbQAsAHkAXwBtAG0ALABzAGUAZwBtAGUAbgB0ACwAdABpAG0AZQBfAGkAcwBvACwAcwBlAHMAcwBpAG8AbgBfAHUAcABkAGEAdABlAGQAXwBpAHMAbwAKAGEAMQAsAFQAMgAwACwAMAAuADAAMAAsADEAMAAzAC4AMAAwACwAMQAsADEALAAxACwAMAAsADEAMAAzACwAVAAyADAALAAyADAAMgA2AC0AMQAyAC0AMgAwAFQAMQAwADoAMAAwADoAMAAxAC4AMAAwADAAWgAsADIAMAAyADYALQAxADIALQAyADAAVAAxADAAOgAwADUAOgAwADAALgAwADAAMABaAAoAYQAxACwAVAAyADAALAAwAC4AMAAwACwAMQAwADMALgAwADAALAAyACwAMQAsADIALAA1AC4AMgAsADkANQAuADEALABTADIAMAAsADIAMAAyADYALQAxADIALQAyADAAVAAxADAAOgAwADAAOgAwADIALgAwADAAMABaACwAMgAwADIANgAtADEAMgAtADIAMABUADEAMAA6ADAANQA6ADAAMAAuADAAMAAwAFoACgBhADEALABUADIAMAAsADAALgAwADAALAAxADAAMwAuADAAMAAsADMALAAxACwAMwAsADIALAAxADgAMAAsADAALAAyADAAMgA2AC0AMQAyAC0AMgAwAFQAMQAwADoAMAAwADoAMAAzAC4AMAAwADAAWgAsADIAMAAyADYALQAxADIALQAyADAAVAAxADAAOgAwADUAOgAwADAALgAwADAAMABaAAoAYQAxACwAVAAyADAALAAwAC4AMAAwACwAMQAwADMALgAwADAALAA0ACwAMgAsADEALAAsACwAMAAsADIAMAAyADYALQAxADIALQAyADAAVAAxADAAOgAwADEAOgAwADEALgAwADAAMABaACwAMgAwADIANgAtADEAMgAtADIAMABUADEAMAA6ADAANQA6ADAAMAAuADAAMAAwAFoACgBhADEALABUADIAMAAsADAALgAwADAALAAxADAAMwAuADAAMAAsADUALAAyACwAMgAsACwALABYACwAMgAwADIANgAtADEAMgAtADIAMABUADEAMAA6ADAAMQA6ADAAMgAuADAAMAAwAFoALAAyADAAMgA2AC0AMQAyAC0AMgAwAFQAMQAwADoAMAA1ADoAMAAwAC4AMAAwADAAWgAKAGIAMgAsAEIAVQBMAEwALAAwAC4AMAAwACwAMAAuADAAMAAsADEALAAxACwAMQAsADMALAAtADIALABEAEIALAAyADAAMgA2AC0AMQAyAC0AMgAwAFQAMQAxADoAMAAwADoAMAAxAC4AMAAwADAAWgAsADIAMAAyADYALQAxADIALQAyADAAVAAxADEAOgAwADAAOgAwADkALgA1ADAAMABaAAoAYgAyACwAQgBVAEwATAAsADAALgAwADAALAAwAC4AMAAwACwAMgAsADEALAAyACwALQAzADAALAAtADUALABTADgALAAyADAAMgA2AC0AMQAyAC0AMgAwAFQAMQAxADoAMAAwADoAMAAyAC4AMAAwADAAWgAsADIAMAAyADYALQAxADIALQAyADAAVAAxADEAOgAwADAAOgAwADkALgA1ADAAMABaAAoA",
+   "error_lines": [
+    null
+   ]
+  },
+  {
+   "name": "urwany znak UTF-8",
+   "base64": "c2Vzc2lvbl9pZCx0YXJnZXQsdGFyZ2V0X3hfbW0sdGFyZ2V0X3lfbW0sdGhyb3dfbm8sdmlzaXQsZGFydCx4X21tLHlfbW0sc2VnbWVudCx0aW1lX2lzbyxzZXNzaW9uX3VwZGF0ZWRfaXNvCmExLFQyMCwwLjAwLDEwMy4wMCwxLDEsMSwwLDEwMyxUMjAsMjAyNi0xMi0yMFQxMDowMDowMS4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsMiwxLDIsNS4yLDk1LjEsUzIwLDIwMjYtMTItMjBUMTA6MDA6MDIuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDMsMSwzLDIsMTgwLDAsMjAyNi0xMi0yMFQxMDowMDowMy4wMDBaLDIwMjYtMTItMjBUMTA6MDU6MDAuMDAwWgphMSxUMjAsMC4wMCwxMDMuMDAsNCwyLDEsLCwwLDIwMjYtMTItMjBUMTA6MDE6MDEuMDAwWiwyMDI2LTEyLTIwVDEwOjA1OjAwLjAwMFoKYTEsVDIwLDAuMDAsMTAzLjAwLDUsMiwyLCwsWCwyMDI2LTEyLTIwVDEwOjAxOjAyLjAwMFosMjAyNi0xMi0yMFQxMDowNTowMC4wMDBaCmIyLEJVTEwsMC4wMCwwLjAwLDEsMSwxLDMsLTIsREIsMjAyNi0xMi0yMFQxMTowMDowMS4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgpiMixCVUxMLDAuMDAsMC4wMCwyLDEsMiwtMzAsLTUsUzgsMjAyNi0xMi0yMFQxMTowMDowMi4wMDBaLDIwMjYtMTItMjBUMTE6MDA6MDkuNTAwWgrF",
+   "error_lines": [
+    null
+   ]
+  },
+  {
+   "name": "średniki",
+   "text": "session_id;target;target_x_mm;target_y_mm;throw_no;visit;dart;x_mm;y_mm;segment;time_iso;session_updated_iso\na1;T20;0.00;103.00;1;1;1;0;103;T20;2026-12-20T10:00:01.000Z;2026-12-20T10:05:00.000Z\na1;T20;0.00;103.00;2;1;2;5.2;95.1;S20;2026-12-20T10:00:02.000Z;2026-12-20T10:05:00.000Z\na1;T20;0.00;103.00;3;1;3;2;180;0;2026-12-20T10:00:03.000Z;2026-12-20T10:05:00.000Z\na1;T20;0.00;103.00;4;2;1;;;0;2026-12-20T10:01:01.000Z;2026-12-20T10:05:00.000Z\na1;T20;0.00;103.00;5;2;2;;;X;2026-12-20T10:01:02.000Z;2026-12-20T10:05:00.000Z\nb2;BULL;0.00;0.00;1;1;1;3;-2;DB;2026-12-20T11:00:01.000Z;2026-12-20T11:00:09.500Z\nb2;BULL;0.00;0.00;2;1;2;-30;-5;S8;2026-12-20T11:00:02.000Z;2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    1
+   ]
+  },
+  {
+   "name": "tabulatory",
+   "text": "session_id\ttarget\ttarget_x_mm\ttarget_y_mm\tthrow_no\tvisit\tdart\tx_mm\ty_mm\tsegment\ttime_iso\tsession_updated_iso\na1\tT20\t0.00\t103.00\t1\t1\t1\t0\t103\tT20\t2026-12-20T10:00:01.000Z\t2026-12-20T10:05:00.000Z\na1\tT20\t0.00\t103.00\t2\t1\t2\t5.2\t95.1\tS20\t2026-12-20T10:00:02.000Z\t2026-12-20T10:05:00.000Z\na1\tT20\t0.00\t103.00\t3\t1\t3\t2\t180\t0\t2026-12-20T10:00:03.000Z\t2026-12-20T10:05:00.000Z\na1\tT20\t0.00\t103.00\t4\t2\t1\t\t\t0\t2026-12-20T10:01:01.000Z\t2026-12-20T10:05:00.000Z\na1\tT20\t0.00\t103.00\t5\t2\t2\t\t\tX\t2026-12-20T10:01:02.000Z\t2026-12-20T10:05:00.000Z\nb2\tBULL\t0.00\t0.00\t1\t1\t1\t3\t-2\tDB\t2026-12-20T11:00:01.000Z\t2026-12-20T11:00:09.500Z\nb2\tBULL\t0.00\t0.00\t2\t1\t2\t-30\t-5\tS8\t2026-12-20T11:00:02.000Z\t2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "inny tekst",
+   "text": "\n\nabc\n",
+   "error_lines": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "HTML zamiast CSV",
+   "text": "<!doctype html>\n<p>brak</p>\n",
+   "error_lines": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "brak kolumny",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    1
+   ]
+  },
+  {
+   "name": "nieznana kolumna",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso,extra\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z,extra\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z,extra\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z,extra\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z,extra\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z,extra\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z,extra\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z,extra\n",
+   "error_lines": [
+    1
+   ]
+  },
+  {
+   "name": "powtórzona kolumna",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso,segment\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z,T20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z,S20\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z,0\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z,0\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z,X\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z,DB\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z,S8\n",
+   "error_lines": [
+    1
+   ]
+  },
+  {
+   "name": "kolumna wielką literą",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,Segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    1,
+    1
+   ]
+  },
+  {
+   "name": "kolumny w innej kolejności",
+   "text": "session_updated_iso,time_iso,segment,y_mm,x_mm,dart,visit,throw_no,target_y_mm,target_x_mm,target,session_id\n2026-12-20T10:05:00.000Z,2026-12-20T10:00:01.000Z,T20,103,0,1,1,1,103.00,0.00,T20,a1\n2026-12-20T10:05:00.000Z,2026-12-20T10:00:02.000Z,S20,95.1,5.2,2,1,2,103.00,0.00,T20,a1\n2026-12-20T10:05:00.000Z,2026-12-20T10:00:03.000Z,0,180,2,3,1,3,103.00,0.00,T20,a1\n2026-12-20T10:05:00.000Z,2026-12-20T10:01:01.000Z,0,,,1,2,4,103.00,0.00,T20,a1\n2026-12-20T10:05:00.000Z,2026-12-20T10:01:02.000Z,X,,,2,2,5,103.00,0.00,T20,a1\n2026-12-20T11:00:09.500Z,2026-12-20T11:00:01.000Z,DB,-2,3,1,1,1,0.00,0.00,BULL,b2\n2026-12-20T11:00:09.500Z,2026-12-20T11:00:02.000Z,S8,-5,-30,2,1,2,0.00,0.00,BULL,b2\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "wiersze w innej kolejności",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "za dużo pól",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z,1\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "za mało pól",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "za dużo pól i inne błędy",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z,1\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,D20,0.00,166.00,1,1,1,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3,
+    8,
+    8
+   ]
+  },
+  {
+   "name": "nowa linia w cudzysłowie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,\"5\n.2\",95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,S20,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3,
+    6
+   ]
+  },
+  {
+   "name": "CRLF w cudzysłowie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,\"5\r\n.2\",95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,S20,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3,
+    6
+   ]
+  },
+  {
+   "name": "nowa linia w nazwie serii",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\n\"b\n2\",BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\n\"b\n2\",BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b\n2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "przecinek i cudzysłów w nazwie serii",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\n\"b, \"\"2\"\"\",BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\n\"b, \"\"2\"\"\",BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b, \"2\"",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "niezamknięty cudzysłów",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n\"a1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "sam cudzysłów na końcu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n\"",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "seria od 2",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,2,1,2,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,3,1,3,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    7
+   ]
+  },
+  {
+   "name": "luka w numerach",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,8,3,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    6
+   ]
+  },
+  {
+   "name": "powtórzony numer",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    6
+   ]
+  },
+  {
+   "name": "powtórzony numer i luka",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,8,3,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    5,
+    6
+   ]
+  },
+  {
+   "name": "nazwa serii ze słowa JavaScriptu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\n__proto__,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n__proto__,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\n__proto__,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\n__proto__,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\n__proto__,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nconstructor,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nconstructor,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "__proto__",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "constructor",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nazwy serii różne tylko spacją",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\na1 ,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\na1 ,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "a1 ",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pełny czas w wersji publicznej",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "zła data w wersji publicznej",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-32\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "wszystkie błędy naraz",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,S20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,abc,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,0,103,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    2,
+    3,
+    6
+   ]
+  },
+  {
+   "name": "T6 ze środkiem zaokrąglonym do zera",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nt,T6,103.00,0.00,1,1,1,100,0,T6,2026-12-20T10:00:01.000Z,2026-12-20T10:00:01.000Z\n",
+   "series": [
+    {
+     "id": "t",
+     "target": "T6",
+     "updated": "2026-12-20T10:00:01.000000Z",
+     "throws": [
+      [
+       100.0,
+       0.0,
+       "T6",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "D16 z zaokrąglonym środkiem",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nt,D16,-134.30,-97.57,1,1,1,-134.3,-97.6,D16,2026-12-20T10:00:01.000Z,2026-12-20T10:00:01.000Z\n",
+   "series": [
+    {
+     "id": "t",
+     "target": "D16",
+     "updated": "2026-12-20T10:00:01.000000Z",
+     "throws": [
+      [
+       -134.3,
+       -97.6,
+       "D16",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "granica sektorów",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nt,T4,83.33,60.54,1,1,1,20,20,S4,2026-12-20T10:00:01.000Z,2026-12-20T10:00:01.000Z\n",
+   "series": [
+    {
+     "id": "t",
+     "target": "T4",
+     "updated": "2026-12-20T10:00:01.000000Z",
+     "throws": [
+      [
+       20.0,
+       20.0,
+       "S4",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "granica pierścienia",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nt,BULL,0,0,1,1,1,0,6.35,DB,2026-12-20T10:00:01.000Z,2026-12-20T10:00:01.000Z\n",
+   "series": [
+    {
+     "id": "t",
+     "target": "BULL",
+     "updated": "2026-12-20T10:00:01.000000Z",
+     "throws": [
+      [
+       0.0,
+       6.35,
+       "DB",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tekst zamiast liczby",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,abc,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "nan",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,nan,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "inf",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,inf,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "przecinek dziesiętny",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,\"5,2\",95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "spacja przed liczbą",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2, 5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "spacja po liczbie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2 ,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "wykładnik",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,1e-7,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "kropka bez cyfr po niej",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "kropka bez cyfr przed nią",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,.5,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "podkreślenie w liczbie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5_2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "szesnastkowo",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,0x5,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "cyfry spoza ASCII",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,٥.٢,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "liczba za duża na float",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,9999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999999,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "plus i zera na początku",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,+005.20,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "minus zero",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,-0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       -0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "bardzo mała liczba",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0.0000001,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       1e-07,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "dużo cyfr po kropce",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.20000000000000017,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "środek celu tekstem",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,zero,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "pusty środek celu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "throw_no z kropką",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2.0,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "throw_no z zerem na początku",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,02,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "throw_no dłuższe niż 9 cyfr",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,1111111111,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "throw_no puste",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "visit zero",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,0,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "visit niezgodne",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,2,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "dart niezgodne",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,3,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "visit i dart niezgodne",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,2,3,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3,
+    3
+   ]
+  },
+  {
+   "name": "pusty session_id",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\n,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "nieznany cel",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T21,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "cel z zerem na początku",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T05,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "cel małą literą",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,t20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "cel w pojedyncze pole",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,S20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "cel ze spacją",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20 ,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "inny cel w serii",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,D20,0.00,166.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "zły cel w pierwszym wierszu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T21,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    2
+   ]
+  },
+  {
+   "name": "środek innego celu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,103.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    7
+   ]
+  },
+  {
+   "name": "środek celu dokładnie w tolerancji",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,-0.01,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "środek celu tuż za tolerancją",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.012,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "środek celu, tolerancja to odległość",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.008,103.008,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "nieznane pole",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,T21,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "pole z zerem na początku",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S05,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "odbita małą literą",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,x,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "pole puste",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "pole różne od współrzędnych",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,T20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "tylko y",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "tylko x",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "pudło z jedną współrzędną",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,1,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    5
+   ]
+  },
+  {
+   "name": "pole bez pozycji",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,S20,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    5
+   ]
+  },
+  {
+   "name": "nieznane pole bez pozycji",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,Z,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    5
+   ]
+  },
+  {
+   "name": "odbita z pozycją",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,0,103,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    6
+   ]
+  },
+  {
+   "name": "pudło za podwójną",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,0,170.1,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       170.1,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pudło na 225,6 mm",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,0,225.6,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       225.6,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pudło na 225,7 mm",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,0,225.7,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "pudło na granicy podwójnej",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,0,170,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "pudło w środku tarczy",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,0,0,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "czas ze spacją zamiast T",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20 10:00:02,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "czas z przesunięciem strefy",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02+01:00,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "czas bez Z",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "sama data w eksporcie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "pusty czas",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "30 lutego",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-02-30T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "29 lutego w roku przestępnym",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2028-02-29T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2028-02-29T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "29 lutego 2100",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2100-02-29T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "miesiąc 13",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-13-01T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "dzień 00",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-00T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "rok 0000",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,0000-12-20T10:00:02Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "rok 0001",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,0001-01-01T00:00:00Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "0001-01-01T00:00:00.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "godzina 24",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T24:00:00.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "minuta 60",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:60:00.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "sekunda 60",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:60Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "czas bez ułamka",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ułamek z 1 cyfrą",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.5Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.500000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ułamek z 6 cyframi",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.123456Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.123456Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ułamek z 7 cyframi",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.1234567Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "cyfra spoza ASCII w czasie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,202٦-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "zła chwila zmiany",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,wczoraj\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  },
+  {
+   "name": "zła chwila zmiany w pierwszym wierszu",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,wczoraj\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    2
+   ]
+  },
+  {
+   "name": "różne chwile zmiany",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:06:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    4
+   ]
+  },
+  {
+   "name": "ta sama chwila zmiany inaczej zapisana",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "pole w cudzysłowie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,\"5.2\",95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "tekst po zamkniętym cudzysłowie",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,\"5\".2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "cudzysłów w środku pola",
+   "text": "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2\",95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+   "error_lines": [
+    3
+   ]
+  }
+ ],
+ "merges": [
+  {
+   "name": "bez plików",
+   "files": [],
+   "series": []
+  },
+  {
+   "name": "jeden plik",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nowsza wersja wygrywa",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,5,2,2,0,103,T20,2026-12-20T10:00:05Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,6,2,3,0,103,T20,2026-12-20T10:00:06Z,2026-12-20T10:01:09Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:09.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:04.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:05.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:06.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nowsza wersja wygrywa, odwrotna kolejność",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,5,2,2,0,103,T20,2026-12-20T10:00:05Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,6,2,3,0,103,T20,2026-12-20T10:00:06Z,2026-12-20T10:01:09Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:09.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:04.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:05.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:06.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "nowsza wersja może mieć mniej lotek",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,5,2,2,0,103,T20,2026-12-20T10:00:05Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,6,2,3,0,103,T20,2026-12-20T10:00:06Z,2026-12-20T10:01:09Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:10Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:10.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ta sama chwila i ta sama treść",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ta sama chwila, inaczej zapisana",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05.000Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05.000Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05.000Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "ta sama chwila i różna treść",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:05Z\n"
+   ],
+   "errors": 1
+  },
+  {
+   "name": "starszy konflikt nie przeszkadza",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,5,2,2,0,103,T20,2026-12-20T10:00:05Z,2026-12-20T10:01:09Z\nx,T20,0.00,103.00,6,2,3,0,103,T20,2026-12-20T10:00:06Z,2026-12-20T10:01:09Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:09.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:04.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:05.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:06.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "szósta cyfra ułamka rozstrzyga",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05.123Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05.123Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05.123001Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.123001Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "różne serie się dodają",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\ny,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\ny,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "y",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "jeden konflikt psuje całe łączenie",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\ny,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,4,2,1,0,103,T20,2026-12-20T10:00:04Z,2026-12-20T10:01:05Z\ny,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:09Z\ny,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:09Z\n"
+   ],
+   "errors": 1
+  },
+  {
+   "name": "inny czas lotki to inna treść",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02.5Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n"
+   ],
+   "errors": 1
+  },
+  {
+   "name": "inny środek celu to ta sama treść",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.005,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n"
+   ],
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "minus zero to ta sama treść",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,-0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n"
+   ],
+   "series": [
+    {
+     "id": "a1",
+     "target": "T20",
+     "updated": "2026-12-20T10:05:00.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       5.2,
+       95.1,
+       "S20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       2.0,
+       180.0,
+       "0",
+       "2026-12-20T10:00:03.000000Z"
+      ],
+      [
+       null,
+       null,
+       "0",
+       "2026-12-20T10:01:01.000000Z"
+      ],
+      [
+       null,
+       null,
+       "X",
+       "2026-12-20T10:01:02.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b2",
+     "target": "BULL",
+     "updated": "2026-12-20T11:00:09.500000Z",
+     "throws": [
+      [
+       3.0,
+       -2.0,
+       "DB",
+       "2026-12-20T11:00:01.000000Z"
+      ],
+      [
+       -30.0,
+       -5.0,
+       "S8",
+       "2026-12-20T11:00:02.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "eksport i wersja publiczna",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20T10:00:02.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20T10:00:03.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20T10:01:01.000Z,2026-12-20T10:05:00.000Z\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20T10:01:02.000Z,2026-12-20T10:05:00.000Z\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20T11:00:01.000Z,2026-12-20T11:00:09.500Z\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20T11:00:02.000Z,2026-12-20T11:00:09.500Z\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20\n"
+   ],
+   "errors": 1
+  },
+  {
+   "name": "dwie wersje publiczne",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso\na1,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20\na1,T20,0.00,103.00,2,1,2,5.2,95.1,S20,2026-12-20\na1,T20,0.00,103.00,3,1,3,2,180,0,2026-12-20\na1,T20,0.00,103.00,4,2,1,,,0,2026-12-20\na1,T20,0.00,103.00,5,2,2,,,X,2026-12-20\nb2,BULL,0.00,0.00,1,1,1,3,-2,DB,2026-12-20\nb2,BULL,0.00,0.00,2,1,2,-30,-5,S8,2026-12-20\n"
+   ],
+   "errors": 1
+  },
+  {
+   "name": "pusty plik z nagłówkiem",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\n",
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nx,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,2,1,2,0,103,T20,2026-12-20T10:00:02Z,2026-12-20T10:01:05Z\nx,T20,0.00,103.00,3,1,3,0,103,T20,2026-12-20T10:00:03Z,2026-12-20T10:01:05Z\n"
+   ],
+   "series": [
+    {
+     "id": "x",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:02.000000Z"
+      ],
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:03.000000Z"
+      ]
+     ]
+    }
+   ]
+  },
+  {
+   "name": "remis czasu rozstrzyga nazwa",
+   "files": [
+    "session_id,target,target_x_mm,target_y_mm,throw_no,visit,dart,x_mm,y_mm,segment,time_iso,session_updated_iso\nb,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\na,T20,0.00,103.00,1,1,1,0,103,T20,2026-12-20T10:00:01Z,2026-12-20T10:01:05Z\n"
+   ],
+   "series": [
+    {
+     "id": "a",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    },
+    {
+     "id": "b",
+     "target": "T20",
+     "updated": "2026-12-20T10:01:05.000000Z",
+     "throws": [
+      [
+       0.0,
+       103.0,
+       "T20",
+       "2026-12-20T10:00:01.000000Z"
+      ]
+     ]
+    }
+   ]
+  }
+ ]
+}
