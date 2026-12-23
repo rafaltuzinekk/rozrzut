@@ -148,8 +148,8 @@ Zawodowcy (T20, sezon 2019, źródło w `data/README.md`), przy założeniu celo
 
 ## Wejście do aplikacji
 Nikt nie musi rzucać, żeby zobaczyć, o co chodzi. Ekran startowy daje trzy drogi:
-1. **Zobacz przykład.** Gotowy profil autora i profile zawodowców, od razu z mapą celowania i meczem. Droga dla rekrutera, bez tarczy i bez konta.
-2. **Ustaw suwakiem.** Poziom gracza (rozrzut w mm albo średnia z 3 lotek), wynik zmienia się na żywo.
+1. **Zobacz przykład.** Gotowy profil autora i profile zawodowców, od razu z mapą celowania i meczem. Droga dla rekrutera, bez tarczy i bez konta. Na początku jest tam sam profil autora, a mapa, mecz i zawodowcy dochodzą razem z tymi ekranami.
+2. **Ustaw suwakiem.** Rozrzut równy w obu osiach i bez przesunięcia, od 5 do 60 mm co 1 mm. Obok suwaka podajemy średnicę kręgu z dwiema trzecimi lotek, czyli 3 odchylenia standardowe: 26 mm to krąg 78 mm. Cele i punkty dla wszystkich ustawień liczy wcześniej silnik i zapisuje w `shared/start.json`. Podpisy pod suwakiem są przybliżone: „zawodowiec” to 8 mm, „autor” 31 mm, a „początkujący” 50 mm, przyjęte umownie.
 3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia.
 
 Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ich nie pomylił.
@@ -160,6 +160,7 @@ Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ic
 - Kroje Sofia Sans Extra Condensed (liczby) i Sofia Sans Semi Condensed (tekst) są częścią aplikacji, żeby działały bez internetu.
 - W grze tarcza przybliża się do następnego celu. Elipsa ma półosie 1,5 odchylenia standardowego, więc obejmuje dwie trzecie lotek.
 - Dotykane elementy mają co najmniej 44 px, tekst kontrast co najmniej 4,5:1, a systemowe ograniczenie ruchu wyłącza animacje.
+- Na ekranie startowym tarcza i suwak są widoczne razem, także na niskim ekranie: najpierw maleje tarcza, potem pod krawędź schodzą przyciski. Od 900 px szerokości tarcza jest po lewej, a wyniki i suwak po prawej.
 
 ## Aplikacja, wersja 1.0
 - Start: przykład, suwak celności i pomiar siebie.
@@ -171,6 +172,7 @@ Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ic
 - Laboratorium: sprawdzian modelu, testy na rzutach autora, eksperymenty, xŚrednia.
 - Ty kontra zawodowiec: szansa na leg i co najbardziej ją poprawi.
 - Działa bez internetu po pierwszym otwarciu i bez serwera. Wymaga HTTPS (punkt „Strategia 501”). Rzuty i legi są w IndexedDB na telefonie, a eksport i import plików służą jako kopia zapasowa. Bez niej wyczyszczenie danych przeglądarki usuwa je na stałe.
+- Nowa wersja nigdy nie przeładowuje strony sama, bo przerwałaby serię albo lega. Pojawia się pasek z przyciskiem „Odśwież”, a bez niego nowa wersja wchodzi po zamknięciu aplikacji.
 
 ## Poza zakresem 1.0
 Zapis kamerą (etap 7), konta użytkowników, gra online, płatności, zakłady.
