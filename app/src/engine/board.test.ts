@@ -9,6 +9,10 @@ describe('tarcza', () => {
     expect(segmentAt(x, y)).toBe(segment)
   })
 
+  it.each([[NaN, 0], [0, NaN], [NaN, NaN]])('odrzuca współrzędne, które nie są liczbą: ($0, $1)', (x, y) => {
+    expect(() => segmentAt(x, y)).toThrow('współrzędne')
+  })
+
   it('ma pola w tej samej kolejności co silnik', () => {
     expect(SEGMENTS).toEqual(phone.segments)
   })

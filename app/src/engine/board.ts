@@ -32,6 +32,7 @@ const rounded = (value: number) => Math.round(value * 1e9) / 1e9
 
 export function segmentAt(x: number, y: number): string {
   const r = rounded(Math.hypot(x, y))
+  if (Number.isNaN(r)) throw new Error(`współrzędne muszą być liczbami: (${x}, ${y})`)
   if (r <= R_DOUBLE_BULL) return 'DB'
   if (r <= R_SINGLE_BULL) return 'SB'
   if (r > R_DOUBLE_OUTER) return '0'
