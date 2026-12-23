@@ -1,0 +1,831 @@
+{
+ "note": "Najlepsza strategia policzona niezależnie od kodu projektu (programowanie dynamiczne, własna całka prawdopodobieństw), sprawdzona symulacją. Kryterium: najmniejsza oczekiwana liczba podejść. Celować wolno tylko w 81 punktów z listy aims, a profil jest taki sam w każdym punkcie.",
+ "aims": {
+  "T20": [
+   0.0,
+   103.0
+  ],
+  "T1": [
+   31.82875,
+   97.958821
+  ],
+  "T18": [
+   60.541881,
+   83.32875
+  ],
+  "T4": [
+   83.32875,
+   60.541881
+  ],
+  "T13": [
+   97.958821,
+   31.82875
+  ],
+  "T6": [
+   103.0,
+   0.0
+  ],
+  "T10": [
+   97.958821,
+   -31.82875
+  ],
+  "T15": [
+   83.32875,
+   -60.541881
+  ],
+  "T2": [
+   60.541881,
+   -83.32875
+  ],
+  "T17": [
+   31.82875,
+   -97.958821
+  ],
+  "T3": [
+   0.0,
+   -103.0
+  ],
+  "T19": [
+   -31.82875,
+   -97.958821
+  ],
+  "T7": [
+   -60.541881,
+   -83.32875
+  ],
+  "T16": [
+   -83.32875,
+   -60.541881
+  ],
+  "T8": [
+   -97.958821,
+   -31.82875
+  ],
+  "T11": [
+   -103.0,
+   -0.0
+  ],
+  "T14": [
+   -97.958821,
+   31.82875
+  ],
+  "T9": [
+   -83.32875,
+   60.541881
+  ],
+  "T12": [
+   -60.541881,
+   83.32875
+  ],
+  "T5": [
+   -31.82875,
+   97.958821
+  ],
+  "D20": [
+   0.0,
+   166.0
+  ],
+  "D1": [
+   51.296821,
+   157.875382
+  ],
+  "D18": [
+   97.572352,
+   134.296821
+  ],
+  "D4": [
+   134.296821,
+   97.572352
+  ],
+  "D13": [
+   157.875382,
+   51.296821
+  ],
+  "D6": [
+   166.0,
+   0.0
+  ],
+  "D10": [
+   157.875382,
+   -51.296821
+  ],
+  "D15": [
+   134.296821,
+   -97.572352
+  ],
+  "D2": [
+   97.572352,
+   -134.296821
+  ],
+  "D17": [
+   51.296821,
+   -157.875382
+  ],
+  "D3": [
+   0.0,
+   -166.0
+  ],
+  "D19": [
+   -51.296821,
+   -157.875382
+  ],
+  "D7": [
+   -97.572352,
+   -134.296821
+  ],
+  "D16": [
+   -134.296821,
+   -97.572352
+  ],
+  "D8": [
+   -157.875382,
+   -51.296821
+  ],
+  "D11": [
+   -166.0,
+   -0.0
+  ],
+  "D14": [
+   -157.875382,
+   51.296821
+  ],
+  "D9": [
+   -134.296821,
+   97.572352
+  ],
+  "D12": [
+   -97.572352,
+   134.296821
+  ],
+  "D5": [
+   -51.296821,
+   157.875382
+  ],
+  "S20": [
+   0.0,
+   134.5
+  ],
+  "S1": [
+   41.562786,
+   127.917101
+  ],
+  "S18": [
+   79.057116,
+   108.812786
+  ],
+  "S4": [
+   108.812786,
+   79.057116
+  ],
+  "S13": [
+   127.917101,
+   41.562786
+  ],
+  "S6": [
+   134.5,
+   0.0
+  ],
+  "S10": [
+   127.917101,
+   -41.562786
+  ],
+  "S15": [
+   108.812786,
+   -79.057116
+  ],
+  "S2": [
+   79.057116,
+   -108.812786
+  ],
+  "S17": [
+   41.562786,
+   -127.917101
+  ],
+  "S3": [
+   0.0,
+   -134.5
+  ],
+  "S19": [
+   -41.562786,
+   -127.917101
+  ],
+  "S7": [
+   -79.057116,
+   -108.812786
+  ],
+  "S16": [
+   -108.812786,
+   -79.057116
+  ],
+  "S8": [
+   -127.917101,
+   -41.562786
+  ],
+  "S11": [
+   -134.5,
+   -0.0
+  ],
+  "S14": [
+   -127.917101,
+   41.562786
+  ],
+  "S9": [
+   -108.812786,
+   79.057116
+  ],
+  "S12": [
+   -79.057116,
+   108.812786
+  ],
+  "S5": [
+   -41.562786,
+   127.917101
+  ],
+  "s20": [
+   0.0,
+   57.5
+  ],
+  "s1": [
+   17.768477,
+   54.68575
+  ],
+  "s18": [
+   33.797652,
+   46.518477
+  ],
+  "s4": [
+   46.518477,
+   33.797652
+  ],
+  "s13": [
+   54.68575,
+   17.768477
+  ],
+  "s6": [
+   57.5,
+   0.0
+  ],
+  "s10": [
+   54.68575,
+   -17.768477
+  ],
+  "s15": [
+   46.518477,
+   -33.797652
+  ],
+  "s2": [
+   33.797652,
+   -46.518477
+  ],
+  "s17": [
+   17.768477,
+   -54.68575
+  ],
+  "s3": [
+   0.0,
+   -57.5
+  ],
+  "s19": [
+   -17.768477,
+   -54.68575
+  ],
+  "s7": [
+   -33.797652,
+   -46.518477
+  ],
+  "s16": [
+   -46.518477,
+   -33.797652
+  ],
+  "s8": [
+   -54.68575,
+   -17.768477
+  ],
+  "s11": [
+   -57.5,
+   -0.0
+  ],
+  "s14": [
+   -54.68575,
+   17.768477
+  ],
+  "s9": [
+   -46.518477,
+   33.797652
+  ],
+  "s12": [
+   -33.797652,
+   46.518477
+  ],
+  "s5": [
+   -17.768477,
+   54.68575
+  ],
+  "BULL": [
+   0.0,
+   0.0
+  ]
+ },
+ "aims_note": "T: r = 103, D: r = 166, S: zewnętrzna pojedyncza r = 134,5, s: wewnętrzna pojedyncza r = 57,5, BULL: (0, 0).",
+ "relative_tolerance": 0.001,
+ "decision_note": "decisions: najlepszy cel w stanie (visit_start, remaining, darts). margin to przewaga nad następnym celem w oczekiwanej liczbie podejść. Podane są tylko stany z margin co najmniej 0,01.",
+ "cases": [
+  {
+   "shift": [
+    0,
+    0
+   ],
+   "sd": [
+    9,
+    7
+   ],
+   "corr": 0.0,
+   "values": [
+    {
+     "start": 501,
+     "expected_visits": 5.80121,
+     "expected_darts": 16.4183
+    },
+    {
+     "start": 301,
+     "expected_visits": 3.90476,
+     "expected_darts": 10.7396
+    },
+    {
+     "start": 170,
+     "expected_visits": 2.63527,
+     "expected_darts": 6.9861
+    },
+    {
+     "start": 100,
+     "expected_visits": 1.87736,
+     "expected_darts": 4.6456
+    },
+    {
+     "start": 60,
+     "expected_visits": 1.48819,
+     "expected_darts": 3.5484
+    },
+    {
+     "start": 48,
+     "expected_visits": 1.48344,
+     "expected_darts": 3.5318
+    },
+    {
+     "start": 40,
+     "expected_visits": 1.30458,
+     "expected_darts": 2.5307
+    },
+    {
+     "start": 32,
+     "expected_visits": 1.35449,
+     "expected_darts": 2.7319
+    },
+    {
+     "start": 17,
+     "expected_visits": 1.56986,
+     "expected_darts": 3.6205
+    },
+    {
+     "start": 3,
+     "expected_visits": 1.84301,
+     "expected_darts": 3.9834
+    },
+    {
+     "start": 2,
+     "expected_visits": 1.71382,
+     "expected_darts": 2.3839
+    }
+   ],
+   "decisions": [
+    {
+     "visit_start": 501,
+     "remaining": 501,
+     "darts": 3,
+     "aim": "T20",
+     "margin": 0.024
+    },
+    {
+     "visit_start": 170,
+     "remaining": 170,
+     "darts": 3,
+     "aim": "T20",
+     "margin": 0.0348
+    },
+    {
+     "visit_start": 100,
+     "remaining": 100,
+     "darts": 3,
+     "aim": "T20",
+     "margin": 0.1211
+    },
+    {
+     "visit_start": 60,
+     "remaining": 60,
+     "darts": 3,
+     "aim": "S20",
+     "margin": 0.0871
+    },
+    {
+     "visit_start": 48,
+     "remaining": 48,
+     "darts": 3,
+     "aim": "S8",
+     "margin": 0.0282
+    },
+    {
+     "visit_start": 48,
+     "remaining": 32,
+     "darts": 2,
+     "aim": "D16",
+     "margin": 0.2876
+    },
+    {
+     "visit_start": 48,
+     "remaining": 40,
+     "darts": 2,
+     "aim": "D20",
+     "margin": 0.3407
+    },
+    {
+     "visit_start": 40,
+     "remaining": 40,
+     "darts": 3,
+     "aim": "D20",
+     "margin": 0.2204
+    },
+    {
+     "visit_start": 32,
+     "remaining": 32,
+     "darts": 3,
+     "aim": "D16",
+     "margin": 0.1861
+    },
+    {
+     "visit_start": 32,
+     "remaining": 16,
+     "darts": 2,
+     "aim": "D8",
+     "margin": 0.2936
+    },
+    {
+     "visit_start": 99,
+     "remaining": 17,
+     "darts": 1,
+     "aim": "S9",
+     "margin": 0.0103
+    },
+    {
+     "visit_start": 100,
+     "remaining": 50,
+     "darts": 1,
+     "aim": "BULL",
+     "margin": 0.1916
+    },
+    {
+     "visit_start": 99,
+     "remaining": 3,
+     "darts": 1,
+     "aim": "S1",
+     "margin": 0.0809
+    },
+    {
+     "visit_start": 3,
+     "remaining": 3,
+     "darts": 3,
+     "aim": "S1",
+     "margin": 0.2942
+    }
+   ]
+  },
+  {
+   "shift": [
+    0,
+    0
+   ],
+   "sd": [
+    20,
+    20
+   ],
+   "corr": 0.0,
+   "values": [
+    {
+     "start": 501,
+     "expected_visits": 12.71562,
+     "expected_darts": 35.5783
+    },
+    {
+     "start": 301,
+     "expected_visits": 8.92406,
+     "expected_darts": 24.2035
+    },
+    {
+     "start": 170,
+     "expected_visits": 6.44426,
+     "expected_darts": 16.7616
+    },
+    {
+     "start": 100,
+     "expected_visits": 5.0876,
+     "expected_darts": 12.72
+    },
+    {
+     "start": 60,
+     "expected_visits": 4.27431,
+     "expected_darts": 10.2739
+    },
+    {
+     "start": 48,
+     "expected_visits": 4.07306,
+     "expected_darts": 9.6152
+    },
+    {
+     "start": 40,
+     "expected_visits": 3.75855,
+     "expected_darts": 8.7979
+    },
+    {
+     "start": 32,
+     "expected_visits": 3.58176,
+     "expected_darts": 8.1901
+    },
+    {
+     "start": 17,
+     "expected_visits": 4.62775,
+     "expected_darts": 9.9173
+    },
+    {
+     "start": 3,
+     "expected_visits": 6.56331,
+     "expected_darts": 12.0138
+    },
+    {
+     "start": 2,
+     "expected_visits": 4.75705,
+     "expected_darts": 7.8088
+    }
+   ],
+   "decisions": [
+    {
+     "visit_start": 100,
+     "remaining": 100,
+     "darts": 3,
+     "aim": "T20",
+     "margin": 0.0276
+    },
+    {
+     "visit_start": 60,
+     "remaining": 60,
+     "darts": 3,
+     "aim": "S20",
+     "margin": 0.1008
+    },
+    {
+     "visit_start": 48,
+     "remaining": 48,
+     "darts": 3,
+     "aim": "S16",
+     "margin": 0.0537
+    },
+    {
+     "visit_start": 48,
+     "remaining": 32,
+     "darts": 2,
+     "aim": "D16",
+     "margin": 0.4163
+    },
+    {
+     "visit_start": 48,
+     "remaining": 40,
+     "darts": 2,
+     "aim": "D20",
+     "margin": 0.3156
+    },
+    {
+     "visit_start": 40,
+     "remaining": 40,
+     "darts": 3,
+     "aim": "D20",
+     "margin": 0.2939
+    },
+    {
+     "visit_start": 32,
+     "remaining": 32,
+     "darts": 3,
+     "aim": "D16",
+     "margin": 0.3598
+    },
+    {
+     "visit_start": 32,
+     "remaining": 16,
+     "darts": 2,
+     "aim": "D8",
+     "margin": 0.3549
+    },
+    {
+     "visit_start": 17,
+     "remaining": 17,
+     "darts": 3,
+     "aim": "S1",
+     "margin": 0.0313
+    },
+    {
+     "visit_start": 99,
+     "remaining": 17,
+     "darts": 1,
+     "aim": "S1",
+     "margin": 0.1356
+    },
+    {
+     "visit_start": 40,
+     "remaining": 17,
+     "darts": 1,
+     "aim": "T1",
+     "margin": 0.0244
+    },
+    {
+     "visit_start": 100,
+     "remaining": 50,
+     "darts": 1,
+     "aim": "S18",
+     "margin": 0.0559
+    },
+    {
+     "visit_start": 99,
+     "remaining": 3,
+     "darts": 1,
+     "aim": "T1",
+     "margin": 0.0234
+    },
+    {
+     "visit_start": 3,
+     "remaining": 3,
+     "darts": 3,
+     "aim": "S1",
+     "margin": 0.0505
+    }
+   ]
+  },
+  {
+   "shift": [
+    -9,
+    4
+   ],
+   "sd": [
+    26,
+    36
+   ],
+   "corr": 0.0,
+   "values": [
+    {
+     "start": 501,
+     "expected_visits": 19.61561,
+     "expected_darts": 51.7057
+    },
+    {
+     "start": 301,
+     "expected_visits": 15.07298,
+     "expected_darts": 38.0778
+    },
+    {
+     "start": 170,
+     "expected_visits": 12.09794,
+     "expected_darts": 29.1529
+    },
+    {
+     "start": 100,
+     "expected_visits": 10.50265,
+     "expected_darts": 24.3825
+    },
+    {
+     "start": 60,
+     "expected_visits": 9.53864,
+     "expected_darts": 21.485
+    },
+    {
+     "start": 48,
+     "expected_visits": 9.20669,
+     "expected_darts": 20.5634
+    },
+    {
+     "start": 40,
+     "expected_visits": 8.78327,
+     "expected_darts": 19.455
+    },
+    {
+     "start": 32,
+     "expected_visits": 8.42238,
+     "expected_darts": 18.6006
+    },
+    {
+     "start": 17,
+     "expected_visits": 10.44257,
+     "expected_darts": 21.4654
+    },
+    {
+     "start": 3,
+     "expected_visits": 13.05891,
+     "expected_darts": 24.7268
+    },
+    {
+     "start": 2,
+     "expected_visits": 9.91182,
+     "expected_darts": 17.2109
+    }
+   ],
+   "decisions": [
+    {
+     "visit_start": 501,
+     "remaining": 501,
+     "darts": 3,
+     "aim": "T19",
+     "margin": 0.0155
+    },
+    {
+     "visit_start": 170,
+     "remaining": 170,
+     "darts": 3,
+     "aim": "T19",
+     "margin": 0.0153
+    },
+    {
+     "visit_start": 100,
+     "remaining": 100,
+     "darts": 3,
+     "aim": "T20",
+     "margin": 0.0103
+    },
+    {
+     "visit_start": 60,
+     "remaining": 60,
+     "darts": 3,
+     "aim": "T20",
+     "margin": 0.0204
+    },
+    {
+     "visit_start": 48,
+     "remaining": 48,
+     "darts": 3,
+     "aim": "S16",
+     "margin": 0.0683
+    },
+    {
+     "visit_start": 48,
+     "remaining": 32,
+     "darts": 2,
+     "aim": "D16",
+     "margin": 0.4002
+    },
+    {
+     "visit_start": 48,
+     "remaining": 40,
+     "darts": 2,
+     "aim": "D20",
+     "margin": 0.2746
+    },
+    {
+     "visit_start": 40,
+     "remaining": 40,
+     "darts": 3,
+     "aim": "D20",
+     "margin": 0.2149
+    },
+    {
+     "visit_start": 32,
+     "remaining": 32,
+     "darts": 3,
+     "aim": "D16",
+     "margin": 0.2775
+    },
+    {
+     "visit_start": 32,
+     "remaining": 16,
+     "darts": 2,
+     "aim": "D8",
+     "margin": 0.1438
+    },
+    {
+     "visit_start": 99,
+     "remaining": 17,
+     "darts": 1,
+     "aim": "T1",
+     "margin": 0.0513
+    },
+    {
+     "visit_start": 40,
+     "remaining": 17,
+     "darts": 1,
+     "aim": "T1",
+     "margin": 0.2159
+    },
+    {
+     "visit_start": 3,
+     "remaining": 3,
+     "darts": 3,
+     "aim": "D1",
+     "margin": 0.1128
+    }
+   ]
+  }
+ ]
+}
