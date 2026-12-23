@@ -39,8 +39,8 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 - Pojedyncze pola jako cele, z podziałem na część wewnętrzną i zewnętrzną.
 - Porównanie z prostą zasadą „T20, potem tabela checkoutów wygenerowana algorytmem”.
 
-**Powstaje:** `strategy.py`, `engine/scripts/build_tables.py` i tabele w `shared/`, jeśli okażą się potrzebne.
-**Testy:** przy prawie zerowym rozrzucie 501 kończy się w 3 podejściach, a 170 w jednym. Większy rozrzut nigdy nie skraca lega. Wynik obliczeń zgadza się z symulacją w granicach błędu. Gracz z rozrzutem 9 × 7 mm, zostało 17, jedna lotka: przy starcie podejścia od 99 cel S9, przy starcie od 40 celowy „bust”. Gorszy profil na D20 nie daje rady „celuj tuż obok D20”.
+**Powstaje:** `strategy.py`, `engine/scripts/build_strategy_results.py` z porównaniem na danych publicznych, `engine/scripts/build_tables.py` i tabele w `shared/`, jeśli okażą się potrzebne.
+**Testy:** przy prawie zerowym rozrzucie 501 kończy się w 3 podejściach, a 170 w jednym. Kontrola rozsądku na 81 środkach pól: dla wybranych rozrzutów większy nie skraca lega. To nie jest ogólna zasada, bo gwarancja wymaga dowolnego wyboru punktu celowania. Wynik obliczeń zgadza się z symulacją w granicach błędu. Gracz z rozrzutem 9 × 7 mm, zostało 17, jedna lotka: przy starcie podejścia od 99 cel S9, przy starcie od 40 celowy „bust”. S9 dotyczy 81 środków pól; na gęstej siatce S9 i S13 są prawie równe, więc sprawdzamy tam tylko, że cel to pojedyncza zostawiająca parzysty wynik. Gorszy profil na D20 nie daje rady „celuj tuż obok D20”.
 **Gotowe:** strategia nie przegrywa z prostą zasadą, a różnica ma podany błąd. Decyzje o liczeniu na telefonie i o tabelach powyżej 170 mają zapisany pomiar.
 
 ## 4. Aplikacja
