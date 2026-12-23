@@ -6,7 +6,7 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview",
-    "preview:phone": "vite preview --mode phone --host",
+    "preview:phone": "vite build && vite preview --mode phone --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest"
   },
