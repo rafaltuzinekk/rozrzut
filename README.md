@@ -2,11 +2,13 @@
 
 **Gdzie celować w darta przy Twoim rozrzucie i ile legów urwiesz zawodowcowi?**
 
-Większość graczy celuje w T20, choć nie każdemu się to opłaca. Według naszego modelu przy rozrzucie 30 mm celowanie w T20 daje średnio 40,9 punktu z trzech lotek, a w okolice T19 już 44,2.
+**[Otwórz aplikację](https://rafaltuzinekk.github.io/rozrzut/)** i przesuń suwak celności albo zobacz [przykład z profilem autora](https://rafaltuzinekk.github.io/rozrzut/#przyklad). Tarcza nie jest potrzebna.
 
-Aplikacja z kilkudziesięciu rzutów zaznaczonych na tarczy szacuje rozrzut gracza, wskazuje najlepszy cel dla każdego wyniku w 501 i symuluje mecz z zawodowcem.
+Większość graczy celuje w T20, choć nie każdemu się to opłaca. Według naszego modelu przy rozrzucie 30 mm celowanie w T20 daje średnio 40,9 punktu z trzech lotek, a w okolice T19 już 44,1.
 
-> Projekt w budowie. Działa prototyp zapisu rzutów, trwają prace nad silnikiem.
+Docelowo aplikacja z kilkudziesięciu rzutów zaznaczonych na tarczy oszacuje rozrzut gracza, wskaże najlepszy cel dla każdego wyniku w 501 i po każdej lotce poda szansę na wygraną, także z zawodowcem.
+
+> Projekt w budowie. Działa silnik oraz ekran startowy aplikacji z suwakiem i przykładem, po pierwszym otwarciu także bez internetu. Następny jest zapis serii rzutów, a po nim profil gracza i gra 501.
 
 ## Jak to działa
 1. **Profil.** Punkty trafień dają rozrzut poziomy i pionowy oraz przesunięcie względem celu, z przedziałem niepewności.
@@ -14,7 +16,21 @@ Aplikacja z kilkudziesięciu rzutów zaznaczonych na tarczy szacuje rozrzut grac
 3. **Mecz.** Symulacja Monte Carlo, lotka po lotce.
 
 ## Technologie
-Python (numpy, scipy, pytest) dla silnika, TypeScript i React dla aplikacji PWA.
+Python (numpy, scipy, pytest) dla silnika, TypeScript i React dla aplikacji PWA. Testy w przeglądarce: Playwright.
+
+Kroje pisma Sofia Sans Extra Condensed i Sofia Sans Semi Condensed są na licencji SIL Open Font License 1.1.
+
+## Uruchomienie
+Potrzebne są Node.js 24 i [uv](https://docs.astral.sh/uv/).
+
+```
+cd app
+npm ci
+npx playwright install chromium webkit
+npm run dev
+```
+
+Wszystkie kontrole naraz: `node scripts/check.mjs` w głównym katalogu.
 
 ## Dokumentacja
 - [Specyfikacja i model](docs/SPEC.md)
