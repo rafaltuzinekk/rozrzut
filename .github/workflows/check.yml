@@ -2,6 +2,11 @@ name: Kontrole
 
 on: push
 
+# Przebiegi na main idą po kolei, żeby starsza wersja strony nie wdrożyła się po nowszej.
+concurrency:
+  group: ${{ github.ref == 'refs/heads/main' && 'main' || github.run_id }}
+  cancel-in-progress: false
+
 permissions:
   contents: read
 
@@ -43,9 +48,6 @@ jobs:
     environment:
       name: github-pages
       url: ${{ steps.pages.outputs.page_url }}
-    concurrency:
-      group: pages
-      cancel-in-progress: false
     steps:
       - name: GitHub Pages
         id: pages
