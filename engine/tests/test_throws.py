@@ -177,6 +177,12 @@ def test_wrong_number_of_fields() -> None:
         (3, "target_x_mm", "zero", "liczb"),
         (3, "throw_no", "2.0", "całkowit"),
         (3, "visit", "0", "całkowit"),
+        # Python czyta też cyfry spoza ASCII, a liczbę z tysięcy cyfr odrzuca własnym wyjątkiem.
+        (3, "x_mm", "٥.٢", "liczb"),
+        (3, "throw_no", "1٢", "całkowit"),
+        (3, "throw_no", "1" * 5000, "całkowit"),
+        (3, "throw_no", "1" * 10, "całkowit"),
+        (3, "time_iso", "202٦-12-20T10:00:02.000Z", "time_iso"),
         (3, "session_id", "", "session_id"),
         (3, "segment", "T21", "nieznane pole"),
         (3, "segment", "x", "nieznane pole"),

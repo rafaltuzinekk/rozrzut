@@ -42,19 +42,23 @@ TARGET_TOLERANCE_MM = 0.01
 # Krawędź tarczy 225,5 mm plus 0,1 mm na zaokrąglenie współrzędnych.
 MISS_MAX_R_MM = 225.6
 
-_NUMBER = re.compile(r"[+-]?\d+(\.\d+)?")
-_POSITIVE_INT = re.compile(r"[1-9]\d*")
+# Tylko cyfry 0–9: bez re.ASCII \d pasuje też do cyfr innych pism, a aplikacja ich nie czyta.
+_NUMBER = re.compile(r"[+-]?\d+(\.\d+)?", re.ASCII)
+_POSITIVE_INT = re.compile(r"[1-9]\d{0,8}", re.ASCII)
 # Godzina 00–23: fromisoformat przyjąłby też 24:00 jako północ następnego dnia.
-_TIMESTAMP = re.compile(r"\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,6})?Z")
-_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+_TIMESTAMP = re.compile(
+    r"\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d(\.\d{1,6})?Z", re.ASCII
+)
+_DATE = re.compile(r"\d{4}-\d{2}-\d{2}", re.ASCII)
 
 
 @dataclass(frozen=True)
 class Throw:
     session_id: str
     target: str
-    target_x_mm: float
-    target_y_mm: float
+    # Środek celu wynika z celu, więc inne zaokrąglenie to nie inna treść serii.
+    target_x_mm: float = field(compare=False)
+    target_y_mm: float = field(compare=False)
     throw_no: int
     visit: int
     dart: int

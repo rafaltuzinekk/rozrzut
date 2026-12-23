@@ -1,3 +1,4 @@
+from dataclasses import replace
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
@@ -76,6 +77,14 @@ def test_same_moment_different_content_is_error() -> None:
             merge_series(files)
         (issue,) = info.value.issues
         assert "x" in issue.message and "a.csv" in issue.message and "b.csv" in issue.message
+
+
+def test_target_center_within_tolerance_is_not_content() -> None:
+    """Środek celu zaokrąglony inaczej to te same rzuty, a nie konflikt."""
+    a = make_series("x", 5, 3, "a.csv")
+    throws = tuple(replace(t, target_x_mm=0.005, target_y_mm=103.004) for t in a.throws)
+    b = replace(a, throws=throws, source="b.csv")
+    assert ids(merge_series([[a], [b]])) == [("x", 3)]
 
 
 def test_older_conflict_does_not_matter() -> None:
