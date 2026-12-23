@@ -1,6 +1,7 @@
 """Diagnostyka: rozkład t, wspólne ν, strata na decyzji, zgodność i zależność lotek."""
 
 import math
+from dataclasses import replace
 from datetime import date
 
 import numpy as np
@@ -10,6 +11,7 @@ from scipy import stats
 from rozrzut.aim import expected_points
 from rozrzut.board import R_BOARD_EDGE, segment_at, segment_score, target_center
 from rozrzut.diagnostics import (
+    aim_advantage,
     decision_loss,
     expected_points_t,
     fit_common_nu,
@@ -21,6 +23,7 @@ from rozrzut.diagnostics import (
     simulate_null_lr,
     t_outside_probability,
     t_segment_probabilities,
+    thrown_average,
     visit_correlation,
     with_enough_throws,
     without_throws,
@@ -355,6 +358,47 @@ def test_decision_loss_counts_three_darts_and_is_not_negative() -> None:
     assert loss.best.segment == "T20"
     assert loss.points == pytest.approx(3 * (loss.best.expected - at_normal))
     assert loss.points > 1
+
+
+# --- porównanie dwóch celów -----------------------------------------------------------------
+
+
+def test_thrown_average_and_error_by_visits() -> None:
+    # Podejścia: 60 + 60 + 60 z 3 lotek i 60 + 0 z 2 lotek (trzecia odbita).
+    series = to_series("T20", np.array([(0.0, 103.0)] * 4 + [(0.0, 240.0)]), sid="s1")
+    bounced = Throw("s1", "T20", 0.0, 103.0, 6, 2, 3, None, None, "X", date(2026, 12, 20), line=7)
+    other = to_series("T19", np.array([(0.0, 0.0)] * 6), "s2")
+    result = thrown_average([replace(series, throws=(*series.throws, bounced)), other], "T20")
+    # Średnia 3 · 240/5; błąd 3/2,5 · √((36² + 36²) / (2 · 1)).
+    assert result == pytest.approx((144.0, 43.2))
+
+
+def test_aim_advantage_is_model_difference_with_interval() -> None:
+    series = sample_series(np.random.default_rng(19), 99, math.inf, ("T20", "T19"))
+    player = estimate_profile(series, n_boot=0)
+    a, b = target_center("T19"), target_center("T20")
+    expected = 3 * expected_points([a, b], player.shared, player.inputs())
+    result = aim_advantage(series, a, b, n_boot=100)
+    assert result.points == pytest.approx(expected[0] - expected[1], abs=1e-9)
+    assert result.low < result.points < result.high
+    reverse = aim_advantage(series, b, a, n_boot=100)
+    assert (reverse.low, reverse.high) == pytest.approx((-result.high, -result.low), abs=1e-9)
+
+
+@pytest.mark.slow
+def test_aim_advantage_interval_has_the_right_width() -> None:
+    """Średnia szerokość przedziału zgadza się z rozrzutem wyników w nowych rzutach."""
+    a, b = target_center("T19"), target_center("T20")
+    tight = Profile.from_sd((-3.0, 2.0), (22.0, 26.0), 0.1)
+    results = []
+    for run in range(100):
+        rng = np.random.default_rng([20, run])
+        series = sample_series(rng, 99, math.inf, ("T20", "T19"), tight)
+        results.append(aim_advantage(series, a, b, n_boot=60))
+    spread = np.std([r.points for r in results], ddof=1)
+    half = np.mean([(r.high - r.low) / 2 for r in results])
+    # t(0,975; 64) ≈ 2,0; błąd odchylenia ze 100 powtórzeń to ok. 7%.
+    assert 0.8 < half / (2.0 * spread) < 1.25
 
 
 # --- zgodność z rzutami ---------------------------------------------------------------------

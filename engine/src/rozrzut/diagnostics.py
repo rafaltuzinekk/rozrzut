@@ -26,14 +26,20 @@ from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.profile import (
     _BOUNDS,
     MIN_POSITIONED_WITH_MISSES,
+    N_BOOT,
+    SEED,
     Profile,
     ProfileError,
     TargetInput,
     _as_cov,
+    _estimate_target,
     _from_params,
+    _pool,
+    _resample,
     _to_params,
     _visits_by_target,
     censored_ml,
+    shared_profile,
 )
 from rozrzut.throws import Series
 
@@ -393,6 +399,80 @@ def decision_loss(
         at_normal=float(values[0]),
         points=3 * float(values[best] - values[0]),
     )
+
+
+# --- porównanie dwóch celów -----------------------------------------------------------------
+
+
+def thrown_average(series: Sequence[Series], target: str) -> tuple[float, float]:
+    """Średnia z 3 lotek w rzutach w cel i jej błąd standardowy, bez lotek odbitych.
+
+    Jednostką jest podejście: błąd liczymy jak dla średniej z legów w docs/SPEC.md.
+    """
+    visits: dict[tuple[str, int], list[int]] = {}
+    for s in series:
+        for t in s.throws:
+            if s.target == target and t.segment != "X":
+                visits.setdefault((s.session_id, t.visit), []).append(segment_score(t.segment))
+    n = len(visits)
+    if n < 2:
+        raise ValueError(f"{target}: błąd średniej wymaga co najmniej 2 podejść")
+    points = np.array([sum(v) for v in visits.values()], dtype=float)
+    darts = np.array([len(v) for v in visits.values()], dtype=float)
+    mean = points.sum() / darts.sum()
+    error = math.sqrt(((points - mean * darts) ** 2).sum() / (n * (n - 1))) / darts.mean()
+    return 3 * float(mean), 3 * float(error)
+
+
+@dataclass(frozen=True)
+class Advantage:
+    points: float  # punkty z 3 lotek
+    low: float  # przedział 95%, bootstrap po podejściach
+    high: float
+
+
+def aim_advantage(
+    series: Sequence[Series],
+    point: tuple[float, float],
+    other: tuple[float, float],
+    *,
+    n_boot: int = N_BOOT,
+    seed: int = SEED,
+) -> Advantage:
+    """O ile więcej punktów z 3 lotek model normalny daje w point niż w other.
+
+    Przedział powstaje jak w profilu: t po podejściach. Zakłada, że model jest poprawny, więc
+    obejmuje tylko niepewność profilu. Z pudłami bez pozycji każde losowanie to dopasowanie
+    największej wiarygodności, dlatego szybki wariant to serie z without_unplaced_misses.
+    """
+
+    def inputs(visits: Mapping[str, Sequence]) -> dict[str, tuple[int, Profile]]:
+        out = {}
+        for target, units in visits.items():
+            points, n_censored, _ = _pool(units)
+            profile, _ = _estimate_target(target, points, n_censored, start=starts.get(target))
+            if profile is not None:
+                out[target] = (points.shape[0] + n_censored, profile)
+        return out
+
+    def difference(targets: TargetInput) -> float:
+        a, b = expected_points([point, other], shared_profile(targets), targets)
+        return 3 * float(a - b)
+
+    starts: dict[str, Profile] = {}
+    full = inputs(_visits_by_target(series))
+    starts = {target: profile for target, (_, profile) in full.items()}
+    visits = {t: v for t, v in _visits_by_target(series).items() if t in full}
+    n_visits = sum(v.informative for units in visits.values() for v in units)
+    dof = n_visits - len(visits)
+    if dof < 1:
+        raise ProfileError("za mało podejść, żeby podać przedział")
+    rng = np.random.default_rng(seed)
+    samples = [difference(inputs(_resample(rng, visits))) for _ in range(n_boot)]
+    spread = math.sqrt(n_visits / dof) * float(np.std(samples, ddof=1))
+    half = float(stdtrit(dof, 0.975)) * spread
+    value = difference(full)
+    return Advantage(value, value - half, value + half)
 
 
 # --- zgodność modelu z rzutami --------------------------------------------------------------
