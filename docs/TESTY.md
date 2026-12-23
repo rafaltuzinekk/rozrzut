@@ -6,7 +6,7 @@
 | Własności | przypadki, o których nie pomyśleliśmy | hypothesis | przy każdej zmianie |
 | Kontrolne | zgodny ze sobą, ale błędny model | `shared/control/` | przy każdej zmianie |
 | Symulacyjne | złe szacowanie rozrzutu | pytest ze stałym ziarnem | krótka wersja przy każdej zmianie, pełna (`slow`) w CI |
-| Zgodności | różnica między Pythonem a TypeScriptem | `shared/*.json` | od etapu 4 |
+| Zgodności | różnica między Pythonem a TypeScriptem | `shared/control/`, `shared/*.json` | przy każdej zmianie |
 | W przeglądarce | ekran, który nie działa mimo zielonych testów | Playwright | od etapu 4 |
 
 ## Własności do sprawdzenia
@@ -22,6 +22,7 @@
 2. Te same kontrole działają lokalnie (`node scripts/check.mjs`) i w CI. Testy symulacyjne mają wersję krótką, uruchamianą zawsze, i pełną z oznaczeniem `slow`, którą pytest uruchamia, gdy ustawiona jest zmienna `CI`.
 3. Testu nie usuwamy ani nie rozluźniamy, żeby przeszedł.
 4. Test na naprawiony błąd zostaje w projekcie na stałe.
+5. Pliki `shared/*.json` poza `shared/control/` liczy skrypt z `engine/scripts/`. Służą tylko do porównania TypeScriptu z Pythonem i nie dowodzą, że model jest poprawny. Po zmianie danych albo metody liczymy je od nowa.
 
 ## Dane z zewnątrz
 Plik CSV od użytkownika sprawdzamy w całości przed zapisem: kolumny, zakresy, liczba wierszy. Błędny plik nie nadpisuje istniejących rzutów, a jego treść nigdy nie trafia na ekran jako HTML.
