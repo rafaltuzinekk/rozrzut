@@ -1,0 +1,287 @@
+/* Zapis serii. Wymiary jak we wzorze 390 × 844. --around to wysokość wszystkiego poza tarczą: na niskim
+   ekranie maleje tarcza, a przyciski zostają widoczne. */
+.series {
+  --around: 340px;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.series-top {
+  display: flex;
+  align-items: center;
+  gap: clamp(10px, 4vw - 2px, 16px);
+  height: 84px;
+  padding: 0 20px 0 28px;
+  white-space: nowrap;
+}
+
+/* Skos 18° to kąt sektora tarczy. */
+.target {
+  display: flex;
+  align-items: center;
+  height: 54px;
+  margin: 0;
+  padding: 0 16px;
+  background: var(--mark);
+  color: var(--deep);
+  font: 800 42px/1 var(--numbers);
+  transform: skewX(-18deg);
+}
+
+.target span {
+  transform: skewX(18deg);
+}
+
+/* „Środek” jest dłuższy niż nazwy pól, a obok muszą zmieścić się oba przyciski. */
+.target-long {
+  padding: 0 12px;
+  font-size: 32px;
+}
+
+.change-target,
+.to-list {
+  display: flex;
+  align-items: center;
+  height: 44px;
+  color: var(--cream);
+  font-weight: 600;
+}
+
+.change-target {
+  padding: 0 4px;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+
+.to-list {
+  margin-left: auto;
+  padding: 0 16px;
+  background: var(--deep);
+  font-size: 17px;
+  text-decoration: none;
+}
+
+.count {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 78px;
+  padding: 0 20px;
+  background: var(--cream);
+  color: var(--deep);
+}
+
+.count b {
+  font: 800 64px/1 var(--numbers);
+}
+
+.count p {
+  line-height: 1.25;
+  text-align: right;
+}
+
+.count strong,
+.count span {
+  display: block;
+}
+
+.count span {
+  color: var(--row);
+}
+
+.progress-bar {
+  height: 10px;
+  background: var(--deep);
+}
+
+.progress-bar i {
+  display: block;
+  height: 100%;
+  background: #c92f3a;
+}
+
+.progress-marks {
+  position: relative;
+  height: 30px;
+  padding-top: 4px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 1.4;
+}
+
+.progress-marks span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.progress-marks span:last-child {
+  right: 20px;
+  transform: none;
+}
+
+.series-board {
+  height: clamp(220px, 100svh - var(--around) - var(--notice), 400px);
+}
+
+.visit {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin: 0;
+  padding: 0 20px;
+  list-style: none;
+}
+
+.visit li {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 60px;
+  background: var(--deep);
+  font: 800 34px/1 var(--numbers);
+}
+
+.series-actions {
+  display: grid;
+  flex: 1;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  align-content: end;
+  padding: 12px 20px 16px;
+}
+
+.button:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.series-gone {
+  gap: 12px;
+  justify-content: center;
+  padding: 20px;
+}
+
+.series-gone h1 {
+  font: 800 44px/1 var(--numbers);
+}
+
+/* Nad nagłówkiem, żeby nieudany zapis było widać od razu, a tarcza i przyciski zostały dostępne. */
+.problem {
+  position: fixed;
+  z-index: 2;
+  top: var(--notice);
+  right: 0;
+  left: 0;
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  justify-content: center;
+  min-height: 84px;
+  padding: 8px 20px;
+  background: var(--cream);
+  color: var(--deep);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.problem p {
+  max-width: 440px;
+}
+
+.problem button {
+  flex: none;
+  height: 44px;
+  padding: 0 14px;
+  border: 0;
+  background: var(--deep);
+  color: var(--cream);
+  font: 600 17px var(--text);
+  cursor: pointer;
+}
+
+/* Wybór celu */
+.targets {
+  max-width: 480px;
+  margin: 0 auto;
+  padding: 20px 20px 16px;
+}
+
+.targets h1 {
+  padding-bottom: 14px;
+  font: 800 48px/1 var(--numbers);
+}
+
+.targets h2 {
+  margin: 0;
+  padding: 14px 0 6px;
+  font: 600 18px/1.3 var(--text);
+}
+
+.target-grid {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 6px;
+}
+
+.target-grid button {
+  height: 46px;
+  padding: 0;
+  border: 0;
+  background: var(--deep);
+  color: var(--cream);
+  font: 800 28px/1 var(--numbers);
+  cursor: pointer;
+}
+
+/* „Środek” jest szerszy niż nazwy pól. */
+.target-favourites {
+  grid-template-columns: 1.4fr repeat(4, minmax(0, 1fr));
+}
+
+.target-favourites button {
+  height: 58px;
+  background: var(--row);
+  font-size: 30px;
+}
+
+/* Laptop: tarcza po lewej na całą wysokość, reszta po prawej, wyśrodkowana w pionie. */
+@media (min-width: 900px) {
+  .series:not(.series-gone) {
+    display: grid;
+    grid-template-rows: 1fr repeat(2, auto) 1fr;
+    grid-template-columns: minmax(0, 680px) 440px;
+    column-gap: clamp(32px, 5vw, 72px);
+    justify-content: center;
+    max-width: none;
+    padding: 0 24px;
+  }
+
+  .series > * {
+    grid-column: 2;
+  }
+
+  .series > .series-board {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+    width: 100%;
+    height: min(100svh - 48px - var(--notice), 697px);
+  }
+
+  .series-top {
+    align-self: end;
+  }
+
+  .visit {
+    padding-top: 24px;
+  }
+
+  .series-actions {
+    align-content: start;
+  }
+}
