@@ -211,8 +211,14 @@
   padding: 20px 20px 16px;
 }
 
-.targets h1 {
+.targets-top {
+  display: flex;
+  align-items: center;
   padding-bottom: 14px;
+  white-space: nowrap;
+}
+
+.targets h1 {
   font: 800 48px/1 var(--numbers);
 }
 
@@ -247,6 +253,122 @@
   height: 58px;
   background: var(--row);
   font-size: 30px;
+}
+
+/* Twoje serie */
+.list {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+}
+
+.list-top {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  padding: 20px 20px 16px;
+  color: var(--soft);
+}
+
+.list-top h1 {
+  color: var(--cream);
+  font: 800 48px/1 var(--numbers);
+}
+
+.list-empty {
+  padding: 0 20px;
+}
+
+.rows {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.rows > li {
+  background: var(--row);
+}
+
+.row {
+  display: grid;
+  grid-template-columns: 92px 1fr auto;
+  align-items: center;
+  width: 100%;
+  height: 58px;
+  padding: 0 20px;
+  border: 0;
+  background: none;
+  color: var(--cream);
+  font: 400 18px/1.3 var(--text);
+  text-align: left;
+  cursor: pointer;
+}
+
+.row:focus-visible {
+  outline-offset: -3px;
+}
+
+.row b {
+  font: 800 34px/1 var(--numbers);
+}
+
+.row strong {
+  font: 700 28px/1 var(--numbers);
+}
+
+.row-actions,
+.backup-buttons {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.row-actions {
+  padding: 4px 20px 16px;
+}
+
+.row-actions p {
+  grid-column: 1 / -1;
+}
+
+.backup {
+  padding: 20px;
+}
+
+.backup h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--text);
+}
+
+.backup > p {
+  padding: 4px 0 12px;
+  color: var(--soft);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.backup-message:not(:empty) {
+  padding-top: 12px;
+}
+
+.backup-message ul {
+  margin: 0;
+  padding: 6px 0 6px 20px;
+  overflow-wrap: anywhere;
+}
+
+/* Zostaje pod ręką także przy długiej liście. */
+.list-new {
+  position: sticky;
+  bottom: 0;
+  margin-top: auto;
+  padding: 12px 20px 16px;
+  background: var(--wall);
 }
 
 /* Laptop: tarcza po lewej na całą wysokość, reszta po prawej, wyśrodkowana w pionie. */

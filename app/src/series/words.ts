@@ -1,6 +1,6 @@
 // Napisy o seriach po polsku.
 
-import { FULL_SERIES } from './series'
+import { FULL_SERIES, type ImportPlan } from './series'
 
 const PLURAL = new Intl.PluralRules('pl-PL')
 
@@ -20,6 +20,24 @@ export function dayOf(time: string, now: Date): string {
   const date = new Date(time)
   const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
   return new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year }).format(date)
+}
+
+export function deleteQuestion(count: number, target: string, day: string): string {
+  const thrown = counted(count, 'lotkę', 'lotki', 'lotek')
+  return `Usunąć ${thrown} w ${target === 'BULL' ? 'środek' : target} z ${day}? Zostaną tylko w zapisanych plikach.`
+}
+
+/** Wynik wczytania pliku, np. „Dodano 2 serie, zaktualizowano 1 serię, bez zmian: 4.” */
+export function importResult({ added, updated, unchanged }: Omit<ImportPlan, 'changed'>): string {
+  if (!added && !updated) return unchanged ? 'Wszystkie serie z tego pliku są już zapisane.' : 'W tym pliku nie ma żadnej serii.'
+  const series = (count: number) => counted(count, 'serię', 'serie', 'serii')
+  const parts = [
+    added && `dodano ${series(added)}`,
+    updated && `zaktualizowano ${series(updated)}`,
+    unchanged && `bez zmian: ${unchanged}`,
+  ]
+  const text = parts.filter(Boolean).join(', ')
+  return `${text[0].toUpperCase()}${text.slice(1)}.`
 }
 
 /** Dwa wiersze obok licznika lotek. */

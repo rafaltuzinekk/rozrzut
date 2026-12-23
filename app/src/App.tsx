@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { parseRoute, useHash } from './routes'
+import { ListScreen } from './series/ListScreen'
 import { SeriesScreen } from './series/SeriesScreen'
 import { TargetScreen } from './series/TargetScreen'
 import { ExampleScreen } from './start/ExampleScreen'
@@ -24,6 +25,7 @@ export function App() {
   let screen: ReactNode
   if (route.screen === 'series') screen = <SeriesScreen key={route.id} id={route.id} draft={route.draft} />
   else if (route.screen === 'target') screen = <TargetScreen forceNew={route.forceNew} />
+  else if (route.screen === 'list') screen = <ListScreen />
   else if (route.screen === 'example') screen = <ExampleScreen />
   else screen = <StartScreen sd={sd} onChange={setSd} />
   return (

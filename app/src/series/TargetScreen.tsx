@@ -37,7 +37,12 @@ export function TargetScreen({ forceNew }: { forceNew: boolean }) {
   return (
     <main className="targets">
       {error !== null && <Problem>{storageProblem(error)}</Problem>}
-      <h1>W co rzucasz?</h1>
+      <header className="targets-top">
+        <h1>W co rzucasz?</h1>
+        <a href="#serie" className="to-list">
+          Twoje serie
+        </a>
+      </header>
       <div className="target-grid target-favourites">{buttons(FAVOURITES)}</div>
       {GROUPS.map(({ name, targets }) => (
         <section key={name} aria-label={name}>

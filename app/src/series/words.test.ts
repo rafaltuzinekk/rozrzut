@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { darts, dayOf, progressWords, targetName } from './words'
+import { darts, dayOf, deleteQuestion, importResult, progressWords, targetName } from './words'
 
 it('odmienia lotki', () => {
   expect([0, 1, 2, 5, 12, 22, 99, 693].map(darts)).toEqual([
@@ -24,6 +24,17 @@ it('mówi, ile zostało do pełnej serii', () => {
   expect(progressWords(23)).toEqual(['z 99 lotek', 'zostało 76'])
   expect(progressWords(99)).toEqual(['z 99 lotek', 'seria gotowa'])
   expect(progressWords(103)).toEqual(['lotki', 'seria gotowa'])
+})
+
+it('pyta o usunięcie i podaje wynik wczytania pliku', () => {
+  expect(deleteQuestion(99, 'T19', '23 grudnia')).toBe(
+    'Usunąć 99 lotek w T19 z 23 grudnia? Zostaną tylko w zapisanych plikach.',
+  )
+  expect(deleteQuestion(1, 'BULL', '2 maja')).toMatch(/^Usunąć 1 lotkę w środek z 2 maja\?/)
+  expect(importResult({ added: 2, updated: 1, unchanged: 4 })).toBe('Dodano 2 serie, zaktualizowano 1 serię, bez zmian: 4.')
+  expect(importResult({ added: 0, updated: 5, unchanged: 0 })).toBe('Zaktualizowano 5 serii.')
+  expect(importResult({ added: 0, updated: 0, unchanged: 7 })).toBe('Wszystkie serie z tego pliku są już zapisane.')
+  expect(importResult({ added: 0, updated: 0, unchanged: 0 })).toBe('W tym pliku nie ma żadnej serii.')
 })
 
 it('środek ma polską nazwę', () => {
