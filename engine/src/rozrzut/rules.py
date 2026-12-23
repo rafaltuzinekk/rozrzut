@@ -6,16 +6,20 @@ stanu z jego początku. Zasady są w docs/SPEC.md, punkt „Strategia 501”.
 
 from collections.abc import Iterable
 from dataclasses import dataclass
-from functools import reduce
+from functools import cache, reduce
 from typing import Literal
 
 import numpy as np
+from numpy.typing import NDArray
 
 from rozrzut.board import segment_score
+from rozrzut.fields import SEGMENT_ORDER
 
 START_SCORE = 501
 MIN_SCORE = 2
 DARTS_PER_VISIT = 3
+# Wartość w after_table; jako indeks wskazuje ostatni element tablicy.
+BUST = -1
 
 
 class RulesError(ValueError):
@@ -46,6 +50,19 @@ def score_after(remaining: int, segment: str) -> int | None:
     if left >= MIN_SCORE or (left == 0 and is_double(segment)):
         return left
     return None
+
+
+@cache
+def after_table() -> NDArray[np.int64]:
+    """score_after dla [obecny wynik, pole w kolejności SEGMENT_ORDER]; BUST oznacza „bust”."""
+    table = np.full((START_SCORE + 1, len(SEGMENT_ORDER)), BUST)
+    for remaining in range(MIN_SCORE, START_SCORE + 1):
+        for i, segment in enumerate(SEGMENT_ORDER):
+            left = score_after(remaining, segment)
+            if left is not None:
+                table[remaining, i] = left
+    table.flags.writeable = False
+    return table
 
 
 def is_integer(value: object) -> bool:

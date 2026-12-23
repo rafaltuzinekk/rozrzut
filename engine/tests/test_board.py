@@ -15,6 +15,7 @@ from rozrzut.board import (
     is_on_board,
     segment_at,
     segment_score,
+    single_center,
     target_center,
 )
 
@@ -127,3 +128,26 @@ def test_rotation_by_18_degrees_keeps_ring_and_moves_number(x: float, y: float) 
     if ring(before) in {"S", "D", "T"}:
         i = SECTORS.index(int(before[1:]))
         assert int(after[1:]) == SECTORS[(i + 1) % 20]
+
+
+@pytest.mark.parametrize(("part", "radius"), [("inner", 57.5), ("outer", 134.5)])
+def test_single_centers(part: str, radius: float) -> None:
+    for number in SECTORS:
+        x, y = single_center(number, part)
+        assert segment_at(x, y) == f"S{number}"
+        assert math.hypot(x, y) == pytest.approx(radius)
+        # Ten sam kierunek co potrójna.
+        assert math.atan2(x, y) == pytest.approx(math.atan2(*target_center(f"T{number}")))
+
+
+def test_wrong_single() -> None:
+    with pytest.raises(ValueError, match="nieznany numer"):
+        single_center(21, "outer")
+    with pytest.raises(ValueError, match="nieznana część"):
+        single_center(20, "middle")
+
+
+def test_singles_are_not_targets_of_series() -> None:
+    # TARGETS sprawdza cele w pliku z rzutami, a serii w pojedyncze pola nie ma.
+    with pytest.raises(ValueError, match="nieznany cel"):
+        target_center("S20")

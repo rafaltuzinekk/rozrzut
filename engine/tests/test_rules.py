@@ -8,7 +8,18 @@ from hypothesis import given
 from hypothesis import strategies as st
 
 from rozrzut.board import SEGMENTS, segment_score
-from rozrzut.rules import RulesError, Visit, is_double, new_visit, play_visit, score_after, throw
+from rozrzut.fields import SEGMENT_ORDER
+from rozrzut.rules import (
+    BUST,
+    RulesError,
+    Visit,
+    after_table,
+    is_double,
+    new_visit,
+    play_visit,
+    score_after,
+    throw,
+)
 
 SHARED = Path(__file__).resolve().parents[2] / "shared"
 VISITS = json.loads((SHARED / "control" / "visits.json").read_text(encoding="utf-8"))
@@ -106,3 +117,9 @@ def test_unknown_segment(segment: str) -> None:
         throw(new_visit(501), segment)
     with pytest.raises(ValueError, match="nieznane pole"):
         is_double(segment)
+
+
+@given(remaining=any_start, segment=st.sampled_from(SEGMENT_ORDER))
+def test_after_table_repeats_score_after(remaining: int, segment: str) -> None:
+    left = after_table()[remaining, SEGMENT_ORDER.index(segment)]
+    assert (None if left == BUST else left) == score_after(remaining, segment)

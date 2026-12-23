@@ -2,14 +2,13 @@
 
 Strategia to funkcja (wynik na początku podejścia, obecny wynik, lotki w ręce) → punkt celowania
 w mm. Pole trafienia losujemy z prawdopodobieństw policzonych raz dla każdego punktu celowania,
-a wynik po lotce bierzemy z rules.score_after. Lotek odbitych nie symulujemy, bo profil ich nie
+a wynik po lotce bierzemy z rules.after_table. Lotek odbitych nie symulujemy, bo profil ich nie
 obejmuje.
 """
 
 import math
 from collections.abc import Callable
 from dataclasses import dataclass
-from functools import cache
 
 import numpy as np
 from numpy.typing import NDArray
@@ -17,12 +16,12 @@ from numpy.typing import NDArray
 from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.profile import H_DEFAULT_MM, K_DEFAULT, Profile, TargetInput, profiles_at
 from rozrzut.rules import (
+    BUST,
     DARTS_PER_VISIT,
-    MIN_SCORE,
     START_SCORE,
+    after_table,
     is_integer,
     new_visit,
-    score_after,
 )
 
 type Point = tuple[float, float]
@@ -36,7 +35,6 @@ MAX_VISITS = 1000
 MAX_AIM_MM = 1000.0
 
 _N_SEGMENTS = len(SEGMENT_ORDER)
-_BUST = -1
 _STATE_SHAPE = (START_SCORE + 1, START_SCORE + 1, DARTS_PER_VISIT + 1)
 
 
@@ -91,19 +89,6 @@ class LegSample:
         residuals = points - ratio * self.darts
         error = math.sqrt(float(residuals @ residuals) / (n * (n - 1))) / self.darts.mean()
         return Estimate(3 * float(ratio), 3 * float(error))
-
-
-@cache
-def _after_table() -> NDArray[np.int64]:
-    """Wynik po lotce dla [obecny wynik, pole]; _BUST oznacza „bust”."""
-    table = np.full((START_SCORE + 1, _N_SEGMENTS), _BUST)
-    for remaining in range(MIN_SCORE, START_SCORE + 1):
-        for i, segment in enumerate(SEGMENT_ORDER):
-            left = score_after(remaining, segment)
-            if left is not None:
-                table[remaining, i] = left
-    table.flags.writeable = False
-    return table
 
 
 class _Aims:
@@ -196,7 +181,7 @@ def simulate_legs(
 
     rng = np.random.default_rng(seed)
     aims = _Aims(strategy, shared, targets, k, h)
-    after = _after_table()
+    after = after_table()
     visit_start = np.full(n_legs, start)
     remaining = visit_start.copy()
     in_hand = np.full(n_legs, DARTS_PER_VISIT)
@@ -207,7 +192,7 @@ def simulate_legs(
         # Każdy trwający leg rzuca jedną lotkę.
         rows = aims.rows(visit_start[active], remaining[active], in_hand[active])
         left = after[remaining[active], aims.draw(rng, rows)]
-        bust = left == _BUST
+        bust = left == BUST
         remaining[active] = np.where(bust, visit_start[active], left)
         darts[active] += 1
         in_hand[active] -= 1

@@ -4,6 +4,7 @@ Układ współrzędnych: środek tarczy w (0, 0), x w prawo, y w górę, milimet
 """
 
 import math
+from typing import Literal
 
 R_DOUBLE_BULL = 6.35
 R_SINGLE_BULL = 15.9
@@ -15,6 +16,8 @@ R_BOARD_EDGE = 225.5
 
 R_TREBLE_TARGET = 103.0
 R_DOUBLE_TARGET = 166.0
+# Środki pojedynczych pól: część wewnętrzna (przy środku tarczy) i zewnętrzna.
+R_SINGLE_TARGETS = {"inner": 57.5, "outer": 134.5}
 
 SECTORS: tuple[int, ...] = (20, 1, 18, 4, 13, 6, 10, 15, 2, 17, 3, 19, 7, 16, 8, 11, 14, 9, 12, 5)
 SECTOR_DEG = 18.0
@@ -84,6 +87,21 @@ def target_center(target: str) -> tuple[float, float]:
         raise ValueError(f"nieznany cel: {target!r}")
     if target == "BULL":
         return (0.0, 0.0)
-    r = R_TREBLE_TARGET if target[0] == "T" else R_DOUBLE_TARGET
-    angle = math.radians(SECTORS.index(int(target[1:])) * SECTOR_DEG)
+    return _sector_point(int(target[1:]), R_TREBLE_TARGET if target[0] == "T" else R_DOUBLE_TARGET)
+
+
+def single_center(number: int, part: Literal["inner", "outer"]) -> tuple[float, float]:
+    """Środek pojedynczego pola: wewnętrzna część na r = 57,5, zewnętrzna na r = 134,5.
+
+    To cel w grze, a nie cel serii treningowej, dlatego nie ma go w TARGETS.
+    """
+    if number not in SECTORS:
+        raise ValueError(f"nieznany numer pola: {number!r}")
+    if part not in R_SINGLE_TARGETS:
+        raise ValueError(f"nieznana część pojedynczego pola: {part!r}")
+    return _sector_point(number, R_SINGLE_TARGETS[part])
+
+
+def _sector_point(number: int, r: float) -> tuple[float, float]:
+    angle = math.radians(SECTORS.index(number) * SECTOR_DEG)
     return (r * math.sin(angle), r * math.cos(angle))
