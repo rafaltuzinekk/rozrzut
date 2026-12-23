@@ -40,6 +40,14 @@ uv run python scripts/build_strategy_results.py
 
 Porównanie zakłada, że profil jest poprawny, a przedział obejmuje tylko jego niepewność, nie błąd modelu. Nowe rzuty z 23 grudnia 2026, których jeszcze tu nie ma, sugerują, że model zaniża wynik w T20 (50,2 pkt z 3 lotek wobec przewidywanych 42), więc przewaga T19 nad T20 jest niepewna.
 
+## Przypadki do sprawdzenia TypeScriptu
+`shared/phone_strategy.json` ma wartości z silnika, z którymi porównujemy obliczenia aplikacji: profil autora z `rzuty.csv` i dwa profile wymyślone. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa (ok. pół minuty):
+
+```
+cd engine
+uv run python scripts/build_phone_cases.py
+```
+
 ## Źródła zewnętrzne
 - Trafienia 16 zawodowców, sezon 2019: github.com/wangchunsem/OptimalDarts, opis w arXiv 2302.10750. Bez licencji, więc nie trafia do repozytorium.
 - Metoda szacowania rozrzutu z samych pól: Tibshirani, Price, Taylor, „A Statistician Plays Darts”.

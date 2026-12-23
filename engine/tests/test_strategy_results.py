@@ -1,6 +1,6 @@
 """Zapisane porównanie strategii pasuje do danych publicznych i do kodu.
 
-Obok test_profile_notebook.py to jedyne testy, które czytają data/public/.
+Testy, które czytają data/public/, wymienia docs/TESTY.md.
 """
 
 from functools import cache

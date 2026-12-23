@@ -27,4 +27,4 @@
 ## Dane z zewnątrz
 Plik CSV od użytkownika sprawdzamy w całości przed zapisem: kolumny, zakresy, liczba wierszy. Błędny plik nie nadpisuje istniejących rzutów, a jego treść nigdy nie trafia na ekran jako HTML.
 
-Testy używają małych plików syntetycznych z `engine/tests/data/`, nigdy danych z `data/raw/`. Wyjątki to `test_profile_notebook.py` i `test_strategy_results.py`: czytają `data/public/` i sprawdzają, czy zapisane wyniki notatnika i porównania strategii pasują do danych i kodu. Skrót danych ma być identyczny, a liczby zgadzają się z tolerancją, bo systemy różnią się zaokrągleniami.
+Testy używają małych plików syntetycznych z `engine/tests/data/`, nigdy danych z `data/raw/`. Wyjątki to `test_profile_notebook.py`, `test_strategy_results.py` i `test_phone_cases.py`: czytają `data/public/` i sprawdzają, czy zapisane wyniki notatnika, porównania strategii i przypadki dla TypeScriptu pasują do danych i kodu. Skrót danych ma być identyczny, a liczby zgadzają się z tolerancją, bo systemy różnią się zaokrągleniami.
