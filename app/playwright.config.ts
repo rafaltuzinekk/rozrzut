@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test'
 
 // Inne porty niż podgląd (4173), żeby testy nie trafiły w starą wersję strony.
 export const APP_PORT = 4174
+export const BOARD_PORT = 4175
 
 export default defineConfig({
   testDir: 'tests',
@@ -16,6 +17,11 @@ export default defineConfig({
     {
       command: `npm run build && npm run preview -- --port ${APP_PORT} --strictPort`,
       url: `http://localhost:${APP_PORT}/rozrzut/`,
+    },
+    {
+      // Strona tests/board.html pokazuje samą tarczę. Nie ma jej w zbudowanej aplikacji.
+      command: `npm run dev -- --port ${BOARD_PORT} --strictPort`,
+      url: `http://localhost:${BOARD_PORT}/rozrzut/tests/board.html`,
     },
   ],
 })
