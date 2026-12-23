@@ -125,7 +125,7 @@ def reference_visits(shared: Profile, targets: TargetInput) -> list[float]:
     return solution.expected_visits[MIN_SCORE : MAX_SCORE + 1].tolist()
 
 
-def _dump(results: dict) -> str:
+def dump(results: dict) -> str:
     text = json.dumps(results, ensure_ascii=False, indent=1)
     # Listy samych liczb w jednym wierszu. Bez zaokrąglania, bo sprawdzamy różnice rzędu 1e-9.
     return re.sub(r"\[\s+([-\d.e,\s]+?)\s+\]", lambda m: f"[{' '.join(m[1].split())}]", text) + "\n"
@@ -158,7 +158,7 @@ def build() -> dict:
 
 
 def main() -> int:
-    CASES_FILE.write_text(_dump(build()), encoding="utf-8", newline="\n")
+    CASES_FILE.write_text(dump(build()), encoding="utf-8", newline="\n")
     print(f"zapisano {CASES_FILE.name}")
     return 0
 

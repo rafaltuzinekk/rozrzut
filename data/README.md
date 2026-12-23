@@ -48,6 +48,14 @@ cd engine
 uv run python scripts/build_phone_cases.py
 ```
 
+## Cele na ekran startowy
+`shared/start.json` ma najlepszy cel i punkty z 3 lotek dla każdego ustawienia suwaka celności oraz przykład z profilem autora. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa (ok. minuty):
+
+```
+cd engine
+uv run python scripts/build_start_table.py
+```
+
 ## Źródła zewnętrzne
 - Trafienia 16 zawodowców, sezon 2019: github.com/wangchunsem/OptimalDarts, opis w arXiv 2302.10750. Bez licencji, więc nie trafia do repozytorium.
 - Metoda szacowania rozrzutu z samych pól: Tibshirani, Price, Taylor, „A Statistician Plays Darts”.
