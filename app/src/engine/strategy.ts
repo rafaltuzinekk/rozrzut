@@ -158,6 +158,11 @@ function reachable(start: number): [number[], number[]] {
   return [next(two), two]
 }
 
+/** Czy w podejściu od start można mieć ten wynik z tyloma lotkami w ręce. */
+function canReach(start: number, remaining: number, darts: number): boolean {
+  return darts === 3 ? remaining === start : reachable(start)[darts - 1].includes(remaining)
+}
+
 function program({ points, grouped }: Aims, maxScore: number, candidates: Candidates, guess?: Float64Array): Table {
   const count = points.length / 2
   const size = maxScore + 1
@@ -379,10 +384,9 @@ export function aimAt({ visits, points, index }: Solution, visitStart: number, r
   const integers = [visitStart, remaining, dartsInHand].every(Number.isInteger)
   if (integers && remaining >= MIN_SCORE && remaining < size && dartsInHand >= 1 && dartsInHand <= 3) {
     const noBust = remaining >= dartsInHand * MAX_DART + MIN_SCORE
-    const reachable = visitStart - remaining <= (3 - dartsInHand) * MAX_DART
     if (visitStart < size) {
       if (visitStart >= remaining) row = index[stateNumber(size, visitStart, remaining, dartsInHand)]
-    } else if (visitStart <= START_SCORE && reachable && noBust) {
+    } else if (visitStart <= START_SCORE && noBust && canReach(visitStart, remaining, dartsInHand)) {
       row = index[stateNumber(size, remaining, remaining, dartsInHand)]
     }
   }

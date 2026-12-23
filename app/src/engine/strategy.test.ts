@@ -69,6 +69,15 @@ describe('strategia do 181', () => {
     }
   })
 
+  it('przy starcie powyżej 181 odrzuca różnice, których nie da się rzucić', () => {
+    const solution = solve(CONTROL_AIMS, profile([0, 0], [9, 7]), {})
+    // 59 jedną lotką oraz 119 i 118 dwiema.
+    for (const [start, remaining, darts] of [[229, 170, 2], [289, 170, 1], [288, 170, 1]]) {
+      expect(() => aimAt(solution, start, remaining, darts)).toThrow('nie da się dojść')
+    }
+    expect(aimAt(solution, 287, 170, 1)).toEqual(aimAt(solution, 170, 170, 1)) // 60 + 57
+  })
+
   it('przy remisie wybiera punkt bliżej środka, niezależnie od kolejności celów', () => {
     // Przy rozrzucie 0,1 mm trzy punkty na D1 trafiają zawsze, a pudło nic nie kosztuje.
     const [x, y] = namedAims().D1.map((value) => value / 166)
