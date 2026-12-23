@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Pomiar strategii</title>
+    <style>
+      :root { color-scheme: light dark; }
+      body { font: 16px/1.5 system-ui, sans-serif; max-width: 40rem; margin: 0 auto; padding: 1rem; }
+      h1 { font-size: 1.4rem; margin: 0 0 0.5rem; }
+      button { font: inherit; width: 100%; min-height: 56px; margin: 0.5rem 0; }
+      textarea { box-sizing: border-box; width: 100%; height: 26rem; font: 13px/1.5 ui-monospace, monospace; }
+    </style>
+  </head>
+  <body>
+    <h1>Pomiar strategii do 170</h1>
+    <p>Naciśnij „Start” i do końca pomiaru stukaj w drugi przycisk. Nie gaś ekranu i nie zmieniaj karty.</p>
+    <button id="start" type="button">Start</button>
+    <button id="tap" type="button">Dotknięcia: 0</button>
+    <p id="status" role="status">Gotowe do pomiaru.</p>
+    <label for="report">Wynik do skopiowania</label>
+    <textarea id="report" readonly></textarea>
+    <script type="module" src="/src/measure.ts"></script>
+  </body>
+</html>

@@ -3,7 +3,7 @@ import control from '../../../shared/control/strategy.json'
 import { CASES, H_MM, K, MAX_SCORE, RADIUS_MM } from '../phoneCases'
 import { namedAims, type Point, R_BOARD_EDGE } from './board'
 import type { Profile } from './profile'
-import { bestStrategy, gridAims, solve } from './strategy'
+import { aimAt, bestStrategy, gridAims, solve } from './strategy'
 
 const AIM_NAMES = Object.keys(control.aims)
 const CONTROL_AIMS = Float64Array.from(Object.values(control.aims).flat())
@@ -33,7 +33,7 @@ describe('strategia do 181', () => {
       expect(relative(solution.darts[start], expected_darts)).toBeLessThan(control.relative_tolerance)
     }
     const states = decisions.filter(({ visit_start }) => visit_start <= TOP)
-    const found = states.map((state) => aimName(solution.aim(state.visit_start, state.remaining, state.darts)))
+    const found = states.map((state) => aimName(aimAt(solution, state.visit_start, state.remaining, state.darts)))
     expect(found).toEqual(states.map(({ aim }) => aim))
   })
 
@@ -57,15 +57,15 @@ describe('strategia do 181', () => {
 
   it('przy starcie powyżej 181 bierze cel ze stanu bez „bust”', () => {
     const solution = solve(CONTROL_AIMS, profile([0, 0], [9, 7]), {})
-    expect(solution.aim(220, 160, 2)).toEqual(solution.aim(160, 160, 2))
-    expect(solution.aim(290, 170, 1)).toEqual(solution.aim(170, 170, 1))
+    expect(aimAt(solution, 220, 160, 2)).toEqual(aimAt(solution, 160, 160, 2))
+    expect(aimAt(solution, 290, 170, 1)).toEqual(aimAt(solution, 170, 170, 1))
   })
 
   it('odrzuca stany, do których nie da się dojść', () => {
     const solution = solve(CONTROL_AIMS, profile([0, 0], [9, 7]), {})
     const states = [[100, 99, 3], [100, 101, 2], [180, 10, 2], [40, 1, 1], [40, 40, 0], [502, 170, 1], [240, 170, 2], [200, 200, 3]]
     for (const [start, remaining, darts] of states) {
-      expect(() => solution.aim(start, remaining, darts)).toThrow('nie da się dojść')
+      expect(() => aimAt(solution, start, remaining, darts)).toThrow('nie da się dojść')
     }
   })
 
@@ -76,7 +76,7 @@ describe('strategia do 181', () => {
       const aims = Float64Array.from(radii.flatMap((r) => [x * r, y * r]))
       const solution = solve(aims, profile([0, 0], [0.1, 0.1]), {}, { maxScore: 2 })
       expect(solution.visits[2]).toBeCloseTo(1, 8)
-      expect(solution.aim(2, 2, 3)[0]).toBeCloseTo(x * 164, 9)
+      expect(aimAt(solution, 2, 2, 3)[0]).toBeCloseTo(x * 164, 9)
     }
   })
 

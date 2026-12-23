@@ -55,11 +55,15 @@ export interface GridOptions extends Options {
   fewAims?: number
 }
 
+/** Same dane, bez funkcji, żeby Worker mógł je przekazać stronie. Cel dla stanu podaje aimAt. */
 export interface Solution {
   /** Oczekiwane podejścia i lotki do zera; indeks to wynik, dla 0 i 1 jest NaN. */
   visits: Float64Array
   darts: Float64Array
-  aim(visitStart: number, remaining: number, dartsInHand: number): Point
+  /** Cele [x0, y0, x1, y1, …] w mm. */
+  points: Float64Array
+  /** Numer celu dla stanu, −1 gdy do stanu nie da się dojść. */
+  index: Int32Array
   /** Czas obu części obliczeń w ms. */
   milliseconds: { probabilities: number; programming: number }
 }
@@ -87,12 +91,7 @@ interface SecondDart {
   slope: number
 }
 
-interface Table {
-  visits: Float64Array
-  darts: Float64Array
-  /** Numer celu dla stanu, −1 gdy do stanu nie da się dojść. */
-  index: Int32Array
-}
+type Table = Pick<Solution, 'visits' | 'darts' | 'index'>
 
 const stateNumber = (size: number, start: number, remaining: number, darts: number) =>
   (start * size + remaining) * 4 + darts
@@ -373,34 +372,27 @@ function program({ points, grouped }: Aims, maxScore: number, candidates: Candid
   return { visits: value[0], darts: darts[0], index }
 }
 
-function toSolution(aims: Aims, table: Table, milliseconds: Solution['milliseconds']): Solution {
-  const { visits, darts, index } = table
+/** Punkt celowania dla stanu. Powyżej najwyższego policzonego startu tylko tam, gdzie „bust” jest niemożliwy. */
+export function aimAt({ visits, points, index }: Solution, visitStart: number, remaining: number, dartsInHand: number): Point {
   const size = visits.length
-  return {
-    visits,
-    darts,
-    milliseconds,
-    aim(visitStart, remaining, dartsInHand) {
-      let row = -1
-      const integers = [visitStart, remaining, dartsInHand].every(Number.isInteger)
-      if (integers && remaining >= MIN_SCORE && remaining < size && dartsInHand >= 1 && dartsInHand <= 3) {
-        const thrown = 3 - dartsInHand
-        const noBust = remaining >= dartsInHand * MAX_DART + MIN_SCORE
-        if (visitStart < size) {
-          if (visitStart >= remaining) row = index[stateNumber(size, visitStart, remaining, dartsInHand)]
-        } else if (visitStart <= START_SCORE && visitStart - remaining <= thrown * MAX_DART && noBust) {
-          row = index[stateNumber(size, remaining, remaining, dartsInHand)]
-        }
-      }
-      if (row < 0) {
-        throw new Error(
-          `do tego stanu nie da się dojść: początek podejścia ${visitStart}, wynik ${remaining}, ` +
-            `lotki w ręce ${dartsInHand}`,
-        )
-      }
-      return [aims.points[2 * row], aims.points[2 * row + 1]]
-    },
+  let row = -1
+  const integers = [visitStart, remaining, dartsInHand].every(Number.isInteger)
+  if (integers && remaining >= MIN_SCORE && remaining < size && dartsInHand >= 1 && dartsInHand <= 3) {
+    const noBust = remaining >= dartsInHand * MAX_DART + MIN_SCORE
+    const reachable = visitStart - remaining <= (3 - dartsInHand) * MAX_DART
+    if (visitStart < size) {
+      if (visitStart >= remaining) row = index[stateNumber(size, visitStart, remaining, dartsInHand)]
+    } else if (visitStart <= START_SCORE && reachable && noBust) {
+      row = index[stateNumber(size, remaining, remaining, dartsInHand)]
+    }
   }
+  if (row < 0) {
+    throw new Error(
+      `do tego stanu nie da się dojść: początek podejścia ${visitStart}, wynik ${remaining}, ` +
+        `lotki w ręce ${dartsInHand}`,
+    )
+  }
+  return [points[2 * row], points[2 * row + 1]]
 }
 
 const EVERY: Candidates = () => null
@@ -414,7 +406,8 @@ export function solve(aims: Float64Array, shared: Profile, targets: Targets, opt
   const all = { points, grouped: groupedProbabilities(points, shared, targets, k, h) }
   const middle = performance.now()
   const table = program(all, maxScore, EVERY)
-  return toSolution(all, table, { probabilities: middle - begin, programming: performance.now() - middle })
+  const milliseconds = { probabilities: middle - begin, programming: performance.now() - middle }
+  return { ...table, points, milliseconds }
 }
 
 interface Refined {
@@ -495,5 +488,5 @@ export function bestStrategy(shared: Profile, targets: Targets, options: GridOpt
     table = program(aims, maxScore, few ? EVERY : (state) => refined.around[previous[state]], table.visits)
     lap('programming')
   }
-  return toSolution(aims, table, milliseconds)
+  return { ...table, points: aims.points, milliseconds }
 }
