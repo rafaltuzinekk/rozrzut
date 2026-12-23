@@ -1,0 +1,198 @@
+{
+ "note": "Porównanie zakłada, że profil jest poprawny. Przedział obejmuje tylko niepewność profilu z tych rzutów, a nie błąd modelu. Nowe rzuty z 23 grudnia 2026, których tu nie ma, sugerują, że model zaniża wynik w T20 (50,2 pkt z 3 lotek wobec przewidywanych 42), więc przewaga T19 nad T20 jest niepewna.",
+ "data_file": "rzuty.csv",
+ "data_sha256": "ee5910448620648a3fbbb395712ec42cb9e9be0981bdd0040871413ed7bd7766",
+ "settings": {
+  "seed": 20261221,
+  "n_boot": 200,
+  "k": 100.0,
+  "h_mm": 30.0,
+  "grid_steps_mm": [4.0, 2.0, 1.0]
+ },
+ "strategies": {
+  "simple": {
+   "description": "prosta zasada, środki pól",
+   "expected_visits": {
+    "501": 21.028064,
+    "170": 13.094692,
+    "48": 9.97659
+   },
+   "expected_darts": {
+    "501": 54.057077,
+    "170": 30.25931,
+    "48": 21.175713
+   }
+  },
+  "simple_corrected": {
+   "description": "prosta zasada z wyrównanym znoszeniem",
+   "expected_visits": {
+    "501": 20.263503,
+    "170": 12.385506,
+    "48": 9.233313
+   },
+   "expected_darts": {
+    "501": 52.695544,
+    "170": 29.057626,
+    "48": 19.876413
+   },
+   "gain_over_simple": {
+    "501": {
+     "visits": 0.764561,
+     "ci": [0.364712, 1.16441]
+    },
+    "170": {
+     "visits": 0.709186,
+     "ci": [0.415402, 1.002971]
+    },
+    "48": {
+     "visits": 0.743277,
+     "ci": [0.478816, 1.007739]
+    }
+   }
+  },
+  "best_above_170": {
+   "description": "powyżej 170 najlepsza, od 170 w dół prosta zasada",
+   "expected_visits": {
+    "501": 20.603295,
+    "170": 13.094692,
+    "48": 9.97659
+   },
+   "expected_darts": {
+    "501": 52.783031,
+    "170": 30.25931,
+    "48": 21.175713
+   },
+   "gain_over_simple": {
+    "501": {
+     "visits": 0.424769,
+     "ci": [0.155732, 0.693805]
+    },
+    "170": {
+     "visits": 0.0,
+     "ci": [0.0, 0.0]
+    },
+    "48": {
+     "visits": 0.0,
+     "ci": [0.0, 0.0]
+    }
+   }
+  },
+  "t20_above_170": {
+   "description": "powyżej 170 środek T20, od 170 w dół najlepsza",
+   "expected_visits": {
+    "501": 18.8818,
+    "170": 10.936689,
+    "48": 8.101815
+   },
+   "expected_darts": {
+    "501": 52.313933,
+    "170": 28.478231,
+    "48": 20.00779
+   },
+   "gain_over_simple": {
+    "501": {
+     "visits": 2.146264,
+     "ci": [1.692001, 2.600528]
+    },
+    "170": {
+     "visits": 2.158003,
+     "ci": [1.69983, 2.616176]
+    },
+    "48": {
+     "visits": 1.874776,
+     "ci": [1.458002, 2.29155]
+    }
+   }
+  },
+  "t19_above_170": {
+   "description": "powyżej 170 środek T19, od 170 w dół najlepsza",
+   "expected_visits": {
+    "501": 18.498597,
+    "170": 10.936689,
+    "48": 8.101815
+   },
+   "expected_darts": {
+    "501": 51.16432,
+    "170": 28.478231,
+    "48": 20.00779
+   },
+   "gain_over_simple": {
+    "501": {
+     "visits": 2.529467,
+     "ci": [1.904204, 3.154731]
+    },
+    "170": {
+     "visits": 2.158003,
+     "ci": [1.69983, 2.616176]
+    },
+    "48": {
+     "visits": 1.874776,
+     "ci": [1.458002, 2.29155]
+    }
+   }
+  },
+  "best": {
+   "description": "najlepsza strategia",
+   "expected_visits": {
+    "501": 18.456131,
+    "170": 10.936689,
+    "48": 8.101815
+   },
+   "expected_darts": {
+    "501": 51.036917,
+    "170": 28.478231,
+    "48": 20.00779
+   },
+   "gain_over_simple": {
+    "501": {
+     "visits": 2.571934,
+     "ci": [1.963608, 3.180259]
+    },
+    "170": {
+     "visits": 2.158003,
+     "ci": [1.69983, 2.616176]
+    },
+    "48": {
+     "visits": 1.874776,
+     "ci": [1.458002, 2.29155]
+    }
+   }
+  }
+ },
+ "t19_gain_over_t20_above_170": {
+  "visits": 0.383203,
+  "ci": [0.102156, 0.66425]
+ },
+ "control_grid_4_mm": {
+  "simple": {
+   "501": 21.028064,
+   "170": 13.094692,
+   "48": 9.97659
+  },
+  "simple_corrected": {
+   "501": 20.263503,
+   "170": 12.385506,
+   "48": 9.233313
+  },
+  "best_above_170": {
+   "501": 20.606604,
+   "170": 13.094692,
+   "48": 9.97659
+  },
+  "t20_above_170": {
+   "501": 18.892313,
+   "170": 10.947307,
+   "48": 8.111897
+  },
+  "t19_above_170": {
+   "501": 18.50912,
+   "170": 10.947307,
+   "48": 8.111897
+  },
+  "best": {
+   "501": 18.470067,
+   "170": 10.947307,
+   "48": 8.111897
+  }
+ }
+}

@@ -88,15 +88,17 @@ def data_hash(path: Path) -> str:
     return hashlib.sha256(data).hexdigest()
 
 
-def load_results(results_file: Path = RESULTS_FILE, data_file: Path = DATA_FILE) -> dict:
+def load_results(
+    results_file: Path = RESULTS_FILE, data_file: Path = DATA_FILE, command: str = COMMAND
+) -> dict:
     """Zapisane wyniki; błąd z poleceniem, gdy ich nie ma albo pochodzą z innych rzutów."""
     if not results_file.exists():
-        raise StaleResultsError(f"Brak pliku {results_file.name}. Uruchom z engine/: {COMMAND}")
+        raise StaleResultsError(f"Brak pliku {results_file.name}. Uruchom z engine/: {command}")
     results = json.loads(results_file.read_text(encoding="utf-8"))
     if results["data_sha256"] != data_hash(data_file):
         raise StaleResultsError(
             f"{results_file.name} powstał z innej wersji pliku {data_file.name}. "
-            f"Uruchom z engine/: {COMMAND}"
+            f"Uruchom z engine/: {command}"
         )
     return results
 

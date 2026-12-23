@@ -1,7 +1,7 @@
 """Zapisany notatnik z profilem i jego wyniki pasują do danych publicznych i do kodu.
 
-To jedyne testy, które czytają data/public/. Liczby porównujemy z tolerancją, bo wyniki powstają
-na innym systemie niż kontrole w CI.
+Obok test_strategy_results.py to jedyne testy, które czytają data/public/. Liczby porównujemy
+z tolerancją, bo wyniki powstają na innym systemie niż kontrole w CI.
 """
 
 import copy
@@ -10,6 +10,7 @@ import math
 import re
 
 import build_profile_results as results_script
+import build_strategy_results as strategy_script
 import pytest
 
 from rozrzut.throws import read_throws
@@ -82,7 +83,11 @@ def _texts(node: object, key: str = "") -> list[str]:
     return [node] if isinstance(node, str) else []
 
 
-@pytest.mark.parametrize("path", [NOTEBOOK, results_script.RESULTS_FILE], ids=lambda p: p.name)
+@pytest.mark.parametrize(
+    "path",
+    [NOTEBOOK, results_script.RESULTS_FILE, strategy_script.RESULTS_FILE],
+    ids=lambda p: p.name,
+)
 def test_no_local_paths(path) -> None:
     texts = _texts(json.loads(path.read_text(encoding="utf-8")))
     assert [m.group() for t in texts for m in LOCAL_PATH.finditer(t)] == []

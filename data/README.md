@@ -30,6 +30,16 @@ uv run python scripts/build_profile_results.py
 uv run --group notebook jupyter nbconvert --to notebook --execute --inplace notebooks/my_profile.ipynb
 ```
 
+## Porównanie strategii 501
+`engine/notebooks/strategy_results.json` porównuje na tych samych rzutach najlepszą strategię z prostą zasadą: oczekiwane podejścia od 501, 170 i 48 oraz zysk z przedziałem 95%, także osobno za wyrównanie znoszenia, grę powyżej 170 i grę od 170 w dół. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa:
+
+```
+cd engine
+uv run python scripts/build_strategy_results.py
+```
+
+Porównanie zakłada, że profil jest poprawny, a przedział obejmuje tylko jego niepewność, nie błąd modelu. Nowe rzuty z 23 grudnia 2026, których jeszcze tu nie ma, sugerują, że model zaniża wynik w T20 (50,2 pkt z 3 lotek wobec przewidywanych 42), więc przewaga T19 nad T20 jest niepewna.
+
 ## Źródła zewnętrzne
 - Trafienia 16 zawodowców, sezon 2019: github.com/wangchunsem/OptimalDarts, opis w arXiv 2302.10750. Bez licencji, więc nie trafia do repozytorium.
 - Metoda szacowania rozrzutu z samych pól: Tibshirani, Price, Taylor, „A Statistician Plays Darts”.
