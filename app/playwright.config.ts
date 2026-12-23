@@ -1,0 +1,21 @@
+import { defineConfig, devices } from '@playwright/test'
+
+// Inne porty niż podgląd (4173), żeby testy nie trafiły w starą wersję strony.
+export const APP_PORT = 4174
+
+export default defineConfig({
+  testDir: 'tests',
+  reporter: 'line',
+  use: { baseURL: `http://localhost:${APP_PORT}/rozrzut/`, locale: 'pl-PL' },
+  projects: [
+    // Chromium sprawdza wszystko, WebKit to silnik Safari.
+    { name: 'chromium', use: { ...devices['Desktop Chrome'], hasTouch: true } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], hasTouch: true } },
+  ],
+  webServer: [
+    {
+      command: `npm run build && npm run preview -- --port ${APP_PORT} --strictPort`,
+      url: `http://localhost:${APP_PORT}/rozrzut/`,
+    },
+  ],
+})

@@ -4,16 +4,29 @@
   "private": true,
   "type": "module",
   "scripts": {
+    "dev": "vite",
     "build": "vite build",
     "preview": "vite preview",
-    "preview:phone": "vite build && vite preview --mode phone --host",
+    "preview:phone": "vite build --mode phone && vite preview --mode phone --host",
     "typecheck": "tsc --noEmit",
-    "test": "vitest"
+    "test": "vitest",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
   },
   "devDependencies": {
+    "@fontsource-variable/sofia-sans-extra-condensed": "5.3.1",
+    "@fontsource-variable/sofia-sans-semi-condensed": "5.3.1",
+    "@playwright/test": "1.66.1",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
     "@vitejs/plugin-basic-ssl": "2.3.0",
+    "@vitejs/plugin-react": "6.4.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
+    "vite-plugin-pwa": "2.0.0",
     "vitest": "5.1.2"
   }
 }

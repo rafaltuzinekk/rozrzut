@@ -1,5 +1,5 @@
 // Runs every check that exists so far. With --hook it stays quiet when engine/, app/ and shared/ are unchanged
-// and reports failure with exit code 2.
+// and reports failure with exit code 2. It also skips the browser tests, which run in the full check and in CI.
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -17,6 +17,7 @@ if (hook) {
 const checks = []
 if (existsSync(join(root, 'engine/pyproject.toml'))) checks.push(['engine', 'uv run ruff check .'], ['engine', 'uv run pytest -q -n auto --maxprocesses 4 --dist worksteal'])
 if (existsSync(join(root, 'app/package.json'))) checks.push(['app', 'npm run typecheck'], ['app', 'npm test -- --run'])
+if (existsSync(join(root, 'app/playwright.config.ts')) && !hook) checks.push(['app', 'npm run test:browser'])
 if (!checks.length && !hook) console.log('Brak engine/ i app/, nie ma jeszcze czego sprawdzać.')
 
 let failed = false

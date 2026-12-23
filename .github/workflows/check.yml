@@ -21,5 +21,8 @@ jobs:
       - name: Biblioteki aplikacji
         run: npm ci
         working-directory: app
+      - name: Przeglądarki do testów
+        run: npx playwright install --with-deps --only-shell chromium webkit
+        working-directory: app
       - name: Te same kontrole co lokalnie
         run: node scripts/check.mjs
