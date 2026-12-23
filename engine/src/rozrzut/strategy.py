@@ -381,6 +381,11 @@ def evaluate(
     probs = _probabilities(table.points, shared, targets, k, h)
     visits, darts = np.zeros(_SIZE), np.zeros(_SIZE)
     for start in range(MIN_SCORE, START_SCORE + 1):
+        if any(
+            np.any(table.index[start, scores, in_hand] < 0)
+            for in_hand, scores in enumerate(_reachable(start), start=1)
+        ):
+            raise ValueError(f"w tablicy strategii brak celu dla wyniku {start}")
         alpha, alpha_darts, leave = _visit_lines(probs, table.index[start], start, visits, darts)
         if leave < _MIN_LEAVE:
             raise _cannot_finish(start)

@@ -253,6 +253,12 @@ def test_unreachable_state_is_an_error() -> None:
             solution.aim(*state)
 
 
+def test_table_without_some_states_cannot_be_evaluated() -> None:
+    partial = solve(AIMS, GOOD, {}, max_score=40).table
+    with pytest.raises(ValueError, match="brak celu dla wyniku 41"):
+        evaluate(partial, GOOD, {})
+
+
 def test_aims_without_finish() -> None:
     exact = Profile.from_sd((0.0, 0.0), (0.1, 0.1), 0.0)
     with pytest.raises(ValueError, match="z wyniku 2 nie da się skończyć"):
