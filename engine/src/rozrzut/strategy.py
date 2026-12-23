@@ -25,8 +25,15 @@ from numpy.typing import ArrayLike, NDArray
 from rozrzut.aim import MAX_DISTANCE, smallest_sd
 from rozrzut.board import R_BOARD_EDGE, SECTORS, single_center, target_center
 from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
-from rozrzut.leg import MAX_AIM_MM, Point
-from rozrzut.profile import H_DEFAULT_MM, K_DEFAULT, Profile, TargetInput, profiles_at
+from rozrzut.leg import MAX_AIM_MM, Point, Strategy, strategy_point
+from rozrzut.profile import (
+    H_DEFAULT_MM,
+    K_DEFAULT,
+    Profile,
+    ProfileError,
+    TargetInput,
+    profiles_at,
+)
 from rozrzut.rules import (
     BUST,
     DARTS_PER_VISIT,
@@ -51,6 +58,9 @@ _MAX_ITERATIONS = 100
 # Szansa opuszczenia wyniku s w jednym podejściu, poniżej której uznajemy, że się nie da.
 _MIN_LEAVE = 1e-12
 _LARGE_VISITS = 1e9
+# Dokładność i limit kroków przy wyrównaniu znoszenia.
+_CORRECTED_MM = 1e-9
+_MAX_CORRECTIONS = 1000
 # Tablice wartości mają jeden element więcej: indeks BUST = −1 to stan po „bust”.
 _SIZE = START_SCORE + 2
 _TABLE_SHAPE = (START_SCORE + 1, START_SCORE + 1, DARTS_PER_VISIT + 1)
@@ -281,8 +291,11 @@ def solve(
             if start >= in_hand * _MAX_DART + MIN_SCORE:
                 shared_values[in_hand, start] = values[start]
 
+    # W tablicy zostają tylko użyte punkty.
+    used, compact = np.unique(index[index >= 0], return_inverse=True)
+    index[index >= 0] = compact
     expected = _expected(visits, darts, max_score)
-    return Solution(StrategyTable(points, index), expected.visits, expected.darts)
+    return Solution(StrategyTable(points[used], index), expected.visits, expected.darts)
 
 
 def _expected(visits: NDArray, darts: NDArray, max_score: int) -> Expected:
@@ -328,11 +341,95 @@ def best_strategy(
     smallest_sd(profiles_at(points, shared, targets, k=k, h=h)[1], "strategię na siatce")
     solution = solve(points, shared, targets, k=k, h=h)
     for step in steps[1:]:
-        index = solution.table.index
-        used = solution.table.points[np.unique(index[index >= 0])]
+        used = solution.table.points
         around = aim_grid(step, 1.5 * step)  # punkt i 8 sąsiadów
         points = (used[:, None] + around[None]).reshape(-1, 2).round(6)
         points = points[np.hypot(points[:, 0], points[:, 1]) <= radius]
         # Użyte punkty bez zaokrąglenia, żeby wynik na pewno się nie pogorszył.
         solution = solve(np.concatenate([used, points]), shared, targets, k=k, h=h)
     return solution
+
+
+# --- ocena dowolnej strategii i prosta zasada do porównania --------------------------------
+
+
+def tabulate(strategy: Strategy) -> StrategyTable:
+    """Strategia jako tablica: wywołana raz dla każdego osiągalnego stanu od 2 do 501."""
+    rows: dict[Point, int] = {}
+    index = np.full(_TABLE_SHAPE, -1, dtype=np.int32)
+    for start in range(MIN_SCORE, START_SCORE + 1):
+        for in_hand, scores in enumerate(_reachable(start), start=1):
+            for score in scores.tolist():
+                point = strategy_point(strategy, (start, score, in_hand))
+                index[start, score, in_hand] = rows.setdefault(point, len(rows))
+    return StrategyTable(np.array(list(rows)), index)
+
+
+def evaluate(
+    strategy: Strategy,
+    shared: Profile,
+    targets: TargetInput,
+    *,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
+) -> Expected:
+    """Oczekiwane podejścia i lotki dowolnej strategii, dokładnie, bez losowania.
+
+    Gdy tę samą strategię oceniamy dla wielu profili, szybciej podać wynik tabulate.
+    """
+    table = strategy if isinstance(strategy, StrategyTable) else tabulate(strategy)
+    probs = _probabilities(table.points, shared, targets, k, h)
+    visits, darts = np.zeros(_SIZE), np.zeros(_SIZE)
+    for start in range(MIN_SCORE, START_SCORE + 1):
+        alpha, alpha_darts, leave = _visit_lines(probs, table.index[start], start, visits, darts)
+        if leave < _MIN_LEAVE:
+            raise _cannot_finish(start)
+        visits[start], darts[start] = alpha / leave, alpha_darts / leave
+    return _expected(visits, darts, START_SCORE)
+
+
+def simple_strategy(visit_start: int, remaining: int, darts_in_hand: int) -> Point:
+    """Prosta zasada z shared/control/leg.json, punkt odniesienia dla najlepszej strategii.
+
+    Powyżej 60 T20, 41–60 pojedyncza zostawiająca 40, parzysty wynik do 40 od razu podwójna,
+    nieparzysty pojedyncza zostawiająca największą z liczb 32, 16, 8, 4, 2.
+    """
+    if remaining > 60:
+        return target_center("T20")
+    if remaining > 40:
+        return single_center(remaining - 40, "outer")
+    if remaining % 2 == 0:
+        return target_center(f"D{remaining // 2}")
+    leave = next(p for p in (32, 16, 8, 4, 2) if p < remaining and remaining - p <= 20)
+    return single_center(remaining - leave, "outer")
+
+
+def switch_at(threshold: int, above: Strategy, below: Strategy) -> Strategy:
+    """above przy obecnym wyniku powyżej threshold, także w środku podejścia, inaczej below."""
+
+    def strategy(visit_start: int, remaining: int, darts_in_hand: int) -> Point:
+        chosen = above if remaining > threshold else below
+        return chosen(visit_start, remaining, darts_in_hand)
+
+    return strategy
+
+
+def drift_corrected(
+    points: ArrayLike,
+    shared: Profile,
+    targets: TargetInput,
+    *,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
+) -> NDArray[np.float64]:
+    """Punkty celowania p, przy których średnie trafienie p + przesunięcie(p) wypada w points."""
+    centers = np.asarray(points, dtype=float)
+    aims = centers
+    for _ in range(_MAX_CORRECTIONS):
+        previous = aims
+        aims = centers - profiles_at(previous, shared, targets, k=k, h=h)[0]
+        if np.abs(aims - previous).max() <= _CORRECTED_MM:
+            return aims
+    raise ProfileError(
+        "nie da się wyrównać znoszenia: przesunięcie zbyt szybko zmienia się z celem"
+    )

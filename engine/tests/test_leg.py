@@ -13,35 +13,17 @@ from rozrzut.board import segment_at, target_center
 from rozrzut.leg import Estimate, LegSample, simulate_legs
 from rozrzut.profile import Profile
 from rozrzut.rules import RulesError
+from rozrzut.strategy import simple_strategy
 
 SHARED = Path(__file__).resolve().parents[2] / "shared"
 CONTROL = json.loads((SHARED / "control" / "leg.json").read_text(encoding="utf-8"))
 CASES = CONTROL["cases"]
 LEGS = [(i, leg) for i, case in enumerate(CASES) for leg in case["legs"]]
 LEG_IDS = [f"{CASES[i]['sd']}-{leg['start']}" for i, leg in LEGS]
-R_OUTER_SINGLE = 134.5
 
 GOOD = Profile.from_sd((0.0, 0.0), (9.0, 7.0), 0.0)
 EXACT = Profile.from_sd((0.0, 0.0), (0.1, 0.1), 0.0)
 HOPELESS = Profile.from_sd((0.0, 0.0), (300.0, 300.0), 0.0)
-
-
-def outer_single(number: int) -> tuple[float, float]:
-    x, y = target_center(f"D{number}")
-    scale = R_OUTER_SINGLE / math.hypot(x, y)
-    return x * scale, y * scale
-
-
-def simple_strategy(visit_start: int, remaining: int, darts_in_hand: int) -> tuple[float, float]:
-    """Strategia opisana w shared/control/leg.json."""
-    if remaining > 60:
-        return target_center("T20")
-    if remaining > 40:
-        return outer_single(remaining - 40)
-    if remaining % 2 == 0:
-        return target_center(f"D{remaining // 2}")
-    leave = next(p for p in (32, 16, 8, 4, 2) if p < remaining and remaining - p <= 20)
-    return outer_single(remaining - leave)
 
 
 def always_t20(visit_start: int, remaining: int, darts_in_hand: int) -> tuple[float, float]:

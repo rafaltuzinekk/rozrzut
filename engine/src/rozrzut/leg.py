@@ -91,6 +91,23 @@ class LegSample:
         return Estimate(3 * float(ratio), 3 * float(error))
 
 
+def strategy_point(strategy: Strategy, state: tuple[int, int, int]) -> Point:
+    """Punkt celowania strategii w stanie, sprawdzony; błąd podaje stan."""
+    point = strategy(*state)
+    try:
+        x, y = point
+        x, y = float(x), float(y)
+    except TypeError, ValueError:
+        x = y = math.nan
+    if not math.hypot(x, y) <= MAX_AIM_MM:
+        raise ValueError(
+            "strategia ma zwrócić dwie współrzędne w mm, najwyżej "
+            f"{MAX_AIM_MM:.0f} mm od środka tarczy, a zwróciła "
+            f"{point!r} (początek podejścia {state[0]}, wynik {state[1]}, lotki {state[2]})"
+        )
+    return x, y
+
+
 class _Aims:
     """Punkty celowania strategii i skumulowane prawdopodobieństwa pól, liczone raz."""
 
@@ -103,21 +120,6 @@ class _Aims:
         self._row_of_state = np.full(math.prod(_STATE_SHAPE), -1)
         # Wiersz i zajmuje przedział [i, i + 1], więc jedno searchsorted obsługuje wszystkie.
         self._cumulative = np.empty(0)
-
-    def _point(self, state: tuple[int, int, int]) -> Point:
-        point = self._strategy(*state)
-        try:
-            x, y = point
-            x, y = float(x), float(y)
-        except TypeError, ValueError:
-            x = y = math.nan
-        if not math.hypot(x, y) <= MAX_AIM_MM:
-            raise ValueError(
-                "strategia ma zwrócić dwie współrzędne w mm, najwyżej "
-                f"{MAX_AIM_MM:.0f} mm od środka tarczy, a zwróciła "
-                f"{point!r} (początek podejścia {state[0]}, wynik {state[1]}, lotki {state[2]})"
-            )
-        return x, y
 
     def _add_points(self, points: list[Point]) -> None:
         aims = np.array(points)
@@ -137,7 +139,7 @@ class _Aims:
         if np.any(rows < 0):
             unknown = np.unique(states[rows < 0])
             points = [
-                self._point((int(v), int(r), int(d)))
+                strategy_point(self._strategy, (int(v), int(r), int(d)))
                 for v, r, d in zip(*np.unravel_index(unknown, _STATE_SHAPE), strict=True)
             ]
             new = [p for p in dict.fromkeys(points) if p not in self._row_of_point]

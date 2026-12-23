@@ -204,8 +204,8 @@ def test_wrong_grid(step: float, radius: float) -> None:
 
 
 def test_finer_steps_improve_and_stay_on_the_board() -> None:
-    coarse = best_strategy(DRIFTING, {}, steps=(12.0,))
-    finer = best_strategy(DRIFTING, {}, steps=(12.0, 6.0))
+    coarse = best_strategy(DRIFTING, {}, steps=(16.0,))
+    finer = best_strategy(DRIFTING, {}, steps=(16.0, 8.0))
     assert np.all(finer.expected_visits[2:] <= coarse.expected_visits[2:] + 1e-6)
     assert finer.expected_visits[501] < coarse.expected_visits[501]
     assert np.hypot(*finer.table.points.T).max() <= R_BOARD_EDGE
