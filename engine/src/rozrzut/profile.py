@@ -518,12 +518,17 @@ def _same_kind(profile: Profile | None, full: Profile) -> bool:
     return profile.cov is None or _has_zero_spread(full) or not _has_zero_spread(profile)
 
 
-def _replicate(
+_NO_REPLICATE = (
+    "bootstrap: losowania bez profilu albo rozrzutu, przedziałów ufności nie da się podać"
+)
+
+
+def _replicate_inputs(
     rng: np.random.Generator,
     visits: Mapping[str, Sequence[_Visit]],
     full: Mapping[str, tuple[int, Profile]],
-) -> tuple[dict[str | None, tuple[float, ...]], bool] | None:
-    """Jedno losowanie bootstrapu: wartości profili celów i wspólnego (klucz None).
+) -> tuple[dict[str, tuple[int, Profile]], bool] | None:
+    """Jedno losowanie bootstrapu: (n_j, profil) każdego celu z full.
 
     Cel, któremu w losowaniu brakuje profilu, kowariancji albo rozrzutu, losujemy od nowa, każdy
     osobno. Druga wartość mówi, czy było takie powtórzenie. None, gdy powtórzenia nie pomagają.
@@ -543,6 +548,19 @@ def _replicate(
         else:
             return None
         inputs[target] = (points.shape[0] + n_censored, profile)
+    return inputs, redrawn
+
+
+def _replicate(
+    rng: np.random.Generator,
+    visits: Mapping[str, Sequence[_Visit]],
+    full: Mapping[str, tuple[int, Profile]],
+) -> tuple[dict[str | None, tuple[float, ...]], bool] | None:
+    """Wartości profili celów i wspólnego (klucz None) z jednego losowania _replicate_inputs."""
+    result = _replicate_inputs(rng, visits, full)
+    if result is None:
+        return None
+    inputs, redrawn = result
     out: dict[str | None, tuple[float, ...]] = {None: _values(shared_profile(inputs))}
     for target, (_, profile) in inputs.items():
         if profile.cov is not None:
@@ -604,10 +622,7 @@ def _bootstrap(
     for _ in range(n_boot):
         result = _replicate(rng, visits, full)
         if result is None:
-            raise ProfileError(
-                "bootstrap: losowania bez profilu albo rozrzutu, przedziałów ufności nie da się "
-                "podać"
-            )
+            raise ProfileError(_NO_REPLICATE)
         values, repeated = result
         redrawn += repeated
         for key, row in values.items():

@@ -11,6 +11,7 @@ from scipy import stats
 from rozrzut.aim import expected_points
 from rozrzut.board import R_BOARD_EDGE, segment_at, segment_score, target_center
 from rozrzut.diagnostics import (
+    VisitBootstrap,
     aim_advantage,
     decision_loss,
     expected_points_t,
@@ -383,6 +384,28 @@ def test_aim_advantage_is_model_difference_with_interval() -> None:
     assert result.low < result.points < result.high
     reverse = aim_advantage(series, b, a, n_boot=100)
     assert (reverse.low, reverse.high) == pytest.approx((-result.high, -result.low), abs=1e-9)
+
+
+def test_draw_keeps_every_target_of_the_full_data() -> None:
+    # D20: trzy podejścia, w tym jedno z samymi pudłami. Losowanie z mniej niż 3 lotkami z pozycją
+    # nie daje profilu, więc bez powtórzeń cel znika mniej więcej w co czwartym losowaniu.
+    miss = (0.0, 240.0)
+    first, second = [(5.0, 170.0), (-8.0, 150.0), miss], [(12.0, 181.0), (-3.0, 162.0), miss]
+    d20 = to_series("D20", np.array([*first, *second, miss, miss, miss]))
+    t20 = sample_series(np.random.default_rng(21), 30, math.inf, ("T20",))[0]
+    bootstrap = VisitBootstrap([d20, replace(t20, session_id="s2")])
+    assert set(bootstrap.full) == {"D20", "T20"}
+    rng = np.random.default_rng(22)
+    for _ in range(30):
+        drawn = bootstrap.draw(rng)
+        assert set(drawn) == set(bootstrap.full)
+
+
+def test_draw_without_possible_profile_is_an_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    bootstrap = VisitBootstrap(sample_series(np.random.default_rng(23), 30, math.inf, ("T20",)))
+    monkeypatch.setattr("rozrzut.profile._estimate_target", lambda *args, **kwargs: (None, []))
+    with pytest.raises(ProfileError, match="losowania bez profilu"):
+        bootstrap.draw(np.random.default_rng(24))
 
 
 @pytest.mark.slow

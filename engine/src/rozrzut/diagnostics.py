@@ -25,6 +25,7 @@ from rozrzut.board import R_BOARD_EDGE, segment_at, segment_score, target_center
 from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.profile import (
     _BOUNDS,
+    _NO_REPLICATE,
     MIN_POSITIONED_WITH_MISSES,
     N_BOOT,
     SEED,
@@ -35,7 +36,7 @@ from rozrzut.profile import (
     _estimate_target,
     _from_params,
     _pool,
-    _resample,
+    _replicate_inputs,
     _to_params,
     _visits_by_target,
     censored_ml,
@@ -440,28 +441,27 @@ class VisitBootstrap:
 
     def __init__(self, series: Sequence[Series]) -> None:
         visits = _visits_by_target(series)
-        self._starts: dict[str, Profile] = {}
-        self.full: TargetInput = self._inputs(visits)
-        self._starts = {target: profile for target, (_, profile) in self.full.items()}
+        self.full: dict[str, tuple[int, Profile]] = {}
+        for target, units in visits.items():
+            points, n_censored, _ = _pool(units)
+            profile, _ = _estimate_target(target, points, n_censored)
+            if profile is not None:
+                self.full[target] = (points.shape[0] + n_censored, profile)
         self._visits = {t: v for t, v in visits.items() if t in self.full}
         self._n_visits = sum(v.informative for units in self._visits.values() for v in units)
         self._dof = self._n_visits - len(self._visits)
         if self._dof < 1:
             raise ProfileError("za mało podejść, żeby podać przedział")
 
-    def _inputs(self, visits: Mapping[str, Sequence]) -> dict[str, tuple[int, Profile]]:
-        out = {}
-        for target, units in visits.items():
-            points, n_censored, _ = _pool(units)
-            start = self._starts.get(target)
-            profile, _ = _estimate_target(target, points, n_censored, start=start)
-            if profile is not None:
-                out[target] = (points.shape[0] + n_censored, profile)
-        return out
-
     def draw(self, rng: np.random.Generator) -> dict[str, tuple[int, Profile]]:
-        """Profile celów z jednego losowania."""
-        return self._inputs(_resample(rng, self._visits))
+        """Profile celów z jednego losowania, zawsze te same cele co w full.
+
+        Cel, któremu w losowaniu brakuje profilu albo rozrzutu, losujemy od nowa, jak w profilu.
+        """
+        result = _replicate_inputs(rng, self._visits, self.full)
+        if result is None:
+            raise ProfileError(_NO_REPLICATE)
+        return result[0]
 
     def interval(self, value: float, samples: ArrayLike) -> tuple[float, float]:
         """Przedział 95% wokół value z pełnych danych; samples to ta sama liczba w losowaniach."""
