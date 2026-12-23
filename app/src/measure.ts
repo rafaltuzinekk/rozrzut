@@ -13,6 +13,7 @@ const LABELS: Record<string, string> = {
   author: 'profil autora',
   '9x7_drift': '9 × 7 mm ze znoszeniem',
   '40x50': '40 × 50 mm',
+  '10x20_drift': '10 × 20 mm ze znoszeniem',
 }
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T

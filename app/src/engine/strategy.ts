@@ -29,8 +29,8 @@ const INTERVAL_VISITS = 0.5
 const MAX_INTERVAL_VISITS = 1000
 const SLACK_VISITS = 1e-8
 // Gdy krok zagęszczania ma najwyżej tyle celów, każdy stan sprawdza wszystkie. Dobrane pomiarem:
-// przy 9 × 7 mm ze znoszeniem strata spada z 1,9% do 0,2%, a większa granica prawie nic nie daje.
-const FEW_AIMS = 1200
+// przy 10 × 20 mm z korelacją 0,5 granica 1200 daje stratę 1,28%, a 3000 już 0,18%.
+const FEW_AIMS = 3000
 // Najwęższy kierunek, na jaki pozwalają ograniczenia szacowania: 2 · √(1 − 0,9) mm.
 const MIN_GRID_SD_MM = 2 * Math.sqrt(1 - 0.9)
 

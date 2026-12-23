@@ -63,6 +63,7 @@ def profiles() -> dict[str, tuple[Profile, TargetInput]]:
         "author": (shared_profile(author), author),
         "9x7_drift": (Profile.from_sd((-6.0, 4.0), (9.0, 7.0), 0.3), {}),
         "40x50": (Profile.from_sd((0.0, 0.0), (40.0, 50.0), 0.0), {}),
+        "10x20_drift": (Profile.from_sd((-5.0, 5.0), (10.0, 20.0), 0.5), {}),
     }
 
 

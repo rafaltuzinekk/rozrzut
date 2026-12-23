@@ -55,6 +55,14 @@ describe('strategia do 181', () => {
     }
   })
 
+  it('przy 10 × 20 mm każdy stan sprawdza dość celów, żeby nie zostać przy gorszym', () => {
+    // Gdy stan sprawdza tylko sąsiadów swojego celu, strata wynosi 1,28%.
+    const { shared, targets, referenceVisits } = CASES.find(({ name }) => name === '10x20_drift')!
+    const { visits } = bestStrategy(shared, targets, { k: K, h: H_MM })
+    const losses = referenceVisits.slice(0, TOP - 1).map((reference, i) => visits[i + 2] / reference - 1)
+    expect(Math.max(...losses)).toBeLessThan(0.003)
+  })
+
   it('przy starcie powyżej 181 bierze cel ze stanu bez „bust”', () => {
     const solution = solve(CONTROL_AIMS, profile([0, 0], [9, 7]), {})
     expect(aimAt(solution, 220, 160, 2)).toEqual(aimAt(solution, 160, 160, 2))

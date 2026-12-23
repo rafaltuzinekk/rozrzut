@@ -6,5 +6,6 @@ import { defineConfig } from 'vitest/config'
 export default defineConfig(({ mode }) => ({
   plugins: mode === 'phone' ? [basicSsl()] : [],
   build: { rollupOptions: { input: 'measure.html' } },
-  test: { include: ['src/**/*.test.ts'] },
+  // Testy strategii liczą po kilka sekund, a na obciążonym komputerze dłużej niż domyślne 5 s.
+  test: { include: ['src/**/*.test.ts'], testTimeout: 30_000 },
 }))

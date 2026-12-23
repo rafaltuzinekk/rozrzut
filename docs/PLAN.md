@@ -34,7 +34,7 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 ## 3. Strategia 501
 **Robimy:**
 - Programowanie dynamiczne na stanie (wynik na początku podejścia, obecny wynik, lotki w ręce): dla każdego stanu najlepszy cel, z zasadą „bust” i dozwolonym celowym „bust”.
-- Osobiste zakończenia do 170 liczy telefon w Web Workerze, bez tabel i bez serwera. Na iPhonie trwa to najwyżej 0,8 s przy limicie 3 s. Pomiar jest w SPEC, punkt „Strategia 501”.
+- Osobiste zakończenia do 170 liczy telefon w Web Workerze, bez tabel i bez serwera. Na iPhonie trwało to najwyżej 0,8 s przy limicie 3 s, a po podniesieniu granicy celów do 3000 pomiar trzeba powtórzyć. Pomiar jest w SPEC, punkt „Strategia 501”.
 - Powyżej 170 wystarczy maksymalizacja oczekiwanych punktów, więc tabel nie robimy. Pomiar jest w SPEC, punkt „Strategia 501”.
 - Pojedyncze pola jako cele, z podziałem na część wewnętrzną i zewnętrzną.
 - Porównanie z prostą zasadą „T20, potem tabela checkoutów wygenerowana algorytmem”.
