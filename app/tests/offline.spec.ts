@@ -78,8 +78,59 @@ test('nowa wersja czeka na przycisk „Odśwież”', async ({ page }) => {
   await expect(notice(page)).toHaveCount(0)
 })
 
+/** Druga karta, gdy obie mają już pasek nowej wersji. Pierwsza jest z pierwszego otwarcia aplikacji. */
+async function secondTab(page: Page): Promise<Page> {
+  const second = await page.context().newPage()
+  await second.goto(address())
+  await ready(second)
+  await serve(NEW_VERSION)
+  await second.evaluate(async () => {
+    await (await navigator.serviceWorker.ready).update()
+  })
+  await expect(notice(page)).toBeVisible()
+  await expect(notice(second)).toBeVisible()
+  return second
+}
+
+test('„Odśwież” w jednej karcie nie przeładowuje drugiej', async ({ page }) => {
+  const second = await secondTab(page)
+  await second.getByRole('slider').press('End')
+  await page.getByRole('button', { name: 'Odśwież' }).click()
+  await expect(newVersion(page)).toHaveCount(1)
+  await second.waitForTimeout(500)
+  await expect(newVersion(second)).toHaveCount(0)
+  await expect(second.getByRole('slider')).toHaveAttribute('aria-valuetext', '180 mm')
+
+  await second.getByRole('button', { name: 'Odśwież' }).click()
+  await expect(newVersion(second)).toHaveCount(1)
+})
+
+test('„Odśwież” działa także wtedy, gdy nową wersję włączyła już inna karta', async ({ page }) => {
+  const second = await secondTab(page)
+  await second.getByRole('button', { name: 'Odśwież' }).click()
+  await expect(newVersion(second)).toHaveCount(1)
+  await expect(newVersion(page)).toHaveCount(0)
+  await page.getByRole('button', { name: 'Odśwież' }).click()
+  await expect(newVersion(page)).toHaveCount(1)
+})
+
+const comeBackTo = (page: Page) =>
+  page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')))
+
+test('po powrocie bez internetu aplikacja szuka nowej wersji przy następnym powrocie', async ({ page }) => {
+  await server!.close()
+  server = undefined
+  await page.clock.fastForward('01:01:00')
+  await comeBackTo(page)
+  await page.waitForTimeout(500)
+  await serve(NEW_VERSION)
+  await page.clock.fastForward('05:00')
+  await comeBackTo(page)
+  await expect(notice(page)).toBeVisible()
+})
+
 test('otwarta aplikacja szuka nowej wersji po powrocie do niej, najwyżej raz na godzinę', async ({ page }) => {
-  const comeBack = () => page.evaluate(() => void document.dispatchEvent(new Event('visibilitychange')))
+  const comeBack = () => comeBackTo(page)
   // Bez przeładowania: to pierwsze otwarcie, a nowa wersja wychodzi w jego trakcie.
   await serve(NEW_VERSION)
   await page.clock.fastForward('30:00')

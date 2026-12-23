@@ -11,22 +11,28 @@ function checkOnReturn(_url: string, registration?: ServiceWorkerRegistration): 
     checked = Date.now()
     registration.update().catch(() => {
       // Bez internetu spróbujemy przy następnym powrocie.
+      checked = -Infinity
     })
   })
 }
+
+/** Zastępuje przeładowanie z wtyczki, bo ono obejmuje też karty, w których nikt nie nacisnął „Odśwież”. */
+const stayOnPage = () => {}
 
 /** Nowa wersja czeka, aż gracz ją wybierze: przeładowanie w trakcie gry przerwałoby serię albo lega. */
 export function UpdateNotice() {
   const {
     needRefresh: [waiting],
     updateServiceWorker,
-  } = useRegisterSW({ onRegisteredSW: checkOnReturn })
+  } = useRegisterSW({ onRegisteredSW: checkOnReturn, onNeedReload: stayOnPage })
   if (!waiting) return null
 
-  const refresh = () => {
-    // Wtyczka przeładowuje stronę sama, ale nie wtedy, gdy to pierwsze otwarcie aplikacji.
+  const refresh = async () => {
     navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true })
-    void updateServiceWorker()
+    const registration = await navigator.serviceWorker.getRegistration()
+    // Gdy nową wersję włączyła już inna karta, nic nie czeka i wystarczy przeładować stronę.
+    if (registration?.waiting) void updateServiceWorker()
+    else location.reload()
   }
   return (
     <div className="notice" role="status">
