@@ -1,7 +1,7 @@
 # Specyfikacja
 
 ## Cel
-Pokazać graczowi jego rzeczywisty rozrzut, najlepsze miejsca do celowania i szanse w meczu z zawodowcem, a rekruterowi: statystykę, optymalizację, walidację i działającą aplikację.
+Pokazać graczowi jego rzeczywisty rozrzut, najlepsze miejsca do celowania i szansę na wygraną po każdej lotce, a rekruterowi: statystykę, testowanie hipotez, optymalizację, walidację i działającą aplikację.
 
 ## Użytkownik i sytuacja
 Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjmuje lotki. Zapis jednego podejścia ma być szybki i możliwy do cofnięcia.
@@ -88,6 +88,26 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      P_i i D_i to punkty i lotki w legu i, D̄ to średnia liczba lotek, n to liczba legów.
    - Błąd szansy zakończenia w pierwszym podejściu liczymy z p̃ = (k + 1)/(n + 2), a samą szansę z k/n. Bez tego przy k = 0 błąd wychodziłby równy 0. Gdy wszystkie legi mają tyle samo lotek albo podejść, błąd tej liczby wychodzi 0, a wynik dostaje ostrzeżenie, że to nie oznacza dokładności.
 7. **Mecz.** Symulacja lotka po lotce: leg, set, format. Każda symulacja ma ziarno losowe i podany błąd Monte Carlo.
+8. **Szansa na lega.** Strategia nie patrzy na wynik rywala, więc liczby podejść obu graczy do zera są niezależne i symulacja nie jest potrzebna.
+   - Rozkład liczby podejść N_s od wyniku s do zera liczymy rekurencją: P(N_s = 1) to szansa zakończenia w jednym podejściu, a dla n > 1 P(N_s = n) = Σ P(s → s′) · P(N_s′ = n − 1). Przejście P(s → s′) obejmuje całe podejście przy strategii gracza, a „bust” zostawia s.
+   - Gracz z wynikiem a, który zaczyna podejście, gdy rywal ma b, wygrywa z szansą Σ P(N_a = n) · P(N_b ≥ n). Gdy podejście zaczyna rywal, jest to 1 minus jego szansa.
+   - W środku podejścia szansa to średnia po wynikach następnej lotki, aż do końca podejścia.
+   - Sumy urywamy, gdy szansa, że żaden z graczy jeszcze nie skończył, spada poniżej 1e-6.
+   - Obok podajemy szansę na zejście, czyli na zakończenie lega w tym podejściu tą samą strategią.
+   - Lotka lega to ta, po której szansa zwycięzcy wzrosła najbardziej.
+   - Przy każdej lotce zapisujemy szansę przed rzutem i po nim. Na zapisanych legach sprawdzimy kalibrację i Brier score.
+9. **Droga i plan B.**
+   - Nazwa celu to pole, w którym leży punkt celowania. Punkt za drutem podwójnych (r > 170) bierze nazwę podwójnej ze swojego sektora. Tak samo punkt dalej niż 150 mm od środka, jeśli ta podwójna kończy lega. Punkt do 15,9 mm to DB przy wyniku 50, a w innych przypadkach SB. Gdyby nazwane pole dawało „bust”, bierzemy najbardziej prawdopodobne pole, które go nie daje.
+   - Droga to cele kolejnych lotek tego podejścia, jeśli każda trafi w nazwane pole. Od 170 w dół pokazujemy całą drogę, wyżej tylko następny cel.
+   - Plan B to dwa najbardziej prawdopodobne wyniki następnej lotki, inne niż planowany i niż „bust”, każdy z następnym celem. Przy ostatniej lotce nie ma planu B.
+   - Gdy w tym podejściu nie da się już zakończyć lega, zamiast szansy na zejście pokazujemy wynik, który gracz sobie ustawia.
+10. **xPunkty i xŚrednia.** Pokazują celność bez szczęścia przy drutach.
+    - xPunkty lotki to oczekiwane punkty z miejsca trafienia rozmytego szumem normalnym o odchyleniu 5 mm w każdej osi. Lotka odbita i lotka bez pozycji mają 0. xŚrednia = 3 × średnia xPunktów.
+    - Wstępna próba na 7 seriach (693 lotki): przy losowym podziale serii na połówki xŚrednia przewiduje drugą połowę z błędem o ok. 11% mniejszym niż zwykła średnia, a przy podziale w kolejności rzucania z większym (5,5 wobec 4,9 pkt). To za mało danych, żeby rozstrzygnąć. Nie piszemy, że xŚrednia lepiej przewiduje, dopóki nie pokażą tego nowe serie z kryterium zapisanym wcześniej.
+11. **Sprawdzanie modelu i eksperymenty.**
+    - Przewidywanie pola z pozostałych: profil bez rzutów w to pole daje oczekiwaną średnią z 3 lotek i 95% zakres. Zakres obejmuje niepewność profilu, różnice między celami i przypadek w tylu lotkach, ile liczy seria.
+    - Eksperyment: przewidywanie, metodę i kryterium zapisujemy w repozytorium przed rzutami. Serii nie powtarzamy po zobaczeniu wyniku.
+    - Testy hipotez podają wielkość efektu z przedziałem ufności. Przy kilku testach naraz stosujemy poprawkę Holma. „Nie widać różnicy” nie znaczy „nie ma różnicy”, więc podajemy też, jaki efekt test mógłby wykryć.
 
 ## Założenia i ograniczenia
 - Strategia minimalizuje oczekiwaną liczbę podejść do zera i nie patrzy na wynik rywala.
@@ -134,16 +154,29 @@ Nikt nie musi rzucać, żeby zobaczyć, o co chodzi. Ekran startowy daje trzy dr
 
 Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ich nie pomylił.
 
+## Wygląd
+- Licznik i droga zamiast zdań: ile zostało, pola na kolejne lotki, plan B. Licznik ma być czytelny z linii rzutu (2,37 m).
+- Kolory pubowej tablicy: bordowe tło `#4a0f1c`, kremowy tekst `#f3e6c8`, żółty `#ffd84a` tylko dla najważniejszej rzeczy na ekranie, np. następnego celu.
+- Kroje Sofia Sans Extra Condensed (liczby) i Sofia Sans Semi Condensed (tekst) są częścią aplikacji, żeby działały bez internetu.
+- W grze tarcza przybliża się do następnego celu. Elipsa ma półosie 1,5 odchylenia standardowego, więc obejmuje dwie trzecie lotek.
+- Dotykane elementy mają co najmniej 44 px, tekst kontrast co najmniej 4,5:1, a systemowe ograniczenie ruchu wyłącza animacje.
+
 ## Aplikacja, wersja 1.0
-- Zapis rzutów na rysunku tarczy: lupa, przybliżenie, cofanie, odbita, poza tarczą, wybór celu.
+- Start: przykład, suwak celności i pomiar siebie.
+- Zapis serii na rysunku tarczy: lupa, przybliżenie, cofanie, odbita, poza tarczą, wybór celu.
 - Profil: rozrzut, przesunięcie, elipsa, niepewność, zmiana w czasie.
 - Gdzie celować: mapa oczekiwanych punktów i zalecany cel dla dowolnego wyniku 2–501, z osobistymi zakończeniami do 170. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
+- Gra: licznik, osobista droga, plan B i szansa na lega po każdej lotce. Rywal to duch z profilem gracza, poziom z suwaka albo zawodowiec.
+- Po legu: wykres szans, lotka lega, tabela statystyk i to, co najbardziej skróci lega.
+- Laboratorium: sprawdzian modelu, testy na rzutach autora, eksperymenty, xŚrednia.
 - Ty kontra zawodowiec: szansa na leg i co najbardziej ją poprawi.
-- Działa bez internetu po pierwszym otwarciu i bez serwera. Wymaga HTTPS (punkt „Strategia 501”). Rzuty są w IndexedDB na telefonie, a eksport i import CSV służą jako kopia zapasowa.
+- Działa bez internetu po pierwszym otwarciu i bez serwera. Wymaga HTTPS (punkt „Strategia 501”). Rzuty i legi są w IndexedDB na telefonie, a eksport i import plików służą jako kopia zapasowa. Bez niej wyczyszczenie danych przeglądarki usuwa je na stałe.
 
 ## Poza zakresem 1.0
-Kamera, konta użytkowników, gra online, płatności, zakłady.
+Zapis kamerą (etap 7), konta użytkowników, gra online, płatności, zakłady.
 
 ## Do rozstrzygnięcia po pierwszych danych
 - Jakie k i h w profilu w punkcie celowania? Na start 100 i 30 mm, potem walidacja krzyżowa.
 - Czy rozkład normalny pasuje i czy rozrzut przy środku i przy T20 się różni? Tylko diagnostyka w notatniku: Q-Q odległości Mahalanobisa względem χ²₂, porównanie z t-Studenta, test ilorazu wiarygodności. Wynik nie przełącza modelu automatycznie.
+- Czy rozmycie 5 mm w xPunktach to dobry wybór? Sprawdzimy na nowych seriach.
+- Czy w grze gracz rzuca tak samo jak w serii treningowej? Porównamy rozrzut z zapisanych legów i z serii.

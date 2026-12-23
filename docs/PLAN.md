@@ -2,7 +2,7 @@
 
 Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scalenie do `main`. Następnego nie zaczynamy, dopóki warunek „Gotowe” nie jest spełniony. Rodzaje testów opisuje `TESTY.md`.
 
-**Bieżący etap: 4**
+**Bieżący etap: 4, część A**
 
 ## 0. Pomiar (poza kodem)
 **Robimy:** 99 lotek w środek i 99 w T20 w prototypie, eksport CSV do `data/raw/` (tylko lokalnie).
@@ -44,30 +44,69 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 **Gotowe:** strategia nie przegrywa z prostą zasadą, a różnica ma podany błąd. Decyzja o liczeniu na telefonie ma zapisany pomiar.
 
 ## 4. Aplikacja
-**Robimy, po jednym ekranie:**
-1. Szkielet: Vite, React, TypeScript, vite-plugin-pwa, wdrożenie na GitHub Pages od pierwszego dnia. Aplikacja wymaga HTTPS, bo przez `http://` Safari liczy strategię kilkadziesiąt razy wolniej. Podgląd na telefonie: `npm run preview:phone` w `app/`.
-2. Start: przykład, suwak, zmierz siebie.
-3. Zapis rzutów według `prototype/`, w IndexedDB.
-4. Profil z niepewnością.
-5. Gdzie celować: mapa i cel dla dowolnego wyniku. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
+W grze gracz widzi licznik i drogę, jak w transmisji z meczu, a nie zdania o tym, gdzie celować. Wygląd opisuje sekcja „Wygląd” w SPEC. Etap ma sześć części, każda na osobnej gałęzi i z własnym warunkiem „Gotowe”.
 
-**Testy:** obliczenia TypeScript zgodne z Pythonem na `shared/`, także osobiste zakończenia do 170. Testy komponentów, a w przeglądarce pełna ścieżka przy 360 i 390 px: trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline.
-**Gotowe:** aplikacja działa w trybie samolotowym na Twoim telefonie.
+### A. Szkielet, tarcza i start
+**Robimy:**
+- Vite, React, TypeScript i vite-plugin-pwa. Po zielonych kontrolach na `main` aplikacja sama trafia na GitHub Pages. Wymaga HTTPS, bo przez `http://` Safari liczy strategię kilkadziesiąt razy wolniej. Podgląd na telefonie: `npm run preview:phone` w `app/`.
+- Tarcza jako jeden komponent: cała albo zbliżona do wskazanego punktu, z elipsą rozrzutu i znacznikami. Dotknięcie zwraca punkt w mm.
+- Ekran startowy z suwakiem celności: najlepszy cel i punkty z 3 lotek zmieniają się razem z suwakiem. Obok przykład z profilem autora.
+- README z linkiem do aplikacji i aktualnym stanem prac.
 
-## 5. Zawodowcy i mecz
+**Testy:** dotknięty punkt wraca do tych samych milimetrów przy każdym zbliżeniu. Wartości z suwaka zgadzają się z `shared/control/scoring.json`, a między 16 a 17 mm cel przeskakuje z T20 do T19. W przeglądarce: szerokość 360 i 390 px oraz ponowne otwarcie bez internetu.
+**Gotowe:** link działa na Twoim telefonie, także w trybie samolotowym, a ktoś bez tarczy widzi, jak najlepszy cel zależy od celności.
+
+### B. Zapis serii
+**Robimy:** ekran serii według `prototype/`: wybór celu, lupa, cofanie, lotka odbita, lotka poza tarczą. Rzuty w IndexedDB, eksport i import CSV według sekcji „Plik z rzutami” w SPEC. Postęp do 15, 30 i 99 lotek. Aplikacja prosi przeglądarkę o trwały zapis i podpowiada dodanie do ekranu głównego, bo Safari może usunąć dane strony, której długo nikt nie otwierał.
+**Testy:** w przeglądarce trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline. Błędny plik nie zmienia zapisanych rzutów, a eksport z aplikacji przechodzi sprawdzanie w Pythonie.
+**Gotowe:** serię 99 lotek zapisujesz w aplikacji, a nie na stronie tymczasowej.
+
+### C. Profil i mapa
+**Robimy:** profil z przedziałami ufności liczony na telefonie, elipsa na tarczy, mapa oczekiwanych punktów i cel dla dowolnego wyniku od 2 do 501. Przy małej liczbie lotek łączymy profil z typowym i mówimy to wprost.
+**Testy:** `shared/control/profile.json` i profil autora zgodne z Pythonem, razem z pudłami bez pozycji.
+**Gotowe:** po 15 lotkach jest profil wstępny i cel, a każda następna lotka je poprawia.
+
+### D. Szansa na lega
+**Robimy:** punkty „Szansa na lega” oraz „Droga i plan B” ze SPEC, najpierw w Pythonie, potem na telefonie.
+**Testy:** wartości policzone niezależnie w `shared/control/`, zgodność z symulacją legów w granicach błędu. Szanse obu graczy sumują się do 1.
+**Gotowe:** telefon podaje szansę po każdej lotce bez zauważalnego czekania.
+
+### E. Gra
+**Robimy:** leg 501 z licznikiem, drogą, planem B, zbliżeniem na następny cel i wykresem szans. Rywal to duch z profilem gracza albo poziom z suwaka, a jego lotki losuje symulacja. Każda lotka zapisuje się z celem i szansą przed rzutem i po nim. Rozegrane legi mają własny eksport i import, więc kopia zapasowa obejmuje wszystko. Na życzenie telefon czyta wynik i drogę na głos.
+**Testy:** „bust”, cofnięcie także przez granicę podejścia, przerwany i wznowiony leg, eksport i import legów bez strat, w przeglądarce cały leg od 501 do zera.
+**Gotowe:** rozgrywasz lega przy tarczy i wszystko, czego potrzebujesz, widzisz z linii rzutu.
+
+### F. Po legu
+**Robimy:** wykres szans z najważniejszymi momentami, lotka lega, tabela (średnia, podwójne, najlepsze podejście) oraz to, co najbardziej skróci lega: mniejszy rozrzut w pionie, w poziomie czy brak znoszenia.
+**Testy:** średnia zgodna z definicją w SPEC, a suma zmian szansy prowadzi od startu do 0 albo 100%.
+**Gotowe:** po legu wiadomo, która lotka przesądziła i co warto trenować.
+
+## 5. Laboratorium
+Najważniejszy etap dla analizy danych: pytanie, przewidywanie, dane, test, wniosek.
+**Robimy:**
+- Rzuty z 23 grudnia 2026 w danych publicznych i wszystkie wyniki policzone od nowa.
+- Sprawdzian modelu: każde pole przewidziane z rzutów w pozostałe cztery, z 95% zakresem.
+- Testy na rzutach autora: rozrzut w pionie i w poziomie, znoszenie, różnica między dniami, zmęczenie w serii, zależność kolejnych lotek. Podajemy wielkość efektu z przedziałem, a nie samo p, i poprawkę na liczbę testów.
+- Liczba lotek potrzebna, żeby wykryć poprawę celności o 10%.
+- xŚrednia według SPEC i jej sprawdzenie na nowych seriach.
+- Eksperyment T17. Model zaniża wynik autora w T20 i nie wiadomo dlaczego. Przewidywanie i kryterium dla T17, którego autor nie trenuje, trafiają do repozytorium przed rzutami. Potem 99 lotek i wniosek.
+- Ekrany „Skąd xŚrednia” i „Laboratorium”, xŚrednia w tabeli po legu.
+
+**Testy:** na danych symulowanych o znanej prawdzie 95% zakresy trafiają w ok. 95% przypadków, a testy bez efektu dają fałszywy alarm w ok. 5%.
+**Gotowe:** przewidywanie dla T17 ma w historii repozytorium datę wcześniejszą niż rzuty, a wniosek opisujemy niezależnie od wyniku.
+
+## 6. Zawodowcy i publikacja
 **Robimy:**
 - Profile 16 graczy z trafień z 2019 roku i profile obecnych graczy z publicznych statystyk.
 - Sprawdzenie, jak źródła statystyk zawodowców liczą średnią z 3 lotek, i porównanie z definicją w SPEC.
-- „Ty kontra zawodowiec”: szansa na leg i mecz oraz co najbardziej ją poprawi.
-- Sprawdzenie na meczach nieużytych do dopasowania.
+- „Ty kontra zawodowiec”: zawodowiec jako rywal w grze, szansa na leg i mecz oraz co najbardziej ją poprawi. Do tego drugi gracz przy tej samej tarczy.
+- Kalibracja szans na meczach nieużytych do dopasowania i na zapisanych legach autora.
+- README z wynikiem na górze, krótki raport z wnioskami, nagranie, opis metody i ograniczeń, źródła danych.
 
-**Testy:** symulowany zawodowiec odtwarza swoją skuteczność na T20, zamiana graczy miejscami daje symetryczny wynik, zbiory do dopasowania i oceny się nie pokrywają.
-**Gotowe:** raport podaje Brier score, kalibrację i miejsca, w których model zawodzi.
+**Testy:** symulowany zawodowiec odtwarza swoją skuteczność na T20, zamiana graczy miejscami daje symetryczny wynik, zbiory do dopasowania i oceny się nie pokrywają. Lighthouse, instalacja na Androidzie i iPhonie, sprawdzenie przez kogoś spoza projektu.
+**Gotowe:** raport podaje Brier score, kalibrację i miejsca, w których model zawodzi. Ktoś obcy otwiera link, bez rzucania widzi przykład, a potem bez pomocy zapisuje podejście.
 
-## 6. Publikacja
-**Robimy:** README z wynikiem na górze, krótkie nagranie, opis metody i ograniczeń, źródła danych.
-**Testy:** Lighthouse, instalacja na Androidzie i iPhonie, sprawdzenie przez kogoś spoza projektu.
-**Gotowe:** ktoś obcy otwiera link, bez rzucania widzi przykład, a potem bez pomocy zapisuje podejście.
-
-## 7. Kamera (opcja)
-Decyzja dopiero po etapie 6.
+## 7. Kamera
+Zapis lotek kamerą zamiast palcem. Zaczynamy od próby w Pythonie: jedna seria nagrana nieruchomym telefonem i zaznaczona też ręcznie.
+**Kryterium:** do profilu wystarcza błąd położenia do 3 mm w każdej osi, bo zmienia rozrzut autora o mniej niż 1%. Do liczenia punktów w grze potrzeba ok. 1 mm, bo przy 3 mm co ósma lotka trafia do złego pola.
+**Gotowe:** decyzja z pomiarem: zapis automatyczny, propozycja do poprawienia palcem albo rezygnacja.

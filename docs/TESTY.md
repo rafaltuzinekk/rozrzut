@@ -8,6 +8,7 @@
 | Symulacyjne | złe szacowanie rozrzutu | pytest ze stałym ziarnem | krótka wersja przy każdej zmianie, pełna (`slow`) w CI |
 | Zgodności | różnica między Pythonem a TypeScriptem | `shared/control/`, `shared/*.json` | przy każdej zmianie |
 | W przeglądarce | ekran, który nie działa mimo zielonych testów | Playwright | od etapu 4 |
+| Modelu | poprawny kod, ale model niepasujący do gracza | przewidywania zapisane przed rzutami, kalibracja | etapy 5 i 6 |
 
 ## Własności do sprawdzenia
 - Każdy punkt należy do dokładnie jednego pola, a prawdopodobieństwa wszystkich pól sumują się do 1.
