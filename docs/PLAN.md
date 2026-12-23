@@ -34,7 +34,7 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 ## 3. Strategia 501
 **Robimy:**
 - Programowanie dynamiczne na stanie (wynik na początku podejścia, obecny wynik, lotki w ręce): dla każdego stanu najlepszy cel, z zasadą „bust” i dozwolonym celowym „bust”.
-- Pomiar: czy osobiste zakończenia do 170 da się policzyć na Twoim telefonie w Web Workerze, w limicie czasu ustalonym na początku etapu.
+- Osobiste zakończenia do 170 liczy telefon w Web Workerze, bez tabel i bez serwera. Na iPhonie trwa to najwyżej 0,8 s przy limicie 3 s. Pomiar jest w SPEC, punkt „Strategia 501”.
 - Powyżej 170 wystarczy maksymalizacja oczekiwanych punktów, więc tabel nie robimy. Pomiar jest w SPEC, punkt „Strategia 501”.
 - Pojedyncze pola jako cele, z podziałem na część wewnętrzną i zewnętrzną.
 - Porównanie z prostą zasadą „T20, potem tabela checkoutów wygenerowana algorytmem”.
@@ -45,13 +45,13 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 
 ## 4. Aplikacja
 **Robimy, po jednym ekranie:**
-1. Szkielet: Vite, React, TypeScript, vite-plugin-pwa, wdrożenie na GitHub Pages od pierwszego dnia.
+1. Szkielet: Vite, React, TypeScript, vite-plugin-pwa, wdrożenie na GitHub Pages od pierwszego dnia. Aplikacja wymaga HTTPS, bo przez `http://` Safari liczy strategię kilkadziesiąt razy wolniej. Podgląd na telefonie: `npm run preview:phone` w `app/`.
 2. Start: przykład, suwak, zmierz siebie.
 3. Zapis rzutów według `prototype/`, w IndexedDB.
 4. Profil z niepewnością.
 5. Gdzie celować: mapa i cel dla dowolnego wyniku. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
 
-**Testy:** obliczenia TypeScript zgodne z Pythonem na `shared/`, także osobiste zakończenia, jeśli liczy je telefon. Testy komponentów, a w przeglądarce pełna ścieżka przy 360 i 390 px: trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline.
+**Testy:** obliczenia TypeScript zgodne z Pythonem na `shared/`, także osobiste zakończenia do 170. Testy komponentów, a w przeglądarce pełna ścieżka przy 360 i 390 px: trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline.
 **Gotowe:** aplikacja działa w trybie samolotowym na Twoim telefonie.
 
 ## 5. Zawodowcy i mecz

@@ -49,12 +49,21 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Cel to punkt na całej tarczy (r ≤ 225,5 mm), a nie nazwa pola, bo punkt wyrównuje znoszenie gracza. Przy podwójnych najlepszy punkt bywa kilka milimetrów za drutem. Mapa oczekiwanych punktów zostaje przy r ≤ 170 mm.
    - Cele szukamy na siatce co 4 mm razem z 81 środkami pól, a potem co 2 i 1 mm wokół użytych punktów. Zagęszczenie jest lokalne. Różnica do 1e-9 podejścia to remis i wygrywa punkt bliżej środka tarczy. Najmniejszy rozrzut ogranicza ten sam próg co w mapie, ok. 0,63 mm.
    - **Porównanie z prostą zasadą** z `leg.json` liczymy dokładnie, bez losowania. Przedział 95% to bootstrap po podejściach, a strategie są ustalone na pełnych danych. Porównanie zakłada, że profil jest poprawny: przedział obejmuje niepewność profilu, a nie błąd modelu. Nowe rzuty z 23 grudnia 2026, których nie ma jeszcze w danych publicznych, sugerują, że model zaniża wynik autora w T20 (50,2 pkt z 3 lotek wobec przewidywanych 42). Przewaga T19 nad T20 powyżej 170 jest więc niepewna.
-   - Zakończenia do 170 zależą od osobistego profilu: gracz celniejszy na D16 niż na D20 dostaje przy 48 inną radę. Liczy je telefon, jeśli pozwoli na to pomiar w etapie 3.
+   - Zakończenia do 170 zależą od osobistego profilu: gracz celniejszy na D16 niż na D20 dostaje przy 48 inną radę. Liczy je telefon w Web Workerze, bez tabel i bez serwera.
      - „Do 170” i „powyżej 170” dotyczy obecnego wyniku, także w środku podejścia, a nie wyniku z jego początku.
      - Telefon liczy starty od 2 do 181. Przy starcie od 171 do 181 można w tym samym podejściu zejść do 170 lub niżej i zrobić „bust”, więc cel zależy od wartości startu. Przy starcie powyżej 181 „bust” z wyniku do 170 nie jest możliwy i obowiązuje cel ze stanu (wynik, wynik, lotki w ręce).
      - Cele telefonu leżą na tej samej tarczy (r ≤ 225,5 mm), ale na rzadszej siatce: co 8 mm razem z 81 środkami pól, potem co 4 i 2 mm wokół użytych punktów. Strata względem siatki zagęszczanej do 1 mm może wynosić najwyżej 0,03 podejścia i 1% dla każdego wyniku od 2 do 170.
      - Przy zagęszczaniu na telefonie stan sprawdza tylko swój poprzedni cel i jego 8 sąsiadów, a gdy krok ma najwyżej 1200 celów, każdy stan sprawdza wszystkie. Największa strata: profil autora 0,003 podejścia, 9 × 7 mm z przesunięciem (−6, 4) 0,005, 5 × 5 mm z tym samym przesunięciem 0,008 (0,44%), 14 × 14 mm z tym samym przesunięciem i 40 × 50 mm poniżej 0,004.
-     - Limit na telefonie: najwolniejsze z 5 powtórzeń do 3 s, a najdłuższa przerwa między klatkami do 100 ms, żeby strona reagowała na dotyk.
+     - Limit na telefonie: najwolniejsze z 5 powtórzeń do 3 s, a najdłuższa przerwa między klatkami do 100 ms, żeby strona reagowała na dotyk. Pomiar na iPhonie (Safari 27.2, strona przez HTTPS) spełnia oba:
+
+       | Profil | Najwolniejsze z 5 powtórzeń |
+       |---|---|
+       | profil autora | 705 ms |
+       | 9 × 7 mm, przesunięcie (−6, 4), korelacja 0,3 | 715 ms |
+       | 40 × 50 mm | 782 ms |
+
+       Najdłuższa przerwa między klatkami to 26 ms, a największe opóźnienie dotknięcia 19 ms.
+     - Aplikacja wymaga HTTPS. Na tym samym telefonie przez `http://` w sieci lokalnej te same obliczenia trwały do 32 s, bo Safari nie kompilowało JavaScriptu.
    - Powyżej 170 celujemy w maksimum oczekiwanych punktów, bez tabel. Strata względem najlepszej strategii, policzona dokładnie na siatce co 4 mm z 81 środkami pól:
 
      | Rozrzut | Strata w podejściach od 501 | Najgorszy start od 171 do 501 |
@@ -129,7 +138,7 @@ Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ic
 - Profil: rozrzut, przesunięcie, elipsa, niepewność, zmiana w czasie.
 - Gdzie celować: mapa oczekiwanych punktów i zalecany cel dla dowolnego wyniku 2–501, z osobistymi zakończeniami do 170. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
 - Ty kontra zawodowiec: szansa na leg i co najbardziej ją poprawi.
-- Działa bez internetu po pierwszym otwarciu i bez serwera. Rzuty są w IndexedDB na telefonie, a eksport i import CSV służą jako kopia zapasowa.
+- Działa bez internetu po pierwszym otwarciu i bez serwera. Wymaga HTTPS (punkt „Strategia 501”). Rzuty są w IndexedDB na telefonie, a eksport i import CSV służą jako kopia zapasowa.
 
 ## Poza zakresem 1.0
 Kamera, konta użytkowników, gra online, płatności, zakłady.
@@ -137,4 +146,3 @@ Kamera, konta użytkowników, gra online, płatności, zakłady.
 ## Do rozstrzygnięcia po pierwszych danych
 - Jakie k i h w profilu w punkcie celowania? Na start 100 i 30 mm, potem walidacja krzyżowa.
 - Czy rozkład normalny pasuje i czy rozrzut przy środku i przy T20 się różni? Tylko diagnostyka w notatniku: Q-Q odległości Mahalanobisa względem χ²₂, porównanie z t-Studenta, test ilorazu wiarygodności. Wynik nie przełącza modelu automatycznie.
-- Czy telefon policzy osobiste zakończenia dość szybko? Pomiar w etapie 3.
