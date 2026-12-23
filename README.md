@@ -8,7 +8,7 @@ Większość graczy celuje w T20, choć nie każdemu się to opłaca. Według na
 
 Docelowo aplikacja z kilkudziesięciu rzutów zaznaczonych na tarczy oszacuje rozrzut gracza, wskaże najlepszy cel dla każdego wyniku w 501 i po każdej lotce poda szansę na wygraną, także z zawodowcem.
 
-> Projekt w budowie. Działa silnik oraz ekran startowy aplikacji z suwakiem i przykładem, po pierwszym otwarciu także bez internetu. Następny jest zapis serii rzutów, a po nim profil gracza i gra 501.
+> Projekt w budowie. Działa silnik, ekran startowy z suwakiem i przykładem oraz zapis serii rzutów z kopią w pliku CSV. Po pierwszym otwarciu aplikacja nie potrzebuje internetu, a rzuty zostają na telefonie. Następny jest profil gracza, a po nim gra 501.
 
 ## Jak to działa
 1. **Profil.** Punkty trafień dają rozrzut poziomy i pionowy oraz przesunięcie względem celu, z przedziałem niepewności.

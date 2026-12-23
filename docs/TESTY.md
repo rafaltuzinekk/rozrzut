@@ -16,6 +16,7 @@
 - Po podejściu wynik nigdy nie jest ujemny, równy 1 ani wyższy niż przed nim.
 - Eksport i ponowny import CSV dają te same rzuty.
 - Wynik łączenia plików CSV nie zależy od ich kolejności.
+- Aplikacja przyjmuje i odrzuca te same pliki CSV co silnik.
 - Mała zmiana punktu celowania daje małą zmianę profilu.
 
 ## Zasady
@@ -26,6 +27,6 @@
 5. Pliki `shared/*.json` poza `shared/control/` liczy skrypt z `engine/scripts/`. Służą tylko do porównania TypeScriptu z Pythonem i nie dowodzą, że model jest poprawny. Po zmianie danych albo metody liczymy je od nowa.
 
 ## Dane z zewnątrz
-Plik CSV od użytkownika sprawdzamy w całości przed zapisem: kolumny, zakresy, liczba wierszy. Błędny plik nie nadpisuje istniejących rzutów, a jego treść nigdy nie trafia na ekran jako HTML.
+Plik CSV od użytkownika sprawdzamy w całości przed zapisem: wielkość, kolumny, zakresy. Błędny plik nie nadpisuje istniejących rzutów, a jego treść nigdy nie trafia na ekran jako HTML.
 
 Testy używają małych plików syntetycznych z `engine/tests/data/`, nigdy danych z `data/raw/`. Wyjątki to `test_profile_notebook.py`, `test_strategy_results.py` i `test_phone_cases.py`: czytają `data/public/` i sprawdzają, czy zapisane wyniki notatnika, porównania strategii i przypadki dla TypeScriptu pasują do danych i kodu. Skrót danych ma być identyczny, a liczby zgadzają się z tolerancją, bo systemy różnią się zaokrągleniami.

@@ -130,6 +130,23 @@ Pusta współrzędna nigdy nie zamienia się w zero. Liczby i daty zapisujemy cy
 
 Każdy eksport zawiera wszystkie serie z telefonu, więc pliki się pokrywają. Dla każdego `session_id` bierzemy wersję z najpóźniejszym `session_updated_iso`. Ta sama chwila przy różnej treści to błąd. Treść serii to cel oraz pozycja, pole i chwila każdej lotki, a chwile porównujemy z dokładnością do 6 cyfr ułamka sekundy. Środek celu służy tylko do sprawdzenia. Wersja publiczna nie ma tej kolumny i ma inne `session_id`, więc nie łączymy jej z eksportami ani z drugą wersją publiczną: te same rzuty policzyłyby się dwa razy.
 
+Aplikacja sprawdza i łączy pliki tak samo jak silnik, a pilnuje tego `shared/csv_cases.json`. Różnice są trzy:
+- Wczytuje tylko eksporty. Wersję publiczną odrzuca także wtedy, gdy na telefonie nie ma żadnej serii.
+- Odrzuca pliki większe niż 10 MB (ok. 90 tys. lotek), zanim je odczyta.
+- Treść komunikatów może być inna, ale numery wierszy są te same.
+
+Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii przywraca usuniętą serię.
+
+## Zapis serii
+- Przytrzymanie tarczy pokazuje lupę, a puszczenie zapisuje dokładnie ten punkt, który było w niej widać. Puszczenie dalej niż 225,5 mm od środka anuluje punkt.
+- Punkt zaokrąglamy do 0,1 mm, a dopiero potem wyznaczamy pole, żeby współrzędne i pole w pliku zawsze się zgadzały.
+- Seria powstaje z pierwszą lotką i jest pełna po 99, ale można rzucać dalej. Zmiana celu wraca do niedokończonej serii w ten cel, jeśli ostatnia lotka jest z dzisiaj według zegara telefonu. W innym przypadku zaczyna nową.
+- Każda lotka to osobna transakcja w IndexedDB, a licznik pokazuje tylko potwierdzone lotki. Gdy zapis się nie uda, widać to od razu.
+- W dwóch otwartych kartach każda zmiana dotyczy aktualnego stanu bazy, więc karty nie nadpisują sobie lotek. „Cofnij” usuwa tylko tę lotkę, którą widać.
+- `session_updated_iso` jest zawsze późniejsze niż poprzednie, także po cofnięciu zegara telefonu. Bez tego przy łączeniu starsza kopia mogłaby wygrać z nowszą.
+- Seria cofnięta do zera zostaje na telefonie, ale nie widać jej na liście ani w pliku. Dzięki temu cofnięta lotka nie wraca ze starszej kopii.
+- Na iPhonie aplikacja z ekranu głównego ma osobne dane niż Safari, więc podpowiedź o ekranie głównym pojawia się przed pierwszą serią. Pobieranie pliku zawodzi tam bez komunikatu, dlatego kopię zapisuje się przez udostępnianie.
+
 ## Wartości kontrolne
 Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kierunkach, bez przesunięcia:
 
@@ -150,7 +167,7 @@ Zawodowcy (T20, sezon 2019, źródło w `data/README.md`), przy założeniu celo
 Nikt nie musi rzucać, żeby zobaczyć, o co chodzi. Ekran startowy daje trzy drogi:
 1. **Zobacz przykład.** Gotowy profil autora i profile zawodowców, od razu z mapą celowania i meczem. Droga dla rekrutera, bez tarczy i bez konta. Na początku jest tam sam profil autora, a mapa, mecz i zawodowcy dochodzą razem z tymi ekranami.
 2. **Ustaw suwakiem.** Rozrzut równy w obu osiach i bez przesunięcia, od 5 do 60 mm co 1 mm. Obok suwaka podajemy średnicę kręgu z dwiema trzecimi lotek, czyli 3 odchylenia standardowe: 26 mm to krąg 78 mm. Cele i punkty dla wszystkich ustawień liczy wcześniej silnik i zapisuje w `shared/start.json`. Podpisy pod suwakiem są przybliżone: „zawodowiec” to 8 mm, „autor” 31 mm, a „początkujący” 50 mm, przyjęte umownie.
-3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia.
+3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia. Gdy ostatnio zmieniana seria ma mniej niż 99 lotek, przycisk nazywa się „Wróć do serii”, a nad nim jest cel i postęp.
 
 Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ich nie pomylił.
 
@@ -164,7 +181,7 @@ Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ic
 
 ## Aplikacja, wersja 1.0
 - Start: przykład, suwak celności i pomiar siebie.
-- Zapis serii na rysunku tarczy: lupa, przybliżenie, cofanie, odbita, poza tarczą, wybór celu.
+- Zapis serii na rysunku tarczy: lupa, cofanie, odbita, poza tarczą, wybór celu.
 - Profil: rozrzut, przesunięcie, elipsa, niepewność, zmiana w czasie.
 - Gdzie celować: mapa oczekiwanych punktów i zalecany cel dla dowolnego wyniku 2–501, z osobistymi zakończeniami do 170. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
 - Gra: licznik, osobista droga, plan B i szansa na lega po każdej lotce. Rywal to duch z profilem gracza, poziom z suwaka albo zawodowiec.
