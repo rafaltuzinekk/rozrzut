@@ -53,6 +53,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      - „Do 170” i „powyżej 170” dotyczy obecnego wyniku, także w środku podejścia, a nie wyniku z jego początku.
      - Telefon liczy starty od 2 do 181. Przy starcie od 171 do 181 można w tym samym podejściu zejść do 170 lub niżej i zrobić „bust”, więc cel zależy od wartości startu. Przy starcie powyżej 181 „bust” z wyniku do 170 nie jest możliwy i obowiązuje cel ze stanu (wynik, wynik, lotki w ręce).
      - Cele telefonu leżą na tej samej tarczy (r ≤ 225,5 mm), ale na rzadszej siatce: co 8 mm razem z 81 środkami pól, potem co 4 i 2 mm wokół użytych punktów. Strata względem siatki zagęszczanej do 1 mm może wynosić najwyżej 0,03 podejścia i 1% dla każdego wyniku od 2 do 170.
+     - Przy zagęszczaniu na telefonie stan sprawdza tylko swój poprzedni cel i jego 8 sąsiadów, a gdy krok ma najwyżej 1200 celów, każdy stan sprawdza wszystkie. Największa strata: profil autora 0,003 podejścia, 9 × 7 mm z przesunięciem (−6, 4) 0,005, 5 × 5 mm z tym samym przesunięciem 0,008 (0,44%), 14 × 14 mm z tym samym przesunięciem i 40 × 50 mm poniżej 0,004.
      - Limit na telefonie: najwolniejsze z 5 powtórzeń do 3 s, a najdłuższa przerwa między klatkami do 100 ms, żeby strona reagowała na dotyk.
    - Powyżej 170 celujemy w maksimum oczekiwanych punktów, bez tabel. Strata względem najlepszej strategii, policzona dokładnie na siatce co 4 mm z 81 środkami pól:
 
