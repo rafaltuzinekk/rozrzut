@@ -6,10 +6,12 @@
   "scripts": {
     "build": "vite build",
     "preview": "vite preview",
+    "preview:phone": "vite preview --mode phone --host",
     "typecheck": "tsc --noEmit",
     "test": "vitest"
   },
   "devDependencies": {
+    "@vitejs/plugin-basic-ssl": "2.3.0",
     "typescript": "7.1.2",
     "vite": "8.4.5",
     "vitest": "5.1.2"

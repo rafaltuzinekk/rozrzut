@@ -49,7 +49,7 @@ function watchFrames(): void {
 
 /**
  * Czas 3 mln mnożeń w głównym wątku w ms. Z kompilacją JIT to kilka ms, bez niej kilkadziesiąt razy
- * więcej. Bez JIT działa np. Safari w Trybie blokady, gdzie nie ma też WebAssembly.
+ * więcej. Bez JIT działa np. Safari 27 na stronach http:// i każde Safari w Trybie blokady.
  */
 function speedProbe(): number {
   const numbers = Float64Array.from({ length: 1000 }, (_, i) => 1 / (i + 1))
@@ -99,6 +99,7 @@ async function measure(probe: number): Promise<string> {
   const lines = [
     navigator.userAgent,
     `Rdzenie: ${navigator.hardwareConcurrency}. Czasy w ms, ${REPEATS} powtórzeń.`,
+    `Adres: ${location.protocol}//, bezpieczny kontekst: ${isSecureContext ? 'tak' : 'nie'}.`,
     `Próba szybkości: ${Math.round(probe)} ms. WebAssembly: ${typeof WebAssembly === 'undefined' ? 'brak' : 'jest'}.`,
   ]
   let slowest = 0
@@ -127,6 +128,10 @@ async function measure(probe: number): Promise<string> {
   )
   if (wasHidden) lines.push('UWAGA: strona była w tle, powtórz pomiar.')
   return lines.join('\n')
+}
+
+if (!isSecureContext) {
+  status.textContent = 'Uwaga: strona nie działa przez HTTPS. Safari może liczyć wtedy kilkadziesiąt razy wolniej.'
 }
 
 startButton.addEventListener('click', async () => {
