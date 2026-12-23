@@ -57,7 +57,7 @@ W grze gracz widzi licznik i drogę, jak w transmisji z meczu, a nie zdania o ty
 **Gotowe:** link działa na Twoim telefonie, także w trybie samolotowym, a ktoś bez tarczy widzi, jak najlepszy cel zależy od celności.
 
 ### B. Zapis serii
-**Robimy:** ekran serii według `prototype/`: wybór celu, lupa, cofanie, lotka odbita, lotka poza tarczą. Rzuty w IndexedDB, eksport i import CSV według sekcji „Plik z rzutami” w SPEC. Postęp do 15, 30 i 99 lotek. Aplikacja prosi przeglądarkę o trwały zapis i podpowiada dodanie do ekranu głównego, bo Safari może usunąć dane strony, której długo nikt nie otwierał.
+**Robimy:** ekran serii według `prototype/`: wybór celu, lupa, cofanie, lotka odbita, lotka poza tarczą. Rzuty w IndexedDB, eksport i import CSV według sekcji „Plik z rzutami” w SPEC. Postęp do 15, 30 i 99 lotek. Aplikacja prosi przeglądarkę o trwały zapis i jeszcze przed pierwszą serią podpowiada dodanie do ekranu głównego. Safari może usunąć dane strony, której długo nikt nie otwierał, a aplikacja z ekranu głównego ma na iPhonie osobne dane niż karta Safari.
 **Testy:** w przeglądarce trzy trafienia, cofnięcie, odświeżenie, eksport i import, tryb offline. Błędny plik nie zmienia zapisanych rzutów, a eksport z aplikacji przechodzi sprawdzanie w Pythonie.
 **Gotowe:** serię 99 lotek zapisujesz w aplikacji, a nie na stronie tymczasowej.
 
