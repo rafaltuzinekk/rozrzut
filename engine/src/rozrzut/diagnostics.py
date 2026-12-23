@@ -431,6 +431,45 @@ class Advantage:
     high: float
 
 
+class VisitBootstrap:
+    """Profile z losowań całych podejść i przedział dla dowolnej liczby policzonej z profilu.
+
+    Cele bez profilu w pełnych danych pomijamy. Przedział powstaje jak w profilu: t po podejściach.
+    Zakłada, że model jest poprawny, więc obejmuje tylko niepewność profilu.
+    """
+
+    def __init__(self, series: Sequence[Series]) -> None:
+        visits = _visits_by_target(series)
+        self._starts: dict[str, Profile] = {}
+        self.full: TargetInput = self._inputs(visits)
+        self._starts = {target: profile for target, (_, profile) in self.full.items()}
+        self._visits = {t: v for t, v in visits.items() if t in self.full}
+        self._n_visits = sum(v.informative for units in self._visits.values() for v in units)
+        self._dof = self._n_visits - len(self._visits)
+        if self._dof < 1:
+            raise ProfileError("za mało podejść, żeby podać przedział")
+
+    def _inputs(self, visits: Mapping[str, Sequence]) -> dict[str, tuple[int, Profile]]:
+        out = {}
+        for target, units in visits.items():
+            points, n_censored, _ = _pool(units)
+            start = self._starts.get(target)
+            profile, _ = _estimate_target(target, points, n_censored, start=start)
+            if profile is not None:
+                out[target] = (points.shape[0] + n_censored, profile)
+        return out
+
+    def draw(self, rng: np.random.Generator) -> dict[str, tuple[int, Profile]]:
+        """Profile celów z jednego losowania."""
+        return self._inputs(_resample(rng, self._visits))
+
+    def interval(self, value: float, samples: ArrayLike) -> tuple[float, float]:
+        """Przedział 95% wokół value z pełnych danych; samples to ta sama liczba w losowaniach."""
+        spread = math.sqrt(self._n_visits / self._dof) * float(np.std(samples, ddof=1))
+        half = float(stdtrit(self._dof, 0.975)) * spread
+        return value - half, value + half
+
+
 def aim_advantage(
     series: Sequence[Series],
     point: tuple[float, float],
@@ -441,38 +480,19 @@ def aim_advantage(
 ) -> Advantage:
     """O ile więcej punktów z 3 lotek model normalny daje w point niż w other.
 
-    Przedział powstaje jak w profilu: t po podejściach. Zakłada, że model jest poprawny, więc
-    obejmuje tylko niepewność profilu. Z pudłami bez pozycji każde losowanie to dopasowanie
+    Przedział liczy VisitBootstrap. Z pudłami bez pozycji każde losowanie to dopasowanie
     największej wiarygodności, dlatego szybki wariant to serie z without_unplaced_misses.
     """
-
-    def inputs(visits: Mapping[str, Sequence]) -> dict[str, tuple[int, Profile]]:
-        out = {}
-        for target, units in visits.items():
-            points, n_censored, _ = _pool(units)
-            profile, _ = _estimate_target(target, points, n_censored, start=starts.get(target))
-            if profile is not None:
-                out[target] = (points.shape[0] + n_censored, profile)
-        return out
 
     def difference(targets: TargetInput) -> float:
         a, b = expected_points([point, other], shared_profile(targets), targets)
         return 3 * float(a - b)
 
-    starts: dict[str, Profile] = {}
-    full = inputs(_visits_by_target(series))
-    starts = {target: profile for target, (_, profile) in full.items()}
-    visits = {t: v for t, v in _visits_by_target(series).items() if t in full}
-    n_visits = sum(v.informative for units in visits.values() for v in units)
-    dof = n_visits - len(visits)
-    if dof < 1:
-        raise ProfileError("za mało podejść, żeby podać przedział")
+    bootstrap = VisitBootstrap(series)
     rng = np.random.default_rng(seed)
-    samples = [difference(inputs(_resample(rng, visits))) for _ in range(n_boot)]
-    spread = math.sqrt(n_visits / dof) * float(np.std(samples, ddof=1))
-    half = float(stdtrit(dof, 0.975)) * spread
-    value = difference(full)
-    return Advantage(value, value - half, value + half)
+    value = difference(bootstrap.full)
+    samples = [difference(bootstrap.draw(rng)) for _ in range(n_boot)]
+    return Advantage(value, *bootstrap.interval(value, samples))
 
 
 # --- zgodność modelu z rzutami --------------------------------------------------------------
