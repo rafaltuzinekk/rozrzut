@@ -4,6 +4,7 @@ import '../src/styles.css'
 import { useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Board } from '../src/board/Board'
+import { MarkBoard } from '../src/series/MarkBoard'
 import type { Camera } from '../src/board/camera'
 import type { Point } from '../src/engine/board'
 
@@ -51,4 +52,23 @@ function Page() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(<Page />)
+/** Tarcza serii z lupą, pod ?seria. */
+function SeriesPage() {
+  return (
+    <>
+      <div style={{ height: 200 }} />
+      <div style={{ height: 400 }}>
+        <MarkBoard
+          label="Tarcza"
+          aim={[0, 103]}
+          hits={HITS.slice(0, 2)}
+          olderHits={HITS.slice(2)}
+          onMark={({ x, y }) => window.points.push([x!, y!])}
+        />
+      </div>
+      <div style={{ height: 1000 }} />
+    </>
+  )
+}
+
+createRoot(document.getElementById('root')!).render(location.search === '?seria' ? <SeriesPage /> : <Page />)

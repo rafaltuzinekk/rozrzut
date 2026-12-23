@@ -9,6 +9,15 @@
   touch-action: manipulation;
 }
 
+/* Przytrzymanie przesuwa punkt, a nie stronę. */
+.board-hold {
+  cursor: crosshair;
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
 .board-camera {
   transform-origin: 0 0;
   transition: transform 0.6s cubic-bezier(0.3, 0.7, 0.2, 1);
@@ -20,33 +29,33 @@
   }
 }
 
-.board .pit {
+.face .pit {
   fill: var(--pit);
 }
 
-.board .dark {
+.face .dark {
   fill: #2a0a12;
 }
 
-.board .cream {
+.face .cream {
   fill: var(--cream);
 }
 
-.board .red {
+.face .red {
   fill: #c92f3a;
 }
 
-.board .green {
+.face .green {
   fill: #1c7a4c;
 }
 
-.board .wires {
+.face .wires {
   fill: none;
   stroke: #b99a8c;
   stroke-width: 1;
 }
 
-.board .numbers {
+.face .numbers {
   fill: var(--cream);
   font: 700 28px var(--numbers);
   text-anchor: middle;
@@ -69,5 +78,45 @@
 .board .hit {
   fill: #fff;
   stroke: var(--pit);
-  stroke-width: 1.8;
+}
+
+.board .hit-older {
+  fill: var(--soft);
+}
+
+/* Lupa stoi nad palcem, więc nie może przejmować dotknięć. */
+.loupe {
+  position: fixed;
+  z-index: 1;
+  width: 150px;
+  pointer-events: none;
+}
+
+.loupe svg {
+  display: block;
+  width: 150px;
+  height: 150px;
+  border: 4px solid var(--mark);
+  border-radius: 50%;
+  background: var(--pit);
+}
+
+.loupe .aim {
+  fill: none;
+  stroke: #fff;
+  stroke-width: 1;
+}
+
+.loupe .aim-outline {
+  stroke: var(--pit);
+  stroke-width: 2.4;
+}
+
+.loupe-name {
+  position: relative;
+  width: 86px;
+  margin: -14px auto 0;
+  background: var(--deep);
+  font: 800 30px/38px var(--numbers);
+  text-align: center;
 }
