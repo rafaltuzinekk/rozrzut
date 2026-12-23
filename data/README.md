@@ -14,7 +14,21 @@ Eksport z aplikacji, jedna lotka w wierszu. Plików w `raw/` nie edytujemy i nie
 | `session_updated_iso` | ostatnia zmiana serii (UTC), służy do łączenia plików; w wersji publicznej jej nie ma |
 
 ## `public/rzuty.csv`
-Wersja do repozytorium z `engine/scripts/publish_data.py`: `time_iso` skrócone do daty UTC, `session_id` zamienione na `s1`, `s2`… w kolejności rozpoczęcia, bez `session_updated_iso`.
+Wersja do repozytorium z `engine/scripts/publish_data.py`: `time_iso` skrócone do daty UTC, `session_id` zamienione na `s1`, `s2`… w kolejności rozpoczęcia, bez `session_updated_iso`. Zawiera pięć serii po 99 lotek z 22 grudnia 2026.
+
+```
+cd engine
+uv run python scripts/publish_data.py
+```
+
+## Wyniki do notatnika
+`engine/notebooks/my_profile.ipynb` pokazuje profil z tych danych. Wolne obliczenia (ok. 10 minut na 10 procesach) są zapisane w `my_profile_results.json` obok notatnika. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa i wykonać notatnik:
+
+```
+cd engine
+uv run python scripts/build_profile_results.py
+uv run --group notebook jupyter nbconvert --to notebook --execute --inplace notebooks/my_profile.ipynb
+```
 
 ## Źródła zewnętrzne
 - Trafienia 16 zawodowców, sezon 2019: github.com/wangchunsem/OptimalDarts, opis w arXiv 2302.10750. Bez licencji, więc nie trafia do repozytorium.

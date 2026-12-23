@@ -21,3 +21,4 @@ Python (numpy, scipy, pytest) dla silnika, TypeScript i React dla aplikacji PWA.
 - [Strategia testów](docs/TESTY.md)
 - [Plan prac](docs/PLAN.md)
 - [Dane i źródła](data/README.md)
+- [Notatnik: profil autora z 495 lotek](engine/notebooks/my_profile.ipynb)
