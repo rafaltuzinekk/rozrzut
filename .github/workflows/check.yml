@@ -18,5 +18,8 @@ jobs:
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.14.0"
+      - name: Biblioteki aplikacji
+        run: npm ci
+        working-directory: app
       - name: Te same kontrole co lokalnie
         run: node scripts/check.mjs
