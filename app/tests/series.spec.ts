@@ -1,4 +1,4 @@
-import { expect, test } from '@playwright/test'
+import { expect, type Page, test } from '@playwright/test'
 import { button, checkLayout, count, darts, link, saved, SCREENS, startSeries, store, throwAt, visit } from './seriesHelpers'
 
 test('trzy trafienia, cofnięcie i odświeżenie', async ({ page }) => {
@@ -111,16 +111,14 @@ test('nieudany zapis widać od razu, a licznik pokazuje tylko zapisane lotki', a
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-test('długi zapis wstrzymuje tarczę, żeby lotka nie zapisała się dwa razy', async ({ page }) => {
-  await startSeries(page, 'T20')
-  await throwAt(page, 0, 103)
-  await page.evaluate(() => {
-    // Transakcja w kolejce przed zapisem lotki trzyma bazę przez 3 s.
+/** Transakcja w kolejce przed następnym zapisem trzyma bazę przez podany czas. */
+const holdDatabase = (page: Page, ms: number) =>
+  page.evaluate((ms) => {
     const open = indexedDB.open('rozrzut')
     return new Promise<void>((resolve) => {
       open.onsuccess = () => {
         const store = open.result.transaction('series', 'readwrite').objectStore('series')
-        const until = Date.now() + 3000
+        const until = Date.now() + ms
         const spin = () => {
           if (Date.now() < until) store.get('a').onsuccess = spin
         }
@@ -128,7 +126,22 @@ test('długi zapis wstrzymuje tarczę, żeby lotka nie zapisała się dwa razy',
         resolve()
       }
     })
-  })
+  }, ms)
+
+test('zapis, który skończył się po wyjściu z serii, nie cofa gracza do niej', async ({ page }) => {
+  await startSeries(page, 'T20')
+  await holdDatabase(page, 1000)
+  await button(page, 'Odbita').click()
+  await link(page, 'Twoje serie').click()
+  await expect(page.locator('.row')).toHaveText(/^T20.*1$/)
+  await page.waitForTimeout(300)
+  await expect(page).toHaveURL(/#serie$/)
+})
+
+test('długi zapis wstrzymuje tarczę, żeby lotka nie zapisała się dwa razy', async ({ page }) => {
+  await startSeries(page, 'T20')
+  await throwAt(page, 0, 103)
+  await holdDatabase(page, 3000)
   await button(page, 'Odbita').click()
   await expect(page.getByRole('alert')).toHaveText('Zapis jeszcze trwa. Nie zamykaj aplikacji.')
   await expect(button(page, 'Odbita')).toBeDisabled()

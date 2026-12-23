@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react'
 import { targetCenter } from '../engine/board'
 import type { Throw } from '../engine/throws'
-import { seriesLink } from '../routes'
+import { parseRoute, seriesLink } from '../routes'
 import { MarkBoard } from './MarkBoard'
 import { BOUNCE, type Mark, OFF_BOARD, segmentName } from './marks'
 import { Problem, storageProblem } from './Problem'
@@ -49,8 +49,9 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
         () => addThrow({ id, target: target! }, one, isNew),
         'Lotka nie została zapisana. Zaznacz ją jeszcze raz.',
       )
-      // Seria jest już w bazie, więc odświeżenie strony ma prowadzić do niej.
-      if (saved && isNew) location.replace(seriesLink(id))
+      // Seria jest już w bazie, więc odświeżenie strony ma prowadzić do niej. Gracz mógł już stąd wyjść.
+      const route = parseRoute(location.hash)
+      if (saved && isNew && route.screen === 'series' && route.id === id) location.replace(seriesLink(id))
     },
     [id, target, draft, save],
   )
