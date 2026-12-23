@@ -10,9 +10,9 @@ export default defineConfig({
   reporter: 'line',
   use: { baseURL: `http://localhost:${APP_PORT}/rozrzut/`, locale: 'pl-PL' },
   projects: [
-    // Chromium sprawdza wszystko, WebKit to silnik Safari.
+    // Chromium sprawdza wszystko, WebKit to silnik Safari. Pracę bez internetu testuje tylko Chromium.
     { name: 'chromium', use: { ...devices['Desktop Chrome'], hasTouch: true } },
-    { name: 'webkit', use: { ...devices['Desktop Safari'], hasTouch: true } },
+    { name: 'webkit', use: { ...devices['Desktop Safari'], hasTouch: true }, testIgnore: 'offline.spec.ts' },
   ],
   webServer: [
     {

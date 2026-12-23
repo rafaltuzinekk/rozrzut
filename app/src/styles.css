@@ -1,4 +1,6 @@
 :root {
+  /* Wysokość paska nowej wersji, gdy jest na ekranie. */
+  --notice: 0px;
   --wall: #4a0f1c;
   --deep: #340812;
   --pit: #1f050b;
@@ -34,4 +36,28 @@ dd {
 :focus-visible {
   outline: 3px solid var(--mark);
   outline-offset: 2px;
+}
+
+:root:has(.notice) {
+  --notice: 60px;
+}
+
+.notice {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: var(--notice);
+  padding: 0 20px;
+  background: var(--row);
+  font-weight: 600;
+}
+
+.notice button {
+  height: 44px;
+  padding: 0 16px;
+  border: 0;
+  background: var(--cream);
+  color: var(--deep);
+  font: 700 18px var(--text);
+  cursor: pointer;
 }

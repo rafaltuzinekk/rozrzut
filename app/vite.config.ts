@@ -1,5 +1,6 @@
 import basicSsl from '@vitejs/plugin-basic-ssl'
 import react from '@vitejs/plugin-react'
+import { VitePWA } from 'vite-plugin-pwa'
 import { defineConfig } from 'vitest/config'
 
 export default defineConfig(({ mode }) => {
@@ -10,7 +11,35 @@ export default defineConfig(({ mode }) => {
   return {
     // Adres na GitHub Pages: https://rafaltuzinekk.github.io/rozrzut/
     base: '/rozrzut/',
-    plugins: [react(), phone && basicSsl()],
+    plugins: [
+      react(),
+      VitePWA({
+        registerType: 'prompt',
+        manifest: {
+          name: 'Rozrzut',
+          short_name: 'Rozrzut',
+          description: 'Gdzie celować w darta przy twojej celności?',
+          lang: 'pl',
+          display: 'standalone',
+          background_color: '#4a0f1c',
+          theme_color: '#4a0f1c',
+          icons: [
+            { src: 'icon-192.png', sizes: '192x192', type: 'image/png' },
+            { src: 'icon-512.png', sizes: '512x512', type: 'image/png' },
+            { src: 'icon-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+          ],
+        },
+        workbox: {
+          globPatterns: ['**/*.{js,css,html,png,woff2}'],
+          // Interfejs jest po polsku, więc cyrylicy i greki nie trzymamy w pamięci telefonu.
+          globIgnores: ['**/*-cyrillic-*', '**/*-greek-*', 'measure.html', 'assets/{measure,strategy}*'],
+          navigateFallbackDenylist: [/\/measure\.html$/],
+          // Bez tego „Odśwież” nie działa w aplikacji otwartej pierwszy raz.
+          clientsClaim: true,
+        },
+      }),
+      phone && basicSsl(),
+    ],
     build: { rollupOptions: { input: phone ? ['index.html', 'measure.html'] : 'index.html' } },
     // Testy strategii liczą po kilka sekund, a na obciążonym komputerze dłużej niż domyślne 5 s.
     test: { include: ['src/**/*.test.ts'], testTimeout: 30_000 },
