@@ -50,7 +50,7 @@ _SPLINE_SLACK = 0.02
 # Różnicę oczekiwanych punktów do tej wartości traktujemy jak remis.
 _TIE_POINTS = 1e-6
 # Promienie dalsze niż tyle odchyleń pomijamy: strata najwyżej 60 · exp(−32) ≈ 1e-12 pkt.
-_MAX_DISTANCE = 8.0
+MAX_DISTANCE = 8.0
 
 _SCORES = np.array([segment_score(name) for name in SEGMENT_ORDER], dtype=float)
 
@@ -77,7 +77,7 @@ def expected_points(
     for start in range(0, points.shape[0], chunk):
         part = points[start : start + chunk]
         shifts, covs = profiles_at(part, shared, targets, k=k, h=h)
-        probs = segment_probabilities(part + shifts, covs, max_distance=_MAX_DISTANCE)
+        probs = segment_probabilities(part + shifts, covs, max_distance=MAX_DISTANCE)
         out[start : start + chunk] = probs @ _SCORES
     return out
 
