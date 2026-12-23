@@ -47,6 +47,21 @@ function watchFrames(): void {
   requestAnimationFrame(frame)
 }
 
+/**
+ * Czas 3 mln mnożeń w głównym wątku w ms. Z kompilacją JIT to kilka ms, bez niej kilkadziesiąt razy
+ * więcej. Bez JIT działa np. Safari w Trybie blokady, gdzie nie ma też WebAssembly.
+ */
+function speedProbe(): number {
+  const numbers = Float64Array.from({ length: 1000 }, (_, i) => 1 / (i + 1))
+  const begin = performance.now()
+  let sum = 0
+  for (let repeat = 0; repeat < 3000; repeat++) {
+    for (let i = 0; i < numbers.length; i++) sum += numbers[i] * numbers[999 - i]
+  }
+  // Warunek używa sumy, żeby kompilator nie usunął pętli.
+  return sum > 0 ? performance.now() - begin : NaN
+}
+
 interface Run {
   probabilities: number
   programming: number
@@ -80,8 +95,12 @@ const whole = (values: number[]) => values.map((value) => Math.round(value)).joi
 const decimal = (value: number) => value.toFixed(3).replace('.', ',')
 const verdict = (ok: boolean) => (ok ? 'mieści się' : 'NIE MIEŚCI SIĘ')
 
-async function measure(): Promise<string> {
-  const lines = [navigator.userAgent, `Rdzenie: ${navigator.hardwareConcurrency}. Czasy w ms, ${REPEATS} powtórzeń.`]
+async function measure(probe: number): Promise<string> {
+  const lines = [
+    navigator.userAgent,
+    `Rdzenie: ${navigator.hardwareConcurrency}. Czasy w ms, ${REPEATS} powtórzeń.`,
+    `Próba szybkości: ${Math.round(probe)} ms. WebAssembly: ${typeof WebAssembly === 'undefined' ? 'brak' : 'jest'}.`,
+  ]
   let slowest = 0
   for (const item of CASES) {
     const runs: Run[] = []
@@ -116,10 +135,11 @@ startButton.addEventListener('click', async () => {
   taps = slowestTap = slowestFrame = 0
   tapButton.textContent = 'Dotknięcia: 0'
   wasHidden = document.hidden
+  const probe = speedProbe() // przed pomiarem klatek, bo blokuje stronę
   measuring = true
   watchFrames()
   try {
-    report.value = await measure()
+    report.value = await measure(probe)
     status.textContent = 'Koniec. Skopiuj wynik.'
   } catch (error) {
     status.textContent = `Błąd: ${error instanceof Error ? error.message : String(error)}`
