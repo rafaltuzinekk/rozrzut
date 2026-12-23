@@ -30,7 +30,7 @@ export function ExampleScreen() {
         </div>
       </dl>
       <Actions>
-        <a href="#" className="button button-main">
+        <a href="#" className="button">
           Wróć do suwaka
         </a>
       </Actions>

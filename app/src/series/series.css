@@ -255,6 +255,53 @@
   font-size: 30px;
 }
 
+/* Podpowiedź przed pierwszą serią */
+.hint {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+  padding: 20px 20px 16px;
+}
+
+.hint h1 {
+  font: 800 48px/1 var(--numbers);
+  text-wrap: balance;
+}
+
+.hint ol {
+  display: grid;
+  gap: 12px;
+  margin: 0;
+  padding: 0;
+  counter-reset: step;
+  list-style: none;
+}
+
+.hint li {
+  display: grid;
+  grid-template-columns: 44px 1fr;
+  gap: 14px;
+  align-items: center;
+  min-height: 44px;
+  font-size: 20px;
+  counter-increment: step;
+}
+
+.hint li::before {
+  background: var(--deep);
+  font: 800 32px/44px var(--numbers);
+  text-align: center;
+  content: counter(step);
+}
+
+.hint-skip {
+  display: grid;
+  margin-top: auto;
+}
+
 /* Twoje serie */
 .list {
   display: flex;

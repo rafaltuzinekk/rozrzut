@@ -11,7 +11,7 @@ export function StartScreen({ sd, onChange }: { sd: number; onChange: (sd: numbe
       <Scores best={best} t20={t20} />
       <SpreadSlider sd={sd} onChange={onChange} />
       <Actions>
-        <a href="#przyklad" className="button button-main">
+        <a href="#przyklad" className="button">
           Zobacz przykład
         </a>
       </Actions>

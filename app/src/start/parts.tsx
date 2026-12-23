@@ -1,9 +1,13 @@
 // Części wspólne ekranu startowego i przykładu.
 
-import { type ReactNode, useState } from 'react'
+import type { ReactNode } from 'react'
 import { Board, WHOLE_BOARD } from '../board/Board'
 import { type Point, segmentAt } from '../engine/board'
 import type { Cov } from '../engine/profile'
+import { seriesLink } from '../routes'
+import { FULL_SERIES, seriesToResume } from '../series/series'
+import { useSeries } from '../series/useSeries'
+import { targetName } from '../series/words'
 import type { Aim } from './startData'
 import { points } from './words'
 
@@ -51,15 +55,26 @@ export function Scores({ best, t20, children }: Pick<Aim, 'best' | 't20'> & { ch
   )
 }
 
-// Do czasu zapisu serii główny przycisk prowadzi do przykładu albo z powrotem do suwaka.
+/** Główny przycisk prowadzi do niedokończonej serii albo zaczyna nową. */
 export function Actions({ children }: { children: ReactNode }) {
-  const [asked, setAsked] = useState(false)
+  const { all, error } = useSeries()
+  const series = seriesToResume(all ?? [])
+  // Zanim baza odpowie, nie wiadomo, dokąd prowadzi przycisk, więc tylko trzyma miejsce.
+  const waiting = all === null && error === null
   return (
     <div className="actions">
-      <p role="status">{asked && 'Zapis serii będzie w następnej wersji.'}</p>
-      <button type="button" className="button" onClick={() => setAsked(true)}>
-        Zmierz siebie
-      </button>
+      {series && (
+        <p className="resume">
+          {targetName(series.target)}, {series.throws.length} z {FULL_SERIES} lotek
+        </p>
+      )}
+      <a
+        href={series ? seriesLink(series.id) : '#cel'}
+        className="button button-main"
+        style={waiting ? { visibility: 'hidden' } : undefined}
+      >
+        {series ? 'Wróć do serii' : 'Zmierz siebie'}
+      </a>
       {children}
     </div>
   )

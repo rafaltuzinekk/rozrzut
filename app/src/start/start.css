@@ -210,12 +210,18 @@
   padding: 10px 20px 16px;
 }
 
-.actions p {
+.resume {
   grid-column: 1 / -1;
+  font-weight: 600;
 }
 
-.actions p:empty {
-  display: none;
+/* Wiersz z niedokończoną serią zabiera miejsce tarczy, a nie przyciskom. */
+.start:has(.resume) {
+  --around: 464px;
+}
+
+.start-example:has(.resume) {
+  --around: 490px;
 }
 
 .button {

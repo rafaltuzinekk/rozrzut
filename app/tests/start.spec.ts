@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { button, checkLayout, count, darts, link, SCREENS, store, throwAt } from './seriesHelpers'
 
 test('pismo z aplikacji ma polskie litery', async ({ page }) => {
   const elsewhere: string[] = []
@@ -19,12 +20,6 @@ test('pismo z aplikacji ma polskie litery', async ({ page }) => {
   expect(elsewhere).toEqual([])
 })
 
-const SCREENS = [
-  { width: 360, height: 740 },
-  { width: 390, height: 844 },
-  { width: 390, height: 664 },
-  { width: 1440, height: 900 },
-]
 const slider = (page: Page) => page.getByRole('slider', { name: 'Dwie trzecie lotek w kręgu' })
 const score = (page: Page, name: string) => page.locator('.score', { hasText: name }).locator('dd')
 
@@ -54,6 +49,8 @@ for (const screen of SCREENS) {
     await page.setViewportSize(screen)
     await page.goto('./')
     const label = page.locator('.spread-label')
+    // Zapasowy krój ma inną wysokość, więc mierzymy dopiero po wczytaniu właściwego.
+    await page.evaluate(() => document.fonts.ready.then(() => {}))
     const heights: number[] = []
     for (const key of ['Home', 'End']) {
       await slider(page).press(key)
@@ -154,11 +151,99 @@ for (const screen of SCREENS) {
   })
 }
 
-test('„Zmierz siebie” mówi, że zapis serii będzie później', async ({ page }) => {
+const YELLOW = 'rgb(255, 216, 74)'
+
+test('„Zmierz siebie” jest głównym przyciskiem i prowadzi do wyboru celu', async ({ page }) => {
   for (const address of ['./', './#przyklad']) {
     await page.goto(address)
-    await expect(page.getByText('Zapis serii będzie w następnej wersji.')).toHaveCount(0)
-    await page.getByRole('button', { name: 'Zmierz siebie' }).click()
-    await expect(page.getByRole('status')).toHaveText('Zapis serii będzie w następnej wersji.')
+    await expect(page.locator('.actions a').first()).toHaveText('Zmierz siebie')
+    await expect(page.locator('.actions a').first()).toHaveCSS('background-color', YELLOW)
+    await expect(page.locator('.actions a').nth(1)).not.toHaveCSS('background-color', YELLOW)
+    await link(page, 'Zmierz siebie').click()
+    await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
   }
+})
+
+test('start wraca do niedokończonej serii, a po pełnej znów ma „Zmierz siebie”', async ({ page }) => {
+  const [earlier, later] = ['2026-12-20T10:00:00.000Z', '2026-12-21T10:00:00.000Z']
+  await store(
+    page,
+    [
+      { id: 'a', target: 'D16', updated: earlier, throws: darts(5, earlier) },
+      { id: 'b', target: 'BULL', updated: later, throws: darts(98, later) },
+    ],
+    '',
+  )
+  await expect(page.locator('.resume')).toHaveText('Środek, 98 z 99 lotek')
+  await expect(link(page, 'Zmierz siebie')).toHaveCount(0)
+  await link(page, 'Wróć do serii').click()
+  await expect(count(page)).toHaveText('98')
+  await throwAt(page, 0, 0)
+  await page.goBack()
+  await expect(link(page, 'Zmierz siebie')).toBeVisible()
+  await expect(page.locator('.resume')).toHaveCount(0)
+})
+
+for (const screen of SCREENS) {
+  test(`start z niedokończoną serią mieści się na ekranie ${screen.width} × ${screen.height}`, async ({ page }) => {
+    await page.setViewportSize(screen)
+    const time = '2026-12-20T10:00:00.000Z'
+    await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(23, time) }], '')
+    await expect(page.locator('.resume')).toHaveText('T20, 23 z 99 lotek')
+    await checkLayout(page)
+    const range = (await slider(page).boundingBox())!
+    expect(range.y + range.height, 'suwak widać bez przewijania').toBeLessThanOrEqual(screen.height)
+    if (screen.height >= 740) {
+      const main = (await link(page, 'Wróć do serii').boundingBox())!
+      expect(main.y + main.height).toBeLessThanOrEqual(screen.height)
+    }
+  })
+}
+
+const PHONES = {
+  iPhone: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/27.2 Mobile/15E148 Safari/604.1',
+  Android: 'Mozilla/5.0 (Linux; Android 16; Pixel 9) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/146.0.0.0 Mobile Safari/537.36',
+}
+
+for (const [phone, userAgent] of Object.entries(PHONES)) {
+  test.describe(phone, () => {
+    test.use({ userAgent, viewport: { width: 360, height: 740 } })
+
+    test('przed pierwszą serią podpowiada ekran główny, a potem już nie', async ({ page }) => {
+      await page.goto('./')
+      await link(page, 'Zmierz siebie').click()
+      await expect(page.getByRole('heading', { name: 'Najpierw dodaj aplikację do ekranu głównego' })).toBeVisible()
+      const own = phone === 'iPhone' ? '„Do ekranu początkowego”' : '„Zainstaluj aplikację”'
+      await expect(page.getByRole('list')).toContainText(own)
+      await checkLayout(page)
+      await page.locator('.hint-skip button').click()
+      await button(page, 'T20').first().click()
+      await throwAt(page, 0, 103)
+      await link(page, 'Zmień cel').click()
+      await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
+    })
+
+    test('w aplikacji z ekranu głównego nie ma podpowiedzi', async ({ page }) => {
+      await page.addInitScript(() => Object.defineProperty(navigator, 'standalone', { value: true }))
+      await page.goto('./#cel')
+      await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
+    })
+  })
+}
+
+test('nowa seria prosi przeglądarkę o trwały zapis, a odmowa nie przeszkadza', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { asked: 0 })
+    StorageManager.prototype.persist = () => {
+      ;(window as unknown as { asked: number }).asked += 1
+      return Promise.reject(new Error('nie'))
+    }
+  })
+  const errors: Error[] = []
+  page.on('pageerror', (error) => errors.push(error))
+  await page.goto('./#cel')
+  await button(page, 'T20').first().click()
+  await throwAt(page, 0, 103)
+  expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(1)
+  expect(errors).toEqual([])
 })

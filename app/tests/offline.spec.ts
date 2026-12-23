@@ -64,6 +64,20 @@ test('po pierwszym otwarciu aplikacja działa bez serwera', async ({ page }) => 
   expect(fonts).not.toContain('error')
 })
 
+test('seria zapisuje się bez serwera i zostaje po ponownym otwarciu', async ({ page }) => {
+  await server!.close()
+  server = undefined
+  await page.goto(address('#cel'))
+  await page.reload()
+  await page.getByRole('button', { name: 'T20' }).first().click()
+  await page.getByRole('button', { name: 'Odbita' }).click()
+  await expect(page.locator('.count b')).toHaveText('1')
+  await page.reload()
+  await expect(page.locator('.count b')).toHaveText('1')
+  await page.goto(address())
+  await expect(page.getByRole('link', { name: 'Wróć do serii' })).toBeVisible()
+})
+
 test('nowa wersja czeka na przycisk „Odśwież”', async ({ page }) => {
   await serve(NEW_VERSION)
   await page.reload()

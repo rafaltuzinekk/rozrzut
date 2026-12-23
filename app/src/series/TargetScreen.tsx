@@ -1,5 +1,7 @@
+import { useState } from 'react'
 import { TARGETS } from '../engine/board'
 import { draftLink, seriesLink } from '../routes'
+import { InstallHint, needsInstallHint } from './InstallHint'
 import { Problem, storageProblem } from './Problem'
 import { unfinishedToday } from './series'
 import { useSeries } from './useSeries'
@@ -20,6 +22,11 @@ function askToKeepData(): void {
 
 export function TargetScreen({ forceNew }: { forceNew: boolean }) {
   const { all, error } = useSeries()
+  const [skipped, setSkipped] = useState(false)
+
+  if (all === null && error === null) return <main className="targets" />
+  const first = all !== null && all.every(({ throws }) => throws.length === 0)
+  if (first && !skipped && needsInstallHint()) return <InstallHint onSkip={() => setSkipped(true)} />
 
   const choose = (target: string) => {
     const started = forceNew ? undefined : unfinishedToday(all ?? [], target, new Date())
