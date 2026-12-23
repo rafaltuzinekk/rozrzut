@@ -87,6 +87,8 @@ export async function store(page: Page, series: Saved[], hash = '#serie'): Promi
 /** Nic nie wystaje poza ekran, a każdy przycisk i link da się trafić palcem. */
 export async function checkLayout(page: Page): Promise<void> {
   const width = page.viewportSize()!.width
+  // Zapasowy krój jest szerszy, więc ucięte napisy sprawdzamy dopiero po wczytaniu właściwego.
+  await page.evaluate(() => document.fonts.ready.then(() => {}))
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
   const boxes = await page.locator('main a, main button').evaluateAll((all) =>
     all.map((element) => {

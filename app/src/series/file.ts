@@ -24,8 +24,8 @@ function download(file: File): void {
 /**
  * Oddaje plik ze wszystkimi seriami. Zwraca jego nazwę albo null, gdy gracz zamknął udostępnianie.
  *
- * W aplikacji z ekranu głównego iPhone'a pobieranie zawodzi bez błędu, więc tam plik idzie przez
- * udostępnianie. Trzeba je otworzyć od razu po dotknięciu, dlatego serie muszą być już wczytane.
+ * W aplikacji z ekranu głównego iPhone'a pobieranie potrafi zawieść bez błędu (bugs.webkit.org,
+ * zgłoszenie 209407), więc tam plik idzie przez udostępnianie. Trzeba je otworzyć od razu po dotknięciu, dlatego serie muszą być już wczytane.
  */
 export async function saveFile(series: readonly StoredSeries[], now: Date): Promise<string | null> {
   const file = new File([formatThrows(series)], fileName(now), { type: 'text/csv' })

@@ -145,7 +145,7 @@ Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii 
 - W dwóch otwartych kartach każda zmiana dotyczy aktualnego stanu bazy, więc karty nie nadpisują sobie lotek. „Cofnij” usuwa tylko tę lotkę, którą widać.
 - `session_updated_iso` jest zawsze późniejsze niż poprzednie, także po cofnięciu zegara telefonu. Bez tego przy łączeniu starsza kopia mogłaby wygrać z nowszą.
 - Seria cofnięta do zera zostaje na telefonie, ale nie widać jej na liście ani w pliku. Dzięki temu cofnięta lotka nie wraca ze starszej kopii.
-- Na iPhonie aplikacja z ekranu głównego ma osobne dane niż Safari, więc podpowiedź o ekranie głównym pojawia się przed pierwszą serią. Pobieranie pliku zawodzi tam bez komunikatu, dlatego kopię zapisuje się przez udostępnianie.
+- Na iPhonie aplikacja z ekranu głównego ma osobne dane niż Safari, więc podpowiedź o ekranie głównym pojawia się przed pierwszą serią. Według zgłoszeń błędów WebKit pobieranie pliku potrafi tam zawieść bez komunikatu, dlatego kopię zapisuje się przez udostępnianie.
 
 ## Wartości kontrolne
 Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kierunkach, bez przesunięcia:

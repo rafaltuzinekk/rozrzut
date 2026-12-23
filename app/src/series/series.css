@@ -59,6 +59,7 @@
 }
 
 .to-list {
+  flex: none;
   margin-left: auto;
   padding: 0 16px;
   background: var(--deep);
@@ -213,13 +214,14 @@
 
 .targets-top {
   display: flex;
+  gap: 12px;
   align-items: center;
   padding-bottom: 14px;
-  white-space: nowrap;
 }
 
+/* 44 px, żeby tytuł i przycisk mieściły się w jednym wierszu przy 360 px. */
 .targets h1 {
-  font: 800 48px/1 var(--numbers);
+  font: 800 44px/1 var(--numbers);
 }
 
 .targets h2 {

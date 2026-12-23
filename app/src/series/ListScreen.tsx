@@ -25,7 +25,7 @@ export function ListScreen() {
 
   const save = async () => {
     try {
-      const name = await saveFile(series, now)
+      const name = await saveFile(series, new Date())
       setMessage(name && `Plik ${name} jest gotowy.`)
     } catch {
       setMessage('Nie udało się zapisać pliku. Spróbuj jeszcze raz.')
