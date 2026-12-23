@@ -8,10 +8,11 @@ from pathlib import Path
 import numpy as np
 import pytest
 
+from rozrzut.aim import expected_points
 from rozrzut.board import R_BOARD_EDGE, segment_at, single_center, target_center
 from rozrzut.fields import segment_probability_map
 from rozrzut.leg import Estimate, simulate_legs
-from rozrzut.profile import H_DEFAULT_MM, Profile, ProfileError, profile_at
+from rozrzut.profile import H_DEFAULT_MM, Profile, ProfileError, TargetInput, profile_at
 from rozrzut.rules import score_after
 from rozrzut.strategy import (
     Solution,
@@ -183,6 +184,50 @@ def test_evaluate_repeats_values_of_solution() -> None:
     result = evaluate(solution.aim, DRIFTING, {})
     assert result.visits[2:] == pytest.approx(solution.expected_visits[2:], rel=1e-7)
     assert result.darts[2:] == pytest.approx(solution.expected_darts[2:], rel=1e-7)
+
+
+# --- powyżej 170: maksimum oczekiwanych punktów --------------------------------------------
+
+
+def losses_above_170(profile: Profile, targets: TargetInput, step: float) -> np.ndarray:
+    """Strata w podejściach dla startów 171–501, gdy powyżej 170 celujemy w maksimum punktów."""
+    aims = np.concatenate([aim_grid(step), AIMS])
+    best = solve(aims, profile, targets)
+    x, y = aims[expected_points(aims, profile, targets).argmax()].tolist()
+    rule = switch_at(170, lambda *state: (x, y), best.aim)
+    return (evaluate(rule, profile, targets).visits - best.expected_visits)[171:]
+
+
+def assert_points_are_enough(losses: np.ndarray) -> None:
+    assert losses.min() > -1e-6  # najlepszej strategii nie da się poprawić
+    assert losses[-1] < 0.002
+    assert losses.max() < 0.02
+
+
+@pytest.mark.parametrize("sd", [(9.0, 7.0), (20.0, 20.0)], ids=str)
+def test_most_points_are_enough_above_170(sd: tuple[float, float]) -> None:
+    assert_points_are_enough(losses_above_170(Profile.from_sd((0.0, 0.0), sd, 0.0), {}, 12.0))
+
+
+@pytest.mark.slow
+@pytest.mark.parametrize(
+    ("shift", "sd", "corr"),
+    [
+        ((0.0, 0.0), (8.8, 6.2), 0.0),
+        ((0.0, 0.0), (9.0, 7.0), 0.0),
+        ((-6.0, 4.0), (9.0, 7.0), 0.3),
+        ((0.0, 0.0), (14.0, 14.0), 0.0),
+        ((0.0, 0.0), (20.0, 20.0), 0.0),
+        ((0.0, 0.0), (30.0, 30.0), 0.0),
+        ((-9.0, 4.0), (26.0, 36.0), 0.0),
+        ((0.0, 0.0), (40.0, 50.0), 0.0),
+    ],
+    ids=str,
+)
+def test_most_points_are_enough_on_fine_grid(
+    shift: tuple[float, float], sd: tuple[float, float], corr: float
+) -> None:
+    assert_points_are_enough(losses_above_170(Profile.from_sd(shift, sd, corr), {}, 4.0))
 
 
 # --- siatka celów --------------------------------------------------------------------------

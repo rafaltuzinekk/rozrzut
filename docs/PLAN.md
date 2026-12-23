@@ -35,13 +35,13 @@ Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scale
 **Robimy:**
 - Programowanie dynamiczne na stanie (wynik na początku podejścia, obecny wynik, lotki w ręce): dla każdego stanu najlepszy cel, z zasadą „bust” i dozwolonym celowym „bust”.
 - Pomiar: czy osobiste zakończenia do 170 da się policzyć na Twoim telefonie w Web Workerze, w limicie czasu ustalonym na początku etapu.
-- Powyżej 170 najpierw sprawdzenie, czy wystarczy maksymalizacja oczekiwanych punktów. Jeśli tak, tabel nie robimy. Jeśli nie, tabele dla siatki rozrzutów z limitem rozmiaru ustalonym na początku etapu, a aplikacja wybiera najbliższą.
+- Powyżej 170 wystarczy maksymalizacja oczekiwanych punktów, więc tabel nie robimy. Pomiar jest w SPEC, punkt „Strategia 501”.
 - Pojedyncze pola jako cele, z podziałem na część wewnętrzną i zewnętrzną.
 - Porównanie z prostą zasadą „T20, potem tabela checkoutów wygenerowana algorytmem”.
 
-**Powstaje:** `strategy.py`, `engine/scripts/build_strategy_results.py` z porównaniem na danych publicznych, `engine/scripts/build_tables.py` i tabele w `shared/`, jeśli okażą się potrzebne.
+**Powstaje:** `strategy.py`, `engine/scripts/build_strategy_results.py` z porównaniem na danych publicznych, `shared/phone_strategy.json` z przypadkami do sprawdzenia TypeScriptu, obliczenia w `app/src/engine/` i strona pomiarowa.
 **Testy:** przy prawie zerowym rozrzucie 501 kończy się w 3 podejściach, a 170 w jednym. Kontrola rozsądku na 81 środkach pól: dla wybranych rozrzutów większy nie skraca lega. To nie jest ogólna zasada, bo gwarancja wymaga dowolnego wyboru punktu celowania. Wynik obliczeń zgadza się z symulacją w granicach błędu. Gracz z rozrzutem 9 × 7 mm, zostało 17, jedna lotka: przy starcie podejścia od 99 cel S9, przy starcie od 40 celowy „bust”. S9 dotyczy 81 środków pól; na gęstej siatce S9 i S13 są prawie równe, więc sprawdzamy tam tylko, że cel to pojedyncza zostawiająca parzysty wynik. Gorszy profil na D20 nie daje rady „celuj tuż obok D20”.
-**Gotowe:** strategia nie przegrywa z prostą zasadą, a różnica ma podany błąd. Decyzje o liczeniu na telefonie i o tabelach powyżej 170 mają zapisany pomiar.
+**Gotowe:** strategia nie przegrywa z prostą zasadą, a różnica ma podany błąd. Decyzja o liczeniu na telefonie ma zapisany pomiar.
 
 ## 4. Aplikacja
 **Robimy, po jednym ekranie:**

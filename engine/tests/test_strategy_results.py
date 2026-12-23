@@ -8,6 +8,7 @@ from functools import cache
 import build_strategy_results as results_script
 import numpy as np
 import pytest
+from test_strategy import losses_above_170
 
 from rozrzut.diagnostics import VisitBootstrap
 from rozrzut.profile import shared_profile
@@ -88,6 +89,12 @@ def test_coarse_grid_control(results: dict) -> None:
     # Wartości policzone niezależnie na tej samej siatce, z dokładnością do 0,01.
     assert now["t20_above_170"]["501"] == pytest.approx(18.89, abs=0.01)
     assert now["t19_above_170"]["501"] == pytest.approx(18.51, abs=0.01)
+
+
+@pytest.mark.slow
+def test_most_points_are_enough_above_170() -> None:
+    targets = public_bootstrap().full
+    assert losses_above_170(shared_profile(targets), targets, 4.0).max() < 1e-4
 
 
 @pytest.mark.slow

@@ -54,7 +54,18 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      - Telefon liczy starty od 2 do 181. Przy starcie od 171 do 181 można w tym samym podejściu zejść do 170 lub niżej i zrobić „bust”, więc cel zależy od wartości startu. Przy starcie powyżej 181 „bust” z wyniku do 170 nie jest możliwy i obowiązuje cel ze stanu (wynik, wynik, lotki w ręce).
      - Cele telefonu leżą na tej samej tarczy (r ≤ 225,5 mm), ale na rzadszej siatce: co 8 mm razem z 81 środkami pól, potem co 4 i 2 mm wokół użytych punktów. Strata względem siatki zagęszczanej do 1 mm może wynosić najwyżej 0,03 podejścia i 1% dla każdego wyniku od 2 do 170.
      - Limit na telefonie: najwolniejsze z 5 powtórzeń do 3 s, a najdłuższa przerwa między klatkami do 100 ms, żeby strona reagowała na dotyk.
-   - Powyżej 170 najpierw sprawdzamy, czy wystarczy celować w maksimum oczekiwanych punktów. Jeśli tak, tabel nie ma. Jeśli nie, Python liczy tabele dla siatki rozrzutów, a aplikacja bierze najbliższą.
+   - Powyżej 170 celujemy w maksimum oczekiwanych punktów, bez tabel. Strata względem najlepszej strategii, policzona dokładnie na siatce co 4 mm z 81 środkami pól:
+
+     | Rozrzut | Strata w podejściach od 501 | Najgorszy start od 171 do 501 |
+     |---|---|---|
+     | profil autora, 20 × 20, 30 × 30 i 40 × 50 mm | poniżej 0,000001 | poniżej 0,000001 |
+     | 26 × 36 mm, przesunięcie (−9, 4) | 0,00001 | 0,00004 |
+     | 14 × 14 mm | 0,00002 | 0,0005 |
+     | 9 × 7 mm, przesunięcie (−6, 4), korelacja 0,3 | 0,001 | 0,008 |
+     | 9 × 7 mm | 0,0003 | 0,012 |
+     | 8,8 × 6,2 mm | 0,0004 | 0,015 |
+
+     Test pilnuje granic 0,002 podejścia od 501 i 0,02 od dowolnego wyniku. Poniżej ok. 6 mm zasada słabnie: najgorszy start traci 0,05 podejścia przy 5 × 5 mm i 0,15 przy 3 × 3 mm.
    - Python liczy też pełną strategię jako punkt odniesienia dla aplikacji.
    - **Symulacja lega** (jeden gracz): strategia to funkcja (wynik na początku podejścia, obecny wynik, lotki w ręce) → punkt celowania. Musi być deterministyczna, bo wołamy ją raz dla każdego stanu. Punkt celowania dalej niż 1000 mm od środka tarczy jest błędem, bo czas i pamięć całki rosną z odległością. Wynik startowy to liczba całkowita od 2 do 501, inny jest błędem.
    - Lega przerywamy po 1000 podejść. Przerwane legi zostają w wyniku, a ostrzeżenie podaje ich liczbę: oczekiwana liczba lotek i podejść jest wtedy dolnym ograniczeniem, średnia z 3 lotek dotyczy tylko rozegranych podejść, a błąd Monte Carlo tego nie obejmuje.
@@ -126,4 +137,3 @@ Kamera, konta użytkowników, gra online, płatności, zakłady.
 - Jakie k i h w profilu w punkcie celowania? Na start 100 i 30 mm, potem walidacja krzyżowa.
 - Czy rozkład normalny pasuje i czy rozrzut przy środku i przy T20 się różni? Tylko diagnostyka w notatniku: Q-Q odległości Mahalanobisa względem χ²₂, porównanie z t-Studenta, test ilorazu wiarygodności. Wynik nie przełącza modelu automatycznie.
 - Czy telefon policzy osobiste zakończenia dość szybko? Pomiar w etapie 3.
-- Czy powyżej 170 wystarczy maksymalizacja oczekiwanych punktów? Sprawdzenie w etapie 3.
