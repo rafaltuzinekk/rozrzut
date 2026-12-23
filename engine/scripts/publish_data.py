@@ -2,7 +2,8 @@
 
 Uruchomienie z engine/: uv run python scripts/publish_data.py [pliki] [--out plik]
 Bez podanych plików bierze wszystkie data/raw/rzuty-*.csv. Zasady wersji publicznej opisuje
-data/README.md. Przy błędzie w danych istniejący plik publiczny zostaje bez zmian.
+data/README.md. Przy błędzie w danych albo eksporcie bez serii istniejący plik publiczny
+zostaje bez zmian.
 """
 
 import argparse
@@ -61,6 +62,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         text = format_public(series)
     except (ThrowsFileError, MergeError, ValueError) as error:
         print(error, file=sys.stderr)
+        return 1
+    if not series:
+        print("W podanych plikach nie ma żadnej serii, plik publiczny bez zmian.", file=sys.stderr)
         return 1
     _check_same_throws(series, text)
     args.out.parent.mkdir(parents=True, exist_ok=True)

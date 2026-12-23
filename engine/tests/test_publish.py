@@ -146,6 +146,17 @@ def test_script_keeps_old_file_when_input_is_bad(
     assert "many_errors.csv, wiersz" in capsys.readouterr().err
 
 
+def test_script_keeps_old_file_when_export_has_no_series(
+    tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    empty, out = tmp_path / "rzuty-pusty.csv", tmp_path / "rzuty.csv"
+    empty.write_text(RAW.read_text(encoding="utf-8").splitlines()[0] + "\n", encoding="utf-8")
+    out.write_text("stara treść", encoding="utf-8")
+    assert publish_data.main([str(empty), "--out", str(out)]) == 1
+    assert out.read_text(encoding="utf-8") == "stara treść"
+    assert "serii" in capsys.readouterr().err
+
+
 def test_script_without_input_files(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(publish_data, "RAW_DIR", tmp_path)
     assert publish_data.main(["--out", str(tmp_path / "rzuty.csv")]) == 1
