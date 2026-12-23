@@ -54,16 +54,17 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      - Telefon liczy starty od 2 do 181. Przy starcie od 171 do 181 można w tym samym podejściu zejść do 170 lub niżej i zrobić „bust”, więc cel zależy od wartości startu. Przy starcie powyżej 181 „bust” z wyniku do 170 nie jest możliwy i obowiązuje cel ze stanu (wynik, wynik, lotki w ręce).
      - Cele telefonu leżą na tej samej tarczy (r ≤ 225,5 mm), ale na rzadszej siatce: co 8 mm razem z 81 środkami pól, potem co 4 i 2 mm wokół użytych punktów. Strata względem siatki zagęszczanej do 1 mm może wynosić najwyżej 0,03 podejścia i 1,5% dla każdego wyniku od 2 do 170, gdy rozrzut to co najmniej 6 mm w każdej osi, a |korelacja| najwyżej 0,7. Przy węższych rozrzutach i silniejszej korelacji strata może być większa, np. 1,96% przy 3 × 3 mm z przesunięciem (−6, 4) i 2,1% przy 1 × 20 mm. To świadoma decyzja: krok 1 mm albo start od siatki co 4 mm wydłużyłby liczenie każdemu.
      - Przy zagęszczaniu na telefonie stan sprawdza tylko swój poprzedni cel i jego 8 sąsiadów, a gdy krok ma najwyżej 3000 celów, każdy stan sprawdza wszystkie. Największa strata: profil autora 0,003 podejścia (0,04%), 9 × 7 mm z przesunięciem (−6, 4) i korelacją 0,3 0,005 (0,22%), 10 × 20 mm z przesunięciem (−5, 5) i korelacją 0,5 0,004 (0,18%), 14 × 14 mm z przesunięciem (−6, 4) 0,003 (0,12%), 40 × 50 mm 0,002 (0,01%), a poniżej zakresu limitu 5 × 5 mm z przesunięciem (−6, 4) 0,008 (0,44%). Przy granicy 1200 profil 10 × 20 mm tracił 1,28%.
-     - Limit na telefonie: najwolniejsze z 5 powtórzeń do 3 s, a najdłuższa przerwa między klatkami do 100 ms, żeby strona reagowała na dotyk. Pomiar na iPhonie (Safari 27.2, strona przez HTTPS) spełnia oba. Pochodzi sprzed podniesienia granicy z 1200 do 3000 celów, która na komputerze wydłuża liczenie ok. 1,4 raza, więc trzeba go powtórzyć:
+     - Limit na telefonie: najwolniejsze z 5 powtórzeń do 3 s, a najdłuższa przerwa między klatkami do 100 ms, żeby strona reagowała na dotyk. Pomiar na iPhonie (Safari 27.2, strona przez HTTPS) spełnia oba:
 
        | Profil | Najwolniejsze z 5 powtórzeń |
        |---|---|
-       | profil autora | 705 ms |
-       | 9 × 7 mm, przesunięcie (−6, 4), korelacja 0,3 | 715 ms |
-       | 40 × 50 mm | 782 ms |
+       | profil autora | 1043 ms |
+       | 9 × 7 mm, przesunięcie (−6, 4), korelacja 0,3 | 784 ms |
+       | 40 × 50 mm | 1228 ms |
+       | 10 × 20 mm, przesunięcie (−5, 5), korelacja 0,5 | 1132 ms |
 
-       Najdłuższa przerwa między klatkami to 26 ms, a największe opóźnienie dotknięcia 19 ms.
-     - Aplikacja wymaga HTTPS. Na tym samym telefonie przez `http://` w sieci lokalnej te same obliczenia trwały do 32 s, bo Safari nie kompilowało JavaScriptu.
+       Najdłuższa przerwa między klatkami to 28 ms, a największe opóźnienie dotknięcia 19 ms.
+     - Aplikacja wymaga HTTPS. Na tym samym telefonie przez `http://` w sieci lokalnej te obliczenia, jeszcze z granicą 1200 celów, trwały do 32 s, bo Safari nie kompilowało JavaScriptu.
    - Powyżej 170 celujemy w maksimum oczekiwanych punktów, bez tabel. Strata względem najlepszej strategii, policzona dokładnie na siatce co 4 mm z 81 środkami pól:
 
      | Rozrzut | Strata w podejściach od 501 | Najgorszy start od 171 do 501 |
