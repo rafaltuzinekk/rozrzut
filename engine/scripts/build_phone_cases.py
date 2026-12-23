@@ -76,9 +76,26 @@ def _numbers(profile: Profile) -> list[float]:
     return [*profile.shift, *profile.cov]
 
 
-def quick_part(name: str) -> dict:
-    """Wszystko oprócz odniesienia: profile, prawdopodobieństwa i strategia na siatce 8 mm."""
-    shared, targets = profiles()[name]
+def profile_part(shared: Profile, targets: TargetInput) -> dict:
+    return {
+        "shared": _numbers(shared),
+        "targets": {target: [n, *_numbers(profile)] for target, (n, profile) in targets.items()},
+    }
+
+
+def saved_profile(case: dict) -> tuple[Profile, TargetInput]:
+    """Odwrotność profile_part: profil wspólny i profile celów zapisane w pliku."""
+
+    def profile(numbers: list[float]) -> Profile:
+        x, y, *cov = numbers
+        return Profile((x, y), tuple(cov))
+
+    targets = {target: (n, profile(numbers)) for target, (n, *numbers) in case["targets"].items()}
+    return profile(case["shared"]), targets
+
+
+def quick_part(shared: Profile, targets: TargetInput) -> dict:
+    """Profil w punktach, prawdopodobieństwa i strategia na siatce 8 mm."""
     points = np.array(POINTS)
     shifts, covs = profiles_at(points, shared, targets)
     probabilities = segment_probabilities(points + shifts, covs, max_distance=MAX_DISTANCE)
@@ -86,8 +103,6 @@ def quick_part(name: str) -> dict:
     solution = solve(aims, shared, targets, max_score=MAX_SCORE)
     scores = slice(MIN_SCORE, MAX_SCORE + 1)
     return {
-        "shared": _numbers(shared),
-        "targets": {target: [n, *_numbers(profile)] for target, (n, profile) in targets.items()},
         "points": [
             {
                 "point": list(point),
@@ -103,9 +118,8 @@ def quick_part(name: str) -> dict:
     }
 
 
-def reference_visits(name: str) -> list[float]:
+def reference_visits(shared: Profile, targets: TargetInput) -> list[float]:
     """Podejścia na siatce zagęszczanej do 1 mm: względem nich liczymy stratę telefonu."""
-    shared, targets = profiles()[name]
     solution = best_strategy(shared, targets)
     return solution.expected_visits[MIN_SCORE : MAX_SCORE + 1].tolist()
 
@@ -117,13 +131,15 @@ def _dump(results: dict) -> str:
 
 
 def build() -> dict:
-    names = list(profiles())
-    with ProcessPoolExecutor(len(names)) as pool:
-        references = pool.map(reference_visits, names)
-        quick = pool.map(quick_part, names)
+    inputs = profiles()
+    with ProcessPoolExecutor(len(inputs)) as pool:
+        references = pool.map(reference_visits, *zip(*inputs.values(), strict=True))
+        quick = pool.map(quick_part, *zip(*inputs.values(), strict=True))
         cases = {
-            name: {**part, "reference_visits": reference}
-            for name, part, reference in zip(names, quick, references, strict=True)
+            name: {**profile_part(*profile), **part, "reference_visits": reference}
+            for (name, profile), part, reference in zip(
+                inputs.items(), quick, references, strict=True
+            )
         }
     return {
         "note": NOTE,
