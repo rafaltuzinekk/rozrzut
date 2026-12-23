@@ -22,8 +22,8 @@ from functools import cache
 import numpy as np
 from numpy.typing import ArrayLike, NDArray
 
-from rozrzut.aim import MAX_DISTANCE
-from rozrzut.board import SECTORS, single_center, target_center
+from rozrzut.aim import MAX_DISTANCE, smallest_sd
+from rozrzut.board import R_BOARD_EDGE, SECTORS, single_center, target_center
 from rozrzut.fields import SEGMENT_ORDER, segment_probabilities
 from rozrzut.leg import MAX_AIM_MM, Point
 from rozrzut.profile import H_DEFAULT_MM, K_DEFAULT, Profile, TargetInput, profiles_at
@@ -38,6 +38,8 @@ from rozrzut.rules import (
 
 # Różnicę oczekiwanych podejść do tej wartości traktujemy jak remis: wygrywa cel bliżej środka.
 TIE_VISITS = 1e-9
+# Kroki siatki celów: pierwszy na całej tarczy, następne tylko wokół użytych punktów.
+GRID_STEPS_MM = (4.0, 2.0, 1.0)
 
 # Najwięcej punktów jedną lotką. Od wyniku MAX_DART + 2 jedna lotka nie daje „bust”.
 _MAX_DART = 60
@@ -290,3 +292,47 @@ def _expected(visits: NDArray, darts: NDArray, max_score: int) -> Expected:
         values[1], values[max_score + 1 :] = math.nan, math.nan
         out.append(values)
     return Expected(*out)
+
+
+# --- siatka celów --------------------------------------------------------------------------
+
+
+def aim_grid(step: float, radius: float = R_BOARD_EDGE) -> NDArray[np.float64]:
+    """Punkty (n, 2) co step mm w kole o podanym promieniu, ze środkiem tarczy."""
+    if not (step > 0 and radius > 0 and math.isfinite(radius)):
+        raise ValueError("krok i promień siatki muszą być dodatnie")
+    half = math.floor(radius / step)
+    axis = np.arange(-half, half + 1) * step
+    points = np.stack(np.meshgrid(axis, axis, indexing="ij"), axis=-1).reshape(-1, 2)
+    return points[np.hypot(points[:, 0], points[:, 1]) <= radius]
+
+
+def best_strategy(
+    shared: Profile,
+    targets: TargetInput,
+    *,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
+    steps: tuple[float, ...] = GRID_STEPS_MM,
+    radius: float = R_BOARD_EDGE,
+) -> Solution:
+    """Najlepsza strategia z celami na całej tarczy.
+
+    Zaczyna od siatki co steps[0] mm i 81 środków pól, więc nie przegrywa z żadną strategią, która
+    celuje w te środki. Każdy następny krok dokłada 8 sąsiadów punktów, których strategia używa.
+    Zagęszczenie jest lokalne: daje wynik nie gorszy niż rzadsza siatka, ale nie dowodzi, że
+    lepszego punktu nie ma daleko od użytych.
+    """
+    named = np.array(list(named_aims().values()))
+    points = np.concatenate([aim_grid(steps[0], radius), named])
+    smallest_sd(profiles_at(points, shared, targets, k=k, h=h)[1], "strategię na siatce")
+    solution = solve(points, shared, targets, k=k, h=h)
+    for step in steps[1:]:
+        index = solution.table.index
+        used = solution.table.points[np.unique(index[index >= 0])]
+        around = aim_grid(step, 1.5 * step)  # punkt i 8 sąsiadów
+        points = (used[:, None] + around[None]).reshape(-1, 2).round(6)
+        points = points[np.hypot(points[:, 0], points[:, 1]) <= radius]
+        # Użyte punkty bez zaokrąglenia, żeby wynik na pewno się nie pogorszył.
+        solution = solve(np.concatenate([used, points]), shared, targets, k=k, h=h)
+    return solution

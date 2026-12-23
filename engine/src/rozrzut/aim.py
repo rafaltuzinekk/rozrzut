@@ -106,11 +106,18 @@ class AimMap:
     tolerance: float
 
 
-def _smallest_sd(covs: NDArray) -> float:
-    """Najmniejsze odchylenie standardowe w dowolnym kierunku wśród kowariancji (n, 2, 2)."""
+def smallest_sd(covs: NDArray, what: str) -> float:
+    """Najmniejsze odchylenie standardowe w dowolnym kierunku wśród kowariancji (n, 2, 2).
+
+    Poniżej MIN_MAP_SD_MM błąd: czas całki rośnie do godzin. what to nazwa tego, co liczymy.
+    """
     xx, xy, yy = covs[:, 0, 0], covs[:, 0, 1], covs[:, 1, 1]
     smallest = (xx + yy) / 2 - np.hypot((xx - yy) / 2, xy)
-    return math.sqrt(max(float(smallest.min()), 0.0))
+    sd = math.sqrt(max(float(smallest.min()), 0.0))
+    if sd < MIN_MAP_SD_MM * (1 - 1e-9):
+        found, limit = (f"{v:.2f}".replace(".", ",") for v in (sd, MIN_MAP_SD_MM))
+        raise ProfileError(f"najmniejszy rozrzut to {found} mm, a {what} liczymy od {limit} mm")
+    return sd
 
 
 def _best_index(points: NDArray, values: NDArray) -> int:
@@ -167,10 +174,7 @@ def aim_map(
     inside = np.hypot(x, y) <= R_DOUBLE_OUTER
     grid = np.stack([x[inside], y[inside]], axis=1)
 
-    sd = _smallest_sd(profiles_at(grid, shared, targets, k=k, h=h)[1])
-    if sd < MIN_MAP_SD_MM * (1 - 1e-9):
-        found, limit = (f"{v:.2f}".replace(".", ",") for v in (sd, MIN_MAP_SD_MM))
-        raise ProfileError(f"najmniejszy rozrzut to {found} mm, a mapę liczymy od {limit} mm")
+    sd = smallest_sd(profiles_at(grid, shared, targets, k=k, h=h)[1], "mapę")
 
     step = min(_MAX_STEP_MM, sd / _STEPS_PER_SD, h / _STEPS_PER_H)
     if step <= _GRID_MM:
