@@ -1,0 +1,274 @@
+/* Kolejność i wymiary jak we wzorze 390 × 844. --around to wysokość wszystkiego poza tarczą,
+   a --above-buttons bez przycisków. Na niższym ekranie najpierw maleje tarcza, do 300 px, a potem pod
+   krawędź schodzą przyciski, żeby tarcza i suwak były widoczne razem. */
+.start {
+  --around: 430px;
+  --above-buttons: 356px;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: 100svh;
+  margin: 0 auto;
+}
+
+.start-example {
+  --around: 456px;
+}
+
+.start-board {
+  height: max(
+    220px,
+    min(386px, 100svh - var(--around)),
+    min(300px, 100svh - var(--above-buttons))
+  );
+}
+
+.title {
+  padding: 18px 20px 0;
+}
+
+.title h1 {
+  font: 800 48px/1 var(--numbers);
+}
+
+.title p {
+  padding-top: 4px;
+  color: var(--soft);
+}
+
+.scores dl {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+
+.score {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  padding: 0 20px;
+  background: var(--row);
+  font-weight: 600;
+}
+
+.score dd {
+  font: 800 32px/1 var(--numbers);
+}
+
+.score-best {
+  height: 50px;
+  background: var(--mark);
+  color: var(--deep);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.score-best dd {
+  font-size: 40px;
+}
+
+.note {
+  padding: 8px 20px 0;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.note + .note {
+  padding-top: 4px;
+}
+
+.spread-slider {
+  padding: 14px 20px 0;
+}
+
+.spread-label {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.spread-value {
+  font: 800 34px/1 var(--numbers);
+}
+
+/* Uchwyt ma 16 px, a jego pole dotyku 44 px. Dlatego suwak wystaje po 14 px z każdej strony ścieżki. */
+.slider {
+  position: relative;
+  height: 44px;
+}
+
+.slider-track {
+  position: absolute;
+  inset: 18px 0;
+  padding: 0 8px;
+  border: 1px solid var(--edge);
+  border-radius: 4px;
+  background: var(--deep);
+}
+
+.slider-fill {
+  position: relative;
+  height: 100%;
+  background: var(--mark);
+}
+
+.slider-fill::before {
+  position: absolute;
+  inset: 0 100% 0 -8px;
+  border-radius: 3px 0 0 3px;
+  background: var(--mark);
+  content: '';
+}
+
+.slider input {
+  position: absolute;
+  left: -14px;
+  width: calc(100% + 28px);
+  height: 44px;
+  margin: 0;
+  appearance: none;
+  background: transparent;
+  cursor: pointer;
+}
+
+.slider input::-webkit-slider-thumb {
+  width: 44px;
+  height: 44px;
+  border: 14px solid transparent;
+  border-radius: 50%;
+  appearance: none;
+  background: var(--mark) padding-box;
+}
+
+.slider input::-moz-range-thumb {
+  box-sizing: border-box;
+  width: 44px;
+  height: 44px;
+  border: 14px solid transparent;
+  border-radius: 50%;
+  background: var(--mark) padding-box;
+}
+
+.slider-marks {
+  position: relative;
+  height: 34px;
+  margin: 0 8px;
+  color: var(--soft);
+  font-size: 15px;
+}
+
+.slider-mark {
+  position: absolute;
+  padding-top: 8px;
+}
+
+.slider-mark::before {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 2px;
+  height: 8px;
+  background: var(--soft);
+  content: '';
+}
+
+.slider-mark-middle {
+  transform: translateX(-50%);
+}
+
+.slider-mark-middle::before {
+  left: calc(50% - 1px);
+}
+
+.profile {
+  padding: 8px 20px 0;
+}
+
+.profile div {
+  display: flex;
+  justify-content: space-between;
+  padding: 3px 0;
+}
+
+.profile dt {
+  color: var(--soft);
+}
+
+.profile dd {
+  font-weight: 600;
+}
+
+.actions {
+  display: grid;
+  flex: 1;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+  align-content: end;
+  padding: 10px 20px 16px;
+}
+
+.actions p {
+  grid-column: 1 / -1;
+}
+
+.actions p:empty {
+  display: none;
+}
+
+.button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 50px;
+  padding: 0;
+  border: 2px solid var(--edge);
+  background: transparent;
+  color: var(--cream);
+  font: 700 18px var(--text);
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.button-main {
+  border: 0;
+  background: var(--mark);
+  color: var(--deep);
+}
+
+/* Laptop: tarcza po lewej na całą wysokość, reszta po prawej, wyśrodkowana w pionie. */
+@media (min-width: 900px) {
+  .start {
+    display: grid;
+    grid-template-rows: 1fr repeat(2, auto) 1fr;
+    grid-template-columns: minmax(0, 680px) 440px;
+    column-gap: clamp(32px, 5vw, 72px);
+    justify-content: center;
+    max-width: none;
+    padding: 0 24px;
+  }
+
+  .start > * {
+    grid-column: 2;
+  }
+
+  .start-board {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+    width: 100%;
+    height: min(100svh - 48px, 673px);
+  }
+
+  .title {
+    align-self: end;
+    padding: 24px 20px 20px;
+  }
+
+  .actions {
+    align-content: start;
+    padding-top: 20px;
+  }
+}

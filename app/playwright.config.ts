@@ -6,6 +6,7 @@ export const BOARD_PORT = 4175
 
 export default defineConfig({
   testDir: 'tests',
+  fullyParallel: true,
   reporter: 'line',
   use: { baseURL: `http://localhost:${APP_PORT}/rozrzut/`, locale: 'pl-PL' },
   projects: [
