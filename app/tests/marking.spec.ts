@@ -41,6 +41,28 @@ test('lupa idzie za palcem, a puszczenie zapisuje dokładnie ten punkt, który p
   expect(point.map((value) => Math.round(value * 10) / 10)).toEqual(point)
 })
 
+test('zapisuje się punkt z lupy, nawet gdy palec przesunie się przy odrywaniu', async ({ page }) => {
+  await page.locator('.board').evaluate((board) => {
+    board.addEventListener('pointerdown', (event) => {
+      board.setAttribute('data-pointer', String((event as PointerEvent).pointerId))
+    })
+  })
+  const [x, y] = await onScreen(page, 0, 103)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await expect(loupe(page)).toHaveText('T20')
+  await page.locator('.board').evaluate(
+    (board, [clientX, clientY]) => {
+      const pointerId = Number(board.getAttribute('data-pointer'))
+      board.dispatchEvent(new PointerEvent('pointerup', { pointerId, clientX, clientY, isPrimary: true, bubbles: true }))
+    },
+    [x + 12, y + 12],
+  )
+  await expect.poll(() => points(page)).toHaveLength(1)
+  const [point] = await points(page)
+  expect(Math.hypot(point[0], point[1] - 103)).toBeLessThan(1)
+})
+
 test('puszczenie za krawędzią tarczy anuluje punkt', async ({ page }) => {
   await page.mouse.move(...(await onScreen(page, 0, 200)))
   await page.mouse.down()
@@ -74,6 +96,8 @@ test('palec: przesuwanie nie przewija strony, drugi palec i przerwany gest nic n
   const [x, y] = await onScreen(page, 0, -60)
   await touch('touchStart', [{ x, y, id: 1 }])
   for (let step = 1; step <= 8; step++) await touch('touchMove', [{ x, y: y - 17 * step, id: 1 }])
+  // S20 jest pod palcem już krok wcześniej, więc czekamy na ostatni ruch.
+  await expect.poll(async () => (await inLoupe(page))[1]).toBeGreaterThan(97)
   await expect(loupe(page)).toHaveText('S20')
   expect(await page.evaluate(() => scrollY)).toBe(0)
 
