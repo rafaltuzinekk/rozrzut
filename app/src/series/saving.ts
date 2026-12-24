@@ -1,0 +1,59 @@
+// Trwające i nieudane zapisy lotek. Stan jest poza ekranem serii, bo gracz może z niego wyjść, zanim
+// telefon odpowie, a o niezapisanej lotce i tak ma się dowiedzieć.
+
+import { useSyncExternalStore } from 'react'
+import { storageProblem } from './Problem'
+
+/** Po tylu milisekundach bez odpowiedzi telefonu mówimy, że zapis jeszcze trwa. */
+const SLOW_MS = 2000
+
+interface Saving {
+  slow: boolean
+  /** Ostatni nieudany zapis, dopóki gracz go nie zamknie albo nie uda się następna próba. */
+  problem: string | null
+}
+
+let state: Saving = { slow: false, problem: null }
+let slowCount = 0
+let failures = 0
+const listeners = new Set<() => void>()
+
+function publish(change: Partial<Saving>): void {
+  state = { ...state, ...change }
+  for (const listener of listeners) listener()
+}
+
+function subscribe(listener: () => void): () => void {
+  listeners.add(listener)
+  return () => listeners.delete(listener)
+}
+
+export const useSaving = () => useSyncExternalStore(subscribe, () => state)
+export const closeProblem = () => publish({ problem: null })
+
+/** Wykonuje zapis i pilnuje komunikatów o nim. Zwraca, czy się udał. */
+export async function save(action: () => Promise<unknown>, failed: string): Promise<boolean> {
+  const failuresBefore = failures
+  let slow = false
+  const timer = setTimeout(() => {
+    slow = true
+    slowCount += 1
+    publish({ slow: true })
+  }, SLOW_MS)
+  try {
+    await action()
+    // Błąd zapisu, który trwał w tym samym czasie, dotyczy innej lotki, więc zostaje.
+    if (failures === failuresBefore) closeProblem()
+    return true
+  } catch (cause) {
+    failures += 1
+    publish({ problem: `${failed} ${storageProblem(cause)}` })
+    return false
+  } finally {
+    clearTimeout(timer)
+    if (slow) {
+      slowCount -= 1
+      publish({ slow: slowCount > 0 })
+    }
+  }
+}

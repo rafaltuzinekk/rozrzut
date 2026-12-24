@@ -1,16 +1,15 @@
-import { useCallback, useMemo, useState } from 'react'
+import { useCallback, useMemo } from 'react'
 import { targetCenter } from '../engine/board'
 import type { Throw } from '../engine/throws'
 import { parseRoute, seriesLink } from '../routes'
 import { MarkBoard } from './MarkBoard'
 import { BOUNCE, type Mark, OFF_BOARD, segmentName } from './marks'
 import { Problem, storageProblem } from './Problem'
+import { save, useSaving } from './saving'
 import { FULL_SERIES } from './series'
 import { addThrow, undoThrow, useSeries } from './useSeries'
 import { darts, progressWords, targetName } from './words'
 
-/** Po tylu milisekundach bez odpowiedzi telefonu mówimy, że zapis jeszcze trwa. */
-const SLOW_MS = 2000
 const STAGES = [15, 30, FULL_SERIES]
 
 interface SeriesScreenProps {
@@ -21,25 +20,9 @@ interface SeriesScreenProps {
 
 export function SeriesScreen({ id, draft }: SeriesScreenProps) {
   const { all, error } = useSeries()
-  const [problem, setProblem] = useState<string | null>(null)
-  const [slow, setSlow] = useState(false)
+  const { slow } = useSaving()
   const series = all?.find((one) => one.id === id)
   const target = series?.target ?? draft
-
-  const save = useCallback(async (action: () => Promise<unknown>, failed: string) => {
-    const timer = setTimeout(() => setSlow(true), SLOW_MS)
-    try {
-      await action()
-      setProblem(null)
-      return true
-    } catch (cause) {
-      setProblem(`${failed} ${storageProblem(cause)}`)
-      return false
-    } finally {
-      clearTimeout(timer)
-      setSlow(false)
-    }
-  }, [])
 
   const mark = useCallback(
     async (placed: Mark) => {
@@ -53,13 +36,15 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
       const route = parseRoute(location.hash)
       if (saved && isNew && route.screen === 'series' && route.id === id) location.replace(seriesLink(id))
     },
-    [id, target, draft, save],
+    [id, target, draft],
   )
 
   const throws = series?.throws
   const { current, hits, olderHits } = useMemo(() => split(throws ?? []), [throws])
 
-  if (all === null) return <main className="series">{error !== null && <Problem>{storageProblem(error)}</Problem>}</main>
+  const unread = error !== null && <Problem>{storageProblem(error)}</Problem>
+  // Bez aktualnego odczytu nie wiadomo, czy serii nie ma: mogła się właśnie zapisać.
+  if (all === null || (target === undefined && error !== null)) return <main className="series">{unread}</main>
   if (target === undefined) {
     return (
       <main className="series series-gone">
@@ -76,10 +61,9 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
   const last = throws?.at(-1)
   const [goal, left] = progressWords(count)
   const name = targetName(target)
-  const message = slow ? 'Zapis jeszcze trwa. Nie zamykaj aplikacji.' : (problem ?? (error !== null ? storageProblem(error) : null))
   return (
     <main className="series">
-      {message && <Problem onClose={problem && !slow ? () => setProblem(null) : undefined}>{message}</Problem>}
+      {unread}
       <header className="series-top">
         <h1 className={name.length > 3 ? 'target target-long' : 'target'}>
           <span>{name}</span>

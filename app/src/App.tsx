@@ -1,6 +1,7 @@
 import { type ReactNode, useLayoutEffect, useState } from 'react'
 import { parseRoute, useHash } from './routes'
 import { ListScreen } from './series/ListScreen'
+import { SaveNotice } from './series/SaveNotice'
 import { SeriesScreen } from './series/SeriesScreen'
 import { TargetScreen } from './series/TargetScreen'
 import { ExampleScreen } from './start/ExampleScreen'
@@ -32,6 +33,7 @@ export function App() {
     <>
       <UpdateNotice />
       {screen}
+      <SaveNotice />
     </>
   )
 }

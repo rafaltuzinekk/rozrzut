@@ -141,7 +141,7 @@ Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii 
 - Przytrzymanie tarczy pokazuje lupę, a puszczenie zapisuje dokładnie ten punkt, który było w niej widać. Puszczenie dalej niż 225,5 mm od środka anuluje punkt.
 - Punkt zaokrąglamy do 0,1 mm, a dopiero potem wyznaczamy pole, żeby współrzędne i pole w pliku zawsze się zgadzały.
 - Seria powstaje z pierwszą lotką i jest pełna po 99, ale można rzucać dalej. Zmiana celu wraca do niedokończonej serii w ten cel, jeśli ostatnia lotka jest z dzisiaj według zegara telefonu. W innym przypadku zaczyna nową.
-- Każda lotka to osobna transakcja w IndexedDB, a licznik pokazuje tylko potwierdzone lotki. Gdy zapis się nie uda, widać to od razu.
+- Każda lotka to osobna transakcja w IndexedDB, a licznik pokazuje tylko potwierdzone lotki. Gdy zapis się nie uda, widać to od razu, także po wyjściu z serii.
 - W dwóch otwartych kartach każda zmiana dotyczy aktualnego stanu bazy, więc karty nie nadpisują sobie lotek. „Cofnij” usuwa tylko tę lotkę, którą widać.
 - `session_updated_iso` jest zawsze późniejsze niż poprzednie, także po cofnięciu zegara telefonu. Bez tego przy łączeniu starsza kopia mogłaby wygrać z nowszą.
 - Seria cofnięta do zera zostaje na telefonie, ale nie widać jej na liście ani w pliku. Dzięki temu cofnięta lotka nie wraca ze starszej kopii.

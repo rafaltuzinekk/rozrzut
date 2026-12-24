@@ -138,6 +138,58 @@ test('zapis, który skończył się po wyjściu z serii, nie cofa gracza do niej
   await expect(page).toHaveURL(/#serie$/)
 })
 
+/** Następny zapis w bazie się nie uda, a kolejne już tak. */
+const failNextSave = (page: Page) =>
+  page.evaluate(() => {
+    const { put } = IDBObjectStore.prototype
+    IDBObjectStore.prototype.put = () => {
+      IDBObjectStore.prototype.put = put
+      throw new DOMException('brak miejsca', 'QuotaExceededError')
+    }
+  })
+
+test('udany zapis nie zasłania błędu lotki, która zapisywała się obok', async ({ page }) => {
+  await startSeries(page, 'T20')
+  await throwAt(page, 0, 103)
+  await failNextSave(page)
+  await page.evaluate(() => {
+    for (const button of document.querySelectorAll<HTMLButtonElement>('.series-actions button')) {
+      if (button.textContent !== 'Cofnij') button.click()
+    }
+  })
+  await expect(count(page)).toHaveText('2')
+  await page.waitForTimeout(300)
+  await expect(page.getByRole('alert')).toContainText('Lotka nie została zapisana.')
+})
+
+test('nieudany zapis widać także po wyjściu z serii', async ({ page }) => {
+  await startSeries(page, 'T20')
+  await throwAt(page, 0, 103)
+  await holdDatabase(page, 1000)
+  await failNextSave(page)
+  await button(page, 'Odbita').click()
+  await link(page, 'Twoje serie').click()
+  await expect(page.getByRole('alert')).toContainText('Lotka nie została zapisana.')
+  await expect(page.locator('.row')).toHaveText(/^T20.*1$/)
+  await button(page, 'Zamknij').click()
+  await expect(page.getByRole('alert')).toHaveCount(0)
+})
+
+test('gdy lotka się zapisze, a odczyt nie, ekran nie mówi o usuniętej serii', async ({ page }) => {
+  await startSeries(page, 'T20')
+  await page.evaluate(() => {
+    IDBObjectStore.prototype.getAll = () => {
+      throw new DOMException('brak dostępu', 'NotFoundError')
+    }
+  })
+  await button(page, 'Odbita').click()
+  await expect(page).toHaveURL(/#seria\/[^/]+$/)
+  await expect(page.getByRole('alert')).toContainText('Przeglądarka nie daje dostępu do zapisanych danych.')
+  await expect(page.getByRole('heading', { name: 'Tej serii już nie ma' })).toHaveCount(0)
+  await page.reload()
+  await expect(count(page)).toHaveText('1')
+})
+
 test('długi zapis wstrzymuje tarczę, żeby lotka nie zapisała się dwa razy', async ({ page }) => {
   await startSeries(page, 'T20')
   await throwAt(page, 0, 103)
