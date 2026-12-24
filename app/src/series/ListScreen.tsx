@@ -2,7 +2,8 @@ import { type ChangeEvent, type ReactNode, useRef, useState } from 'react'
 import { isApple, isInstalled } from '../device'
 import { compareSeries, type Issue, ThrowsError } from '../engine/throws'
 import { seriesLink } from '../routes'
-import { readFile, saveFile } from './file'
+import { FileUnreadableError, readFile, saveFile } from './file'
+import { askToKeepData } from './keepData'
 import { Problem, storageProblem } from './Problem'
 import type { StoredSeries } from './series'
 import { deleteSeries, importSeries, useSeries } from './useSeries'
@@ -37,9 +38,13 @@ export function ListScreen() {
     if (!file) return
     try {
       const plan = await importSeries(await readFile(file))
+      askToKeepData()
       setMessage(importResult(plan))
     } catch (cause) {
-      setMessage(cause instanceof ThrowsError ? <FileIssues name={file.name} issues={cause.issues} /> : storageProblem(cause))
+      if (cause instanceof ThrowsError) setMessage(<FileIssues name={file.name} issues={cause.issues} />)
+      else if (cause instanceof FileUnreadableError) {
+        setMessage(`Nie udało się odczytać pliku ${file.name}. Jeśli jest w chmurze, najpierw pobierz go na telefon.`)
+      } else setMessage(storageProblem(cause))
     } finally {
       // Bez tego ponowny wybór tego samego pliku nic by nie zrobił.
       field.value = ''

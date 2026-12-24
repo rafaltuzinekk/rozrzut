@@ -25,7 +25,8 @@ function download(file: File): void {
  * Oddaje plik ze wszystkimi seriami. Zwraca jego nazwę albo null, gdy gracz zamknął udostępnianie.
  *
  * W aplikacji z ekranu głównego iPhone'a pobieranie potrafi zawieść bez błędu (bugs.webkit.org,
- * zgłoszenie 209407), więc tam plik idzie przez udostępnianie. Trzeba je otworzyć od razu po dotknięciu, dlatego serie muszą być już wczytane.
+ * zgłoszenie 209407), więc tam plik idzie przez udostępnianie. Trzeba je otworzyć od razu po
+ * dotknięciu, dlatego serie muszą być już wczytane.
  */
 export async function saveFile(series: readonly StoredSeries[], now: Date): Promise<string | null> {
   const file = new File([formatThrows(series)], fileName(now), { type: 'text/csv' })
@@ -42,10 +43,19 @@ export async function saveFile(series: readonly StoredSeries[], now: Date): Prom
   }
 }
 
+/** Telefon nie oddał treści pliku, np. z dysku w chmurze bez internetu. */
+export class FileUnreadableError extends Error {}
+
 /** Serie z pliku albo ThrowsError ze wszystkimi błędami. */
 export async function readFile(file: File): Promise<Series[]> {
   if (file.size > MAX_BYTES) {
     throw new ThrowsError([{ line: null, message: 'plik ma ponad 10 MB, więc to nie jest kopia z tej aplikacji' }])
   }
-  return parseThrows(decodeThrows(await file.arrayBuffer()))
+  let bytes: ArrayBuffer
+  try {
+    bytes = await file.arrayBuffer()
+  } catch (cause) {
+    throw new FileUnreadableError('nie udało się odczytać pliku', { cause })
+  }
+  return parseThrows(decodeThrows(bytes))
 }

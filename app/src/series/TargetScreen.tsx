@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { TARGETS } from '../engine/board'
 import { draftLink, seriesLink } from '../routes'
 import { InstallHint, needsInstallHint } from './InstallHint'
+import { askToKeepData } from './keepData'
 import { Problem, storageProblem } from './Problem'
 import { unfinishedToday } from './series'
 import { useSeries } from './useSeries'
@@ -14,11 +15,6 @@ const GROUPS = [
 ]
 
 const newId = () => `s${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}`
-
-/** Prosi, żeby przeglądarka nie usuwała rzutów sama. Odmowa niczego nie blokuje, bo jest kopia w pliku. */
-function askToKeepData(): void {
-  navigator.storage?.persist?.().catch(() => {})
-}
 
 export function TargetScreen({ forceNew }: { forceNew: boolean }) {
   const { all, error } = useSeries()

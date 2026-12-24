@@ -87,6 +87,31 @@ test('błędny plik nie zmienia zapisanych rzutów i wypisuje błędy jako tekst
   expect(await saved(page)).toEqual(before)
 })
 
+test('plik, którego telefon nie może odczytać, to nie błąd bazy', async ({ page }) => {
+  await page.goto('./#serie')
+  await expect(page.getByText('Nie ma tu jeszcze żadnej serii.')).toBeVisible()
+  await page.evaluate(() => {
+    Blob.prototype.arrayBuffer = () => Promise.reject(new DOMException('', 'NotReadableError'))
+  })
+  await load(page, dataFile('export_b.csv'))
+  await expect(status(page)).toHaveText(/^Nie udało się odczytać pliku export_b\.csv\./)
+})
+
+test('wczytanie pliku prosi przeglądarkę o trwały zapis', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.assign(window, { asked: 0 })
+    StorageManager.prototype.persist = async () => {
+      ;(window as unknown as { asked: number }).asked += 1
+      return true
+    }
+  })
+  await page.goto('./#serie')
+  await expect(page.getByText('Nie ma tu jeszcze żadnej serii.')).toBeVisible()
+  await load(page, dataFile('export_b.csv'))
+  await expect(status(page)).toHaveText('Dodano 3 serie.')
+  expect(await page.evaluate(() => (window as unknown as { asked: number }).asked)).toBe(1)
+})
+
 test('konflikt z tej samej chwili nie zmienia niczego, także innych serii z pliku', async ({ page }) => {
   await store(page, [{ ...series('bbb', 'BULL', 0), updated: '2026-12-20T11:00:02.000Z', throws: darts(2, LONG_AGO) }])
   const before = await saved(page)
