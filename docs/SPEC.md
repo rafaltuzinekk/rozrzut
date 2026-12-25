@@ -80,6 +80,17 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      W(pole) to średnia liczba podejść po tym podejściu: 0, gdy lotka kończy lega, a oczekiwane podejścia od początku podejścia, gdy daje „bust”. W najlepszym celu ta liczba równa się wynikowi strategii. Strategia szuka celu co 2 mm, więc obok niego trafia się punkt odrobinę lepszy (do 0,002 podejścia przy 9 × 7 mm, u autora do 0,0003). Mapa nie schodzi poniżej wyniku strategii: takie punkty dostają jej wartość. Błąd obliczenia w pozostałych to najwyżej 0,005 podejścia.
    - Mapa dla wyniku sięga r ≤ 190 mm, bo najlepszy cel przy podwójnych bywa za drutem. U autora najdalszy leży 188 mm od środka. Cel jeszcze dalszy (przy 40 × 50 mm i wyniku 2 to 197 mm) zostaje poza kolorami mapy, z dokładną wartością. Od 171 najlepszego celu szukamy w r ≤ 170, jak w mapie oczekiwanych punktów. Obok celu podajemy wartość mapy w środku pola z prostej zasady z `leg.json`: pierwsza lotka idzie tam, a następne w swoje najlepsze cele.
    - **Czas na telefonie:** od otwarcia ekranu po nowej lotce do mapy najwyżej 3 s, a po zmianie wyniku 100 ms, dla rozrzutów z limitu strategii (co najmniej 6 mm w każdej osi, |korelacja| do 0,7). Telefon liczy dopiero wtedy, gdy otwarty jest ekran profilu albo mapy, a nie w czasie zapisywania serii.
+     Pomiar na iPhonie (Safari 27.2, strona przez HTTPS, Worker z Bloba) spełnia oba limity. Czas od żądania ekranu do mapy, najwolniejsze z 5 powtórzeń:
+
+     | Rzuty | Do mapy |
+     |---|---|
+     | autor, 495 lotek | 1115 ms |
+     | 9 × 7 mm ze znoszeniem, 99 lotek | 1044 ms |
+     | 40 × 50 mm, 99 lotek | 1216 ms |
+     | 10 × 20 mm ze znoszeniem, 99 lotek | 1170 ms |
+     | 45 × 60 mm, 7 celów i dużo pudeł, 693 lotki | 1464 ms |
+
+     Najwięcej trwa strategia: 965 ms u autora i 1228 ms w ostatnim wierszu. Profil z przedziałami to 33 i 114 ms, a mapa 103 i 107 ms. Zmiana wyniku trwa najdłużej 21 ms, przerwa między klatkami 27 ms, a opóźnienie dotknięcia 20 ms przy 130 dotknięciach.
    - **Czego brakuje do mapy.** Decyduje N, czyli suma n_j celów z profilem, w tej kolejności: N = 0 to brak lotek do profilu, od 1 do 14 za mało lotek (ekran podaje, ilu brakuje do 15), od 15 bez 2 lotek z pozycją w jednym celu brak rozrzutu, a na końcu rozrzut za mały na mapę.
 5. **Strategia 501.** Start bez podwójnej, koniec na podwójnej albo DB. „Bust” (wynik poniżej zera, równy 1 albo zero bez podwójnej) kończy podejście i cofa wynik do stanu z jego początku. `0` i `X` to lotki rzucone za 0. W zapisie gry 501 lotka po wygranej albo po „bust” w tym samym podejściu to błąd. Serii treningowych to nie dotyczy.
    - Stan to (wynik na początku podejścia, obecny wynik, lotki w ręce), bo „bust” cofa do wyniku z początku. Programowanie dynamiczne daje dla każdego stanu cel o minimalnej oczekiwanej liczbie podejść do zera. Celowy „bust” jest dozwolony. Liczba lotek, którą podajemy obok, dotyczy tej samej strategii i nie jest najmniejszą możliwą.
