@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { type Dart, SERIES_CASES, seriesOf } from '../profileCases'
 import { adviceFor, prepareMap } from './aimMap'
-import { type AimingReply, createEngine, type Outcome, stageOf } from './aimingEngine'
-import { mapTargets } from './estimate'
+import { type AimingReply, createEngine, type Outcome } from './aimingEngine'
+import { mapTargets, stageOf } from './estimate'
 import { bestStrategy } from './strategy'
 import type { Series } from './throws'
 

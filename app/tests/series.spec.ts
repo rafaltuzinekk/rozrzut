@@ -12,7 +12,7 @@ test('trzy trafienia, cofnięcie i odświeżenie', async ({ page }) => {
   await throwAt(page, 40, 120)
   await throwAt(page, 0, -200)
   await expect(visit(page)).toHaveText(['T20', 'S1', 'pudło'])
-  await expect(page.locator('.count')).toHaveText('3z 99 lotekzostało 96')
+  await expect(page.locator('.count')).toHaveText('3z 99 lotekod 15 profil wstępny')
   await expect(page.locator('.hit:not(.hit-older)')).toHaveCount(3)
 
   await button(page, 'Cofnij').click()
@@ -51,7 +51,7 @@ test('„Odbita” i „Poza tarczą” nie mają pozycji, a nowe podejście zmn
 test('po 99 lotkach można rzucać dalej', async ({ page }) => {
   const time = new Date().toISOString()
   await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(98, time) }], '#seria/a')
-  await expect(page.locator('.count')).toHaveText('98z 99 lotekzostało 1')
+  await expect(page.locator('.count')).toHaveText('98z 99 lotekdo dokładnego: 1')
   await throwAt(page, 0, 103)
   await expect(page.locator('.count')).toHaveText('99z 99 lotekseria gotowa')
   await throwAt(page, 0, 103)
@@ -59,6 +59,24 @@ test('po 99 lotkach można rzucać dalej', async ({ page }) => {
   expect((await page.locator('.progress-bar i').boundingBox())!.width).toBe(
     (await page.locator('.progress-bar').boundingBox())!.width,
   )
+})
+
+test('etapy liczą cały profil, a znaczniki 15 i 30 są tylko przy jedynej serii', async ({ page }) => {
+  const time = '2026-12-20T10:00:00.000Z'
+  const bounced = { x: null, y: null, segment: 'X', time }
+  const one = { id: 'a', target: 'T20', updated: time, throws: [...darts(14, time), bounced] }
+  const marks = page.locator('.progress-marks span')
+  await store(page, [one], '#seria/a')
+  await expect(page.locator('.count')).toHaveText('15z 99 lotekod 15 profil wstępny')
+  await expect(marks).toHaveText(['15', '30', '99'])
+  await throwAt(page, 0, 103)
+  await expect(page.locator('.count')).toHaveText('16z 99 lotekod 30 profil podstawowy')
+
+  await store(page, [{ id: 'b', target: 'D16', updated: time, throws: darts(50, time) }], '#seria/a')
+  await expect(page.locator('.count')).toHaveText('16z 99 lotekdo dokładnego: 34')
+  await expect(marks).toHaveText(['99'])
+  await store(page, [{ id: 'b', target: 'D16', updated: time, throws: darts(90, time) }], '#seria/a')
+  await expect(page.locator('.count')).toHaveText('16z 99 lotekzostało 83')
 })
 
 test('zmiana celu wraca do niedokończonej serii z dzisiaj, a sama nie zostawia pustych serii', async ({ page }) => {

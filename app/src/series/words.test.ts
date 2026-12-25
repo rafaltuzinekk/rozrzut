@@ -21,9 +21,25 @@ it('podaje dzień, a rok tylko wtedy, gdy jest inny', () => {
 })
 
 it('mówi, ile zostało do pełnej serii', () => {
-  expect(progressWords(23)).toEqual(['z 99 lotek', 'zostało 76'])
-  expect(progressWords(99)).toEqual(['z 99 lotek', 'seria gotowa'])
-  expect(progressWords(103)).toEqual(['lotki', 'seria gotowa'])
+  expect(progressWords(23, 99)).toEqual(['z 99 lotek', 'zostało 76'])
+  expect(progressWords(99, 594)).toEqual(['z 99 lotek', 'seria gotowa'])
+  expect(progressWords(103, 103)).toEqual(['lotki', 'seria gotowa'])
+})
+
+it('dopóki lotek do profilu jest mniej niż 99, mówi o następnym etapie całego profilu', () => {
+  const next = (count: number, profile: number) => progressWords(count, profile)[1]
+  expect([0, 14, 15, 29, 30, 58, 98].map((n) => next(n, n))).toEqual([
+    'od 15 profil wstępny',
+    'od 15 profil wstępny',
+    'od 30 profil podstawowy',
+    'od 30 profil podstawowy',
+    'do dokładnego: 69',
+    'do dokładnego: 41',
+    'do dokładnego: 1',
+  ])
+  expect(next(0, 58), 'liczą się też inne serie').toBe('do dokładnego: 41')
+  // W pełnej serii 3 lotki się odbiły, więc profil czeka jeszcze na 3.
+  expect(progressWords(99, 96)).toEqual(['z 99 lotek', 'do dokładnego: 3'])
 })
 
 it('pyta o usunięcie i podaje wynik wczytania pliku', () => {

@@ -1,5 +1,6 @@
 import { useCallback, useMemo } from 'react'
 import { targetCenter } from '../engine/board'
+import { profileDarts, STAGES } from '../engine/estimate'
 import type { Throw } from '../engine/throws'
 import { Header } from '../Header'
 import { openInstead } from '../history'
@@ -11,8 +12,6 @@ import { save, useSaving } from './saving'
 import { FULL_SERIES } from './series'
 import { addThrow, undoThrow, useSeries } from './useSeries'
 import { darts, progressWords, targetName } from './words'
-
-const STAGES = [15, 30, FULL_SERIES]
 
 interface SeriesScreenProps {
   id: string
@@ -43,6 +42,7 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
 
   const throws = series?.throws
   const { current, hits, olderHits } = useMemo(() => split(throws ?? []), [throws])
+  const profile = useMemo(() => profileDarts(all ?? []), [all])
 
   const unread = error !== null && <Problem>{storageProblem(error)}</Problem>
   // Bez aktualnego odczytu nie wiadomo, czy serii nie ma: mogła się właśnie zapisać.
@@ -71,7 +71,8 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
 
   const count = throws?.length ?? 0
   const last = throws?.at(-1)
-  const [goal, left] = progressWords(count)
+  const [goal, left] = progressWords(count, profile)
+  const only = all.every((one) => one.id === id || one.throws.length === 0)
   const name = targetName(target)
   return (
     <main className="series">
@@ -96,11 +97,14 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
           <i style={{ width: `${Math.min(100, (count / FULL_SERIES) * 100)}%` }} />
         </div>
         <div className="progress-marks" aria-hidden="true">
-          {STAGES.map((stage) => (
-            <span key={stage} style={stage === FULL_SERIES ? undefined : { left: `${(stage / FULL_SERIES) * 100}%` }}>
-              {stage}
-            </span>
-          ))}
+          {/* Etapy dotyczą całego profilu, więc na pasku serii są tylko wtedy, gdy to jedno i to samo. */}
+          {only &&
+            [STAGES.initial, STAGES.basic].map((stage) => (
+              <span key={stage} style={{ left: `${(stage / FULL_SERIES) * 100}%` }}>
+                {stage}
+              </span>
+            ))}
+          <span>{FULL_SERIES}</span>
         </div>
       </section>
       <div className="series-board" inert={slow}>

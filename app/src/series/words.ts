@@ -1,5 +1,6 @@
 // Napisy o seriach po polsku.
 
+import { STAGES } from '../engine/estimate'
 import { FULL_SERIES, type ImportPlan } from './series'
 
 const PLURAL = new Intl.PluralRules('pl-PL')
@@ -40,8 +41,16 @@ export function importResult({ added, updated, unchanged }: Omit<ImportPlan, 'ch
   return `${text[0].toUpperCase()}${text.slice(1)}.`
 }
 
-/** Dwa wiersze obok licznika lotek. */
-export function progressWords(count: number): [string, string] {
-  if (count < FULL_SERIES) return [`z ${FULL_SERIES} lotek`, `zostało ${FULL_SERIES - count}`]
-  return [count === FULL_SERIES ? `z ${FULL_SERIES} lotek` : darts(count).replace(/^\d+ /, ''), 'seria gotowa']
+/** Następny etap profilu albo null, gdy profil jest już dokładny. */
+function nextStage(profile: number): string | null {
+  if (profile < STAGES.initial) return `od ${STAGES.initial} profil wstępny`
+  if (profile < STAGES.basic) return `od ${STAGES.basic} profil podstawowy`
+  return profile < STAGES.full ? `do dokładnego: ${STAGES.full - profile}` : null
+}
+
+/** Dwa wiersze obok licznika lotek. profile to lotki do profilu ze wszystkich serii. */
+export function progressWords(count: number, profile: number): [string, string] {
+  const goal = count <= FULL_SERIES ? `z ${FULL_SERIES} lotek` : darts(count).replace(/^\d+ /, '')
+  const left = count < FULL_SERIES ? `zostało ${FULL_SERIES - count}` : 'seria gotowa'
+  return [goal, nextStage(profile) ?? left]
 }

@@ -3,13 +3,9 @@
 
 import { type Advice, type Aim, adviceFor, type MapModel, placeName, prepareMap, valueAt } from './aimMap'
 import type { Point } from './board'
-import { type Estimate, estimateProfile, mapTargets } from './estimate'
+import { type Estimate, estimateProfile, mapTargets, type Stage, stageOf, STAGES } from './estimate'
 import { bestStrategy, isTooNarrow, smallestSpread } from './strategy'
 import type { Series } from './throws'
-
-/** Od tylu lotek profil jest wstępny, podstawowy i dokładny. */
-export const STAGES = { initial: 15, basic: 30, full: 99 } as const
-export type Stage = keyof typeof STAGES
 
 /** Czas części obliczeń w ms. */
 export interface Timing {
@@ -46,12 +42,6 @@ export type AimingReply =
   | { type: 'advice'; id: number; advice: Advice }
   | { type: 'place'; id: number; place: Aim }
   | { type: 'error'; id: number; message: string }
-
-export function stageOf(n: number): Stage | null {
-  if (n >= STAGES.full) return 'full'
-  if (n >= STAGES.basic) return 'basic'
-  return n >= STAGES.initial ? 'initial' : null
-}
 
 /** Odpowiada na wiadomości i trzyma model ostatniego profilu, żeby zmiana wyniku była szybka. */
 export function createEngine(reply: (message: AimingReply) => void): (request: AimingRequest) => void {

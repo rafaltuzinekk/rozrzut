@@ -11,6 +11,17 @@ import { compareSeries, type Series, visitOf } from './throws'
 const BOUNCED_WARNING_SHARE = 0.05
 /** Krąg serii pokazujemy od tylu lotek bez odbitych. */
 const MIN_CIRCLE_DARTS = 15
+
+/** Od tylu lotek profil jest wstępny, podstawowy i dokładny. */
+export const STAGES = { initial: 15, basic: 30, full: 99 } as const
+export type Stage = keyof typeof STAGES
+
+export function stageOf(n: number): Stage | null {
+  if (n >= STAGES.full) return 'full'
+  if (n >= STAGES.basic) return 'basic'
+  return n >= STAGES.initial ? 'initial' : null
+}
+
 // Korelację w przedziałach przycinamy, żeby atanh było skończone.
 const MAX_ABS_CORR = 0.999
 // Mniejsza zmiana profilu po usunięciu podejścia to zaokrąglenia, a nie niepewność.
@@ -134,9 +145,19 @@ function moments(center: Point, points: readonly Point[]): Profile {
   return { shift, cov: [moment(0, 0), moment(0, 1), moment(1, 1)] }
 }
 
+const hasProfile = ({ points, censored }: Visit) =>
+  points.length >= (censored > 0 ? MIN_POSITIONED_WITH_MISSES : 1)
+
+/** Lotki do profilu, czyli n z estimateProfile, ale bez szacowania. */
+export function profileDarts(series: readonly Series[]): number {
+  const targets = [...visitsByTarget(series).values()].map(pool).filter(hasProfile)
+  return targets.reduce((sum, { points, censored }) => sum + points.length + censored, 0)
+}
+
 /** Profil celu albo null, gdy nie da się go policzyć. */
-function fitTarget(target: string, { points, censored }: Visit, start?: Profile): { profile: Profile; bounds: BoundedParameter[] } | null {
-  if (!points.length || (censored > 0 && points.length < MIN_POSITIONED_WITH_MISSES)) return null
+function fitTarget(target: string, visit: Visit, start?: Profile): { profile: Profile; bounds: BoundedParameter[] } | null {
+  if (!hasProfile(visit)) return null
+  const { points, censored } = visit
   const center = targetCenter(target)
   if (!censored) return { profile: moments(center, points), bounds: [] }
   const { profile, bounds } = censoredFit(center, points, censored, start?.cov ? { ...start, cov: start.cov } : undefined)

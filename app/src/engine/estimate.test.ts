@@ -10,7 +10,7 @@ import {
   SERIES_CASES,
   seriesOf,
 } from '../profileCases'
-import { type Circle, type Estimate, estimateProfile, type ProfileCI, seriesCircle } from './estimate'
+import { type Circle, type Estimate, estimateProfile, profileDarts, type ProfileCI, seriesCircle } from './estimate'
 import { type Profile, spreadOf } from './profile'
 import { parseThrows } from './throws'
 
@@ -163,6 +163,13 @@ describe('profil z serii', () => {
     const misses = named('same pudła w jednym celu')
     expect([misses.n, misses.censored]).toEqual([9, 3])
     expect(estimateProfile([])).toMatchObject({ n: 0, thrown: 0, shared: null, targets: {} })
+  })
+
+  it('liczbę lotek do profilu zna bez szacowania', () => {
+    const cases = [...SERIES_CASES, ...CONTROL_CASES].map(({ series }) => series)
+    for (const series of [...cases, cases.flat(), parseThrows(authorCsv), []]) {
+      expect(profileDarts(series)).toBe(estimateProfile(series).n)
+    }
   })
 
   it('łączy serie w ten sam cel, a podejść z różnych serii nie skleja', () => {
