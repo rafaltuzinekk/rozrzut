@@ -1,0 +1,71 @@
+{
+ "note": "Średnia strata punktów z 3 lotek względem najlepszego celu, z prawdziwym profilem gracza. measured: sam pomiar, cautious: profil ostrożny, typical: mieszanie z rozrzutem 31 mm.",
+ "command": "uv run python scripts/build_cautious_results.py",
+ "settings": {
+  "seed": 1,
+  "players": 400,
+  "throws": [15, 30, 99],
+  "size_mm": [8.0, 50.0],
+  "log_shape": [0.05, 0.22],
+  "corr_sd": 0.15,
+  "corr_limit": 0.6,
+  "drift": 0.2,
+  "weight": 15,
+  "typical_sd_mm": 31.0,
+  "grid_mm": 1.0,
+  "radius_mm": 170.0
+ },
+ "loss": {
+  "15": {
+   "measured": {
+    "mean": 1.463502,
+    "error": 0.080085,
+    "spec_errors": 0.038914
+   },
+   "cautious": {
+    "mean": 0.679238,
+    "error": 0.038349,
+    "spec_errors": -0.025399
+   },
+   "typical": {
+    "mean": 3.210545,
+    "error": 0.195739,
+    "spec_errors": -0.102395
+   }
+  },
+  "30": {
+   "measured": {
+    "mean": 0.676791,
+    "error": 0.038581,
+    "spec_errors": -0.330223
+   },
+   "cautious": {
+    "mean": 0.449552,
+    "error": 0.026192,
+    "spec_errors": -0.681598
+   },
+   "typical": {
+    "mean": 2.277806,
+    "error": 0.139947,
+    "spec_errors": -0.681295
+   }
+  },
+  "99": {
+   "measured": {
+    "mean": 0.220178,
+    "error": 0.012742,
+    "spec_errors": 0.01783
+   },
+   "cautious": {
+    "mean": 0.189061,
+    "error": 0.010901,
+    "spec_errors": -1.093869
+   },
+   "typical": {
+    "mean": 0.447303,
+    "error": 0.028028,
+    "spec_errors": -0.089885
+   }
+  }
+ }
+}

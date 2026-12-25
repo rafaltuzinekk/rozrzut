@@ -40,6 +40,14 @@ uv run python scripts/build_strategy_results.py
 
 Porównanie zakłada, że profil jest poprawny, a przedział obejmuje tylko jego niepewność, nie błąd modelu. Nowe rzuty z 23 grudnia 2026, których jeszcze tu nie ma, sugerują, że model zaniża wynik w T20 (50,2 pkt z 3 lotek wobec przewidywanych 42), więc przewaga T19 nad T20 jest niepewna.
 
+## Symulacja profilu ostrożnego
+`engine/notebooks/cautious_results.json` powtarza symulację 400 graczy z `docs/SPEC.md`: ile punktów z 3 lotek traci cel wybrany po 15, 30 i 99 lotkach. Nie używa rzutów. Po zmianie metody trzeba ją policzyć od nowa (ok. minuty):
+
+```
+cd engine
+uv run python scripts/build_cautious_results.py
+```
+
 ## Przypadki do sprawdzenia TypeScriptu
 `shared/phone_strategy.json` ma wartości z silnika, z którymi porównujemy obliczenia aplikacji: profil autora z `rzuty.csv` i trzy profile wymyślone. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa (ok. pół minuty):
 
