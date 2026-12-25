@@ -17,6 +17,32 @@ export type Targets = Readonly<Record<string, { n: number; profile: Profile }>>
 export const K_DEFAULT = 100
 export const H_DEFAULT_MM = 30
 
+// Tyle lotek „waży” brak znoszenia i kołowy rozrzut w profilu ostrożnym.
+const CAUTIOUS_WEIGHT = 15
+
+/** Rozrzut w poziomie i w pionie oraz korelacja. */
+export function spreadOf([xx, xy, yy]: Cov): { sd: Point; corr: number } {
+  const sd: Point = [Math.sqrt(Math.max(xx, 0)), Math.sqrt(Math.max(yy, 0))]
+  const product = sd[0] * sd[1]
+  return { sd, corr: product > 0 ? Math.min(Math.max(xy / product, -1), 1) : 0 }
+}
+
+/**
+ * Profil wspólny do wyboru celu: bliżej koła i braku znoszenia, tym bardziej, im mniej lotek.
+ *
+ * n to suma lotek celów z profilem, a count liczba tych celów. Wielkość rozrzutu zostaje z pomiaru.
+ */
+export function cautiousProfile(shift: Point, [xx, xy, yy]: Cov, n: number, count: number): Profile & { cov: Cov } {
+  const pull = n / (n + CAUTIOUS_WEIGHT)
+  const dof = n - count
+  const total = dof + CAUTIOUS_WEIGHT
+  const round = (CAUTIOUS_WEIGHT * (xx + yy)) / 2
+  return {
+    shift: [shift[0] * pull, shift[1] * pull],
+    cov: [(dof * xx + round) / total, (dof * xy) / total, (dof * yy + round) / total],
+  }
+}
+
 /** Liczb na punkt w wyniku profilesAt: przesunięcie x i y, kowariancja xx, xy, yy. */
 export const PROFILE_SIZE = 5
 

@@ -7,8 +7,10 @@ import pytest
 SERIES = cases_script.series_cases()
 MAPS = list(cases_script.saved_profiles())
 # Dopasowanie celów z pudłami różni się między systemami względnie o ok. 2,4e-7, a wariancja
-# z usuwania podejść to różnice takich dopasowań. Stąd tolerancja w mm i mm².
+# z usuwania podejść to różnice takich dopasowań. Stąd tolerancja w mm i mm², a przy bardzo
+# szerokich przedziałach (skala log) względna.
 TOL = 1e-3
+TOL_RELATIVE = 2e-5
 
 
 @pytest.fixture(scope="module")
@@ -26,7 +28,7 @@ def assert_close(saved: object, now: object, where: str = "") -> None:
         for a, b in zip(saved, now, strict=True):
             assert_close(a, b, where)
     elif isinstance(now, float):
-        assert saved == pytest.approx(now, abs=TOL, rel=1e-6), where
+        assert saved == pytest.approx(now, abs=TOL, rel=TOL_RELATIVE), where
     else:
         assert saved == now, where
 

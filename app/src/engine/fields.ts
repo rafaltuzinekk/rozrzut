@@ -72,14 +72,20 @@ const INV_SQRT_2PI = 1 / Math.sqrt(2 * Math.PI)
   }
 }
 
-interface Directions {
+export interface Directions {
   x: Float64Array
   y: Float64Array
   weight: Float64Array
 }
 
+/** Liczba przedziałów kąta na sektor: żaden nie jest szerszy niż jedno „kątowe” odchylenie. */
+export function panelsFor(mx: number, my: number, xx: number, xy: number, yy: number): number {
+  const [sdMin, sdMax] = sdRange(xx, xy, yy)
+  return Math.ceil((SECTOR * Math.max(Math.hypot(mx, my), sdMax)) / sdMin)
+}
+
 /** Kierunki i wagi kąta przy danej liczbie przedziałów na sektor, sektor po sektorze. */
-function makeDirections(panels: number, nodes: number): Directions {
+export function makeDirections(panels: number, nodes: number): Directions {
   const rule = gaussLegendre(nodes)
   const half = SECTOR / panels / 2
   const size = SECTORS.length * panels * nodes
@@ -123,7 +129,7 @@ export function segmentProbabilities(
     if (!(sdMin >= MIN_SD_MM && Number.isFinite(sdMax + mx + my))) {
       throw new Error('rozrzut w każdym kierunku musi mieć co najmniej 0,1 mm')
     }
-    const panels = Math.ceil((SECTOR * Math.max(Math.hypot(mx, my), sdMax)) / sdMin)
+    const panels = panelsFor(mx, my, xx, xy, yy)
     let directions = cache.get(panels)
     if (!directions) cache.set(panels, (directions = makeDirections(panels, nodes)))
     addPoint(out, i * COUNT, mx, my, xx, xy, yy, directions, panels * nodes, limit)
