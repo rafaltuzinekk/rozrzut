@@ -5,7 +5,8 @@ Potrzebne po zmianie data/public/rzuty.csv albo metody. To wartości z silnika, 
 kontrola modelu: ta jest w shared/control/.
 
 Profil to [przesunięcie x, y, kowariancja xx, xy, yy] w mm i mm², a przedział [dół, góra] kolejno
-dla: przesunięcie x i y, rozrzut x i y, korelacja. Lotka to [x, y], "X" (odbita) albo "0" (pudło
+dla: przesunięcie x i y, rozrzut x i y, korelacja. Krąg serii to [średnica] albo [średnica, dół,
+góra] w mm, null, gdy serii brakuje rozrzutu. Lotka to [x, y], "X" (odbita) albo "0" (pudło
 bez pozycji), a kolejne trójki to podejścia. Mapy używają profili z shared/phone_strategy.json.
 """
 
@@ -22,7 +23,16 @@ from scipy.special import stdtrit
 
 from rozrzut.aim import aim_map, expected_points
 from rozrzut.board import segment_at, target_center
-from rozrzut.profile import PlayerProfile, Profile, ProfileCI, ProfileError, estimate_profile
+from rozrzut.profile import (
+    Circle,
+    PlayerProfile,
+    Profile,
+    ProfileCI,
+    ProfileError,
+    estimate_profile,
+    series_circle,
+    series_circles,
+)
 from rozrzut.strategy import aim_grid, first_dart_visits, named_aims, solve
 from rozrzut.throws import Series, Throw, read_throws
 
@@ -149,6 +159,17 @@ def profile_dict(result: PlayerProfile) -> dict:
     }
 
 
+def circle_numbers(circle: Circle | None) -> list[float] | None:
+    if circle is None:
+        return None
+    return [circle.value, *((circle.ci.low, circle.ci.high) if circle.ci else ())]
+
+
+def circles_part(series: Sequence[Series]) -> dict[str, list[float] | None]:
+    """Krąg każdej serii, także krótszej niż próg z aplikacji."""
+    return {s.session_id: circle_numbers(series_circle(s)) for s in series}
+
+
 def estimate_part(series: Sequence[Series]) -> dict | None:
     """Wynik silnika albo None, gdy z tych lotek profilu nie da się policzyć."""
     try:
@@ -193,19 +214,22 @@ def saved_profiles() -> dict[str, tuple[Profile, dict]]:
 def author_part() -> dict:
     series = read_throws(DATA_FILE)
     result = estimate_profile(series, intervals="jackknife")
-    return {**profile_dict(result), "best": best_part(result.cautious(), result.inputs())}
+    return {
+        **profile_dict(result),
+        "circles": {name: circle_numbers(c) for name, c in series_circles(series).items()},
+        "best": best_part(result.cautious(), result.inputs()),
+    }
 
 
 def build() -> dict:
     inputs = saved_profiles()
     cases = series_cases()
+    series = [[make_series(t, d) for t, d in case.items()] for case in cases.values()]
     with ProcessPoolExecutor(5) as pool:
         author = pool.submit(author_part)
         columns = list(zip(*inputs.values(), strict=True))
         best, maps = pool.map(best_part, *columns), pool.map(map_part, *columns)
-        expected = pool.map(
-            estimate_part, [[make_series(t, d) for t, d in case.items()] for case in cases.values()]
-        )
+        expected, circles = pool.map(estimate_part, series), pool.map(circles_part, series)
         return {
             "note": NOTE,
             "command": COMMAND,
@@ -214,8 +238,8 @@ def build() -> dict:
             "t_975": {str(dof): float(stdtrit(dof, 0.975)) for dof in T_DOF},
             "author": author.result(),
             "series": [
-                {"name": name, "darts": darts, "expected": result}
-                for (name, darts), result in zip(cases.items(), expected, strict=True)
+                {"name": name, "darts": darts, "expected": result, "circles": own}
+                for (name, darts), result, own in zip(cases.items(), expected, circles, strict=True)
             ],
             "map_points": map_points().tolist(),
             "maps": {

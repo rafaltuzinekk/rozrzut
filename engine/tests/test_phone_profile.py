@@ -50,6 +50,7 @@ def test_series_match_code(saved: dict, index: int) -> None:
     assert_close(case["darts"], darts)
     series = [cases_script.make_series(target, thrown) for target, thrown in darts.items()]
     assert_close(case["expected"], cases_script.estimate_part(series))
+    assert_close(case["circles"], cases_script.circles_part(series))
 
 
 @pytest.mark.parametrize("name", MAPS)
@@ -80,4 +81,8 @@ def test_series_cover_missing_intervals_and_profiles(saved: dict) -> None:
     assert expected["piętnaście celów po jednej lotce"] is None
     five = expected["pięć celów po jednym podejściu"]
     assert five["shared_ci"] is None and len(five["shared"]) == 5
+    circles = {case["name"]: list(case["circles"].values()) for case in saved["series"]}
+    assert circles["same odbite"] == [None]
+    assert [len(circle) for circle in circles["pięć celów po jednym podejściu"]] == [1] * 5
+    assert len(saved["author"]["circles"]) == 5
     assert np.isfinite(expected["ciasna grupa i jedno pudło"]["shared"]).all()

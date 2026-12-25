@@ -13,6 +13,8 @@ from rozrzut.profile import (
     ProfileCI,
     cautious_profile,
     estimate_profile,
+    series_circle,
+    series_circles,
 )
 from rozrzut.throws import Series
 
@@ -55,6 +57,43 @@ def test_control_values(case: dict) -> None:
     cautious = result.cautious()
     assert cautious.shift == pytest.approx(expected["cautious"]["shift"], abs=tolerance)
     assert cautious.cov == pytest.approx(expected["cautious"]["cov"], abs=tolerance)
+
+
+@pytest.mark.parametrize("case", CASES, ids=[case["name"] for case in CASES])
+def test_circle_control_values(case: dict) -> None:
+    for target, visits in case["visits_by_target"].items():
+        series = make_series(target, target, [dart for visit in visits for dart in visit])
+        circle = series_circle(series)
+        assert circle is not None and circle.ci is not None
+        found = {"value": circle.value, "low": circle.ci.low, "high": circle.ci.high}
+        wanted = case["expected"]["targets"][target]["circle"]
+        assert found == pytest.approx(wanted, abs=case["tolerance"]), target
+
+
+def test_circle_needs_fifteen_throws_without_bounced() -> None:
+    fourteen = make_series("a", "T20", [*around("T20", 14, 1), X, X])
+    fifteen = make_series("b", "T20", [*around("T20", 12, 2), MISS, MISS, MISS, X])
+    assert series_circle(fourteen) is not None
+    assert series_circles([fourteen, fifteen]).keys() == {"b"}
+
+
+def test_circle_without_interval() -> None:
+    point = make_series("a", "BULL", [(3.0, 4.0)] * 15)
+    line = make_series("b", "BULL", [(3.0, float(i)) for i in range(15)])
+    one_visit = make_series("c", "BULL", around("BULL", 3, 1))
+    circles = [series_circle(series) for series in (point, line, one_visit)]
+    assert all(circle is not None and circle.ci is None for circle in circles)
+    assert circles[0].value == 0.0
+    # Rozrzut tylko w pionie: 15 kolejnych liczb ma wariancję 20.
+    assert circles[1].value == pytest.approx(3 * math.sqrt(10))
+
+
+def test_no_circle_without_spread() -> None:
+    misses = make_series("a", "D3", [MISS] * 15)
+    assert series_circle(misses) is None
+    assert series_circles([misses]) == {}
+    assert series_circle(make_series("b", "D3", [X, X])) is None
+    assert series_circle(make_series("c", "D3", around("D3", 1, 1))) is None
 
 
 def test_cautious_profile_keeps_size_and_moves_shape_to_circle() -> None:

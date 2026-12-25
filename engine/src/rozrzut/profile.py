@@ -40,6 +40,8 @@ BOUNCED_WARNING_SHARE = 0.05
 CI_MAX_ABS_CORR = 0.999
 # Tyle lotek „waży” brak znoszenia i kołowy rozrzut w profilu ostrożnym.
 CAUTIOUS_WEIGHT = 15
+# Krąg serii pokazujemy od tylu lotek bez odbitych.
+MIN_CIRCLE_THROWS = 15
 # Tyle razy losujemy od nowa jeden cel, zanim uznamy, że losowanie się nie uda.
 _MAX_TARGET_REDRAWS = 1000
 
@@ -392,6 +394,14 @@ class ProfileCI:
     sd_x: Interval
     sd_y: Interval
     corr: Interval
+
+
+@dataclass(frozen=True)
+class Circle:
+    """Średnica w mm kręgu z dwiema trzecimi lotek jednej serii i jej przedział 95%."""
+
+    value: float
+    ci: Interval | None
 
 
 @dataclass(frozen=True)
@@ -820,6 +830,43 @@ def estimate_profile(
         bounced_share=overall,
         warnings=tuple(warnings),
     )
+
+
+def _circle(profile: Profile) -> float:
+    """Średnica 3 · √((σx² + σy²) / 2): przy rozrzucie kołowym obejmuje dwie trzecie lotek."""
+    xx, _, yy = profile._require_cov()
+    return 3 * math.sqrt((xx + yy) / 2)
+
+
+def series_circle(series: Series) -> Circle | None:
+    """Krąg jednej serii albo None, gdy nie da się policzyć jej rozrzutu.
+
+    Przedział liczymy przez usuwanie po jednym podejściu na skali log, z t(0,975; V − 1).
+    """
+    visits = [v for v in _visits_by_target([series]).get(series.target, []) if v.informative]
+    points, n_censored, _ = _pool(visits)
+    profile, _ = _estimate_target(series.target, points, n_censored)
+    if profile is None or profile.cov is None:
+        return None
+    value = _circle(profile)
+    if len(visits) < 2 or _has_zero_spread(profile):
+        return Circle(value, None)
+    reduced = _without_one_visit(series.target, visits, profile)
+    if reduced is None:
+        return Circle(value, None)
+    logs = np.log([_circle(p) for _, p in reduced])
+    error = math.sqrt((len(visits) - 1) * logs.var())
+    if error < 1e-9:
+        return Circle(value, None)
+    half = float(stdtrit(len(visits) - 1, 0.975)) * error
+    return Circle(value, Interval(value * math.exp(-half), value * math.exp(half)))
+
+
+def series_circles(series: Sequence[Series]) -> dict[str, Circle]:
+    """Kręgi serii, które mają co najmniej MIN_CIRCLE_THROWS lotek bez odbitych."""
+    enough = (s for s in series if sum(t.segment != "X" for t in s.throws) >= MIN_CIRCLE_THROWS)
+    circles = {s.session_id: series_circle(s) for s in enough}
+    return {session: circle for session, circle in circles.items() if circle is not None}
 
 
 # --- z samych pól ----------------------------------------------------------------------------
