@@ -233,30 +233,49 @@ export function likelihood(center: Point, points: readonly (readonly number[])[]
   }
 }
 
-/** Rozwiązanie H · d = −g albo null, gdy H nie jest dodatnio określona. */
-function newtonStep(hessian: number[][], gradient: number[], damping: number): number[] | null {
-  const size = gradient.length
-  const root = hessian.map((row) => [...row])
-  for (let i = 0; i < size; i++) {
-    root[i][i] += damping
-    for (let j = 0; j <= i; j++) {
-      let sum = root[i][j]
-      for (let k = 0; k < j; k++) sum -= root[i][k] * root[j][k]
-      if (i !== j) root[i][j] = sum / root[j][j]
-      else if (sum > 1e-12) root[i][i] = Math.sqrt(sum)
-      else return null
+/** Wartości i wektory własne (w kolumnach) macierzy symetrycznej, metodą obrotów Jacobiego. */
+function eigen(matrix: readonly (readonly number[])[]): { values: number[]; vectors: number[][] } {
+  const size = matrix.length
+  const a = matrix.map((row) => [...row])
+  const vectors = a.map((_, i) => a.map((_, j) => (i === j ? 1 : 0)))
+  // Zbiega się kwadratowo: dla 5 × 5 wystarcza kilka przejść.
+  for (let sweep = 0; sweep < 30; sweep++) {
+    let turned = false
+    for (let p = 0; p < size; p++) {
+      for (let q = p + 1; q < size; q++) {
+        if (!(Math.abs(a[p][q]) > 1e-16 * Math.sqrt(Math.abs(a[p][p] * a[q][q])))) continue
+        turned = true
+        const ratio = (a[q][q] - a[p][p]) / (2 * a[p][q])
+        const t = (ratio < 0 ? -1 : 1) / (Math.abs(ratio) + Math.hypot(ratio, 1))
+        const cos = 1 / Math.hypot(t, 1)
+        const sin = t * cos
+        for (const row of [...a, ...vectors]) {
+          ;[row[p], row[q]] = [cos * row[p] - sin * row[q], sin * row[p] + cos * row[q]]
+        }
+        for (let k = 0; k < size; k++) {
+          ;[a[p][k], a[q][k]] = [cos * a[p][k] - sin * a[q][k], sin * a[p][k] + cos * a[q][k]]
+        }
+        a[p][q] = a[q][p] = 0
+      }
     }
+    if (!turned) break
   }
-  const step = gradient.map((g) => -g)
-  for (let i = 0; i < size; i++) {
-    for (let k = 0; k < i; k++) step[i] -= root[i][k] * step[k]
-    step[i] /= root[i][i]
-  }
-  for (let i = size - 1; i >= 0; i--) {
-    for (let k = i + 1; k < size; k++) step[i] -= root[k][i] * step[k]
-    step[i] /= root[i][i]
-  }
-  return step
+  return { values: a.map((row, i) => row[i]), vectors }
+}
+
+/**
+ * Krok Newtona z wielkością krzywizny osobno w każdym kierunku własnym, więc zawsze w dół.
+ *
+ * Przy lotkach prawie w jednej linii krzywizny różnią się tysiące razy, a najmniejsza bywa ujemna.
+ * Jedno tłumienie dla wszystkich kierunków dawało wtedy tak krótkie kroki, że szukanie się nie kończyło.
+ */
+function newtonStep(hessian: number[][], gradient: number[]): number[] {
+  const { values, vectors } = eigen(hessian)
+  const smallest = 1e-12 * Math.max(1, ...values.map(Math.abs))
+  const lengths = values.map(
+    (value, k) => -vectors.reduce((sum, row, i) => sum + row[k] * gradient[i], 0) / Math.max(Math.abs(value), smallest),
+  )
+  return vectors.map((row) => row.reduce((sum, v, k) => sum + v * lengths[k], 0))
 }
 
 /** Minimum lokalne w granicach LOW i HIGH albo null, gdy szukanie się nie zbiegło. */
@@ -275,11 +294,7 @@ function minimize(f: Likelihood, start: number[]): { at: number[]; value: number
       return free.map((j) => (moved[j] - gradient[j]) / DIFFERENCE)
     })
     const hessian = free.map((_, i) => free.map((_, j) => (columns[i][j] + columns[j][i]) / 2))
-    const scale = Math.max(1, ...hessian.map((row, i) => Math.abs(row[i])))
-    let step: number[] | null = null
-    for (let damping = 0; !step; damping = damping ? damping * 10 : scale * 1e-3) {
-      step = newtonStep(hessian, free.map((i) => gradient[i]), damping)
-    }
+    const step = newtonStep(hessian, free.map((i) => gradient[i]))
     const longest = Math.max(...step.map(Math.abs))
     let length = Math.min(1, MAX_STEP / longest)
     let accepted: number[] | null = null

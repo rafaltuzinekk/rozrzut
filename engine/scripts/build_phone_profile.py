@@ -105,6 +105,17 @@ def series_cases() -> dict[str, Darts]:
         "same odbite": {"T20": ["X", "X", "X"]},
         "jedna lotka": {"T20": around("T20", 1)},
         "piętnaście celów po jednej lotce": {target: around(target, 1) for target in singles},
+        # Pudła przy lotkach prawie w jednej linii: wiarygodność ma prawie płaski kierunek.
+        "prawie w jednej linii i pudło, obok dobry cel": {
+            "BULL": [(4.5, 0.7), (2.3, -0.2), (-10.5, -0.7), "0"],
+            "T20": around("T20", 9),
+        },
+        "prawie w pionie i cztery pudła": {
+            "BULL": [(2.3, 21.4), (0.5, -8.5), (0.5, -30.9), (-2.8, -4.5), "0", "0", "0", "0"]
+        },
+        "dokładnie w pionie i dziewięć pudeł": {
+            "D11": [*((3.1, y) for y in (32.7, -8.0, 32.9, -9.6, 27.5)), *["0"] * 9]
+        },
     }
 
 
