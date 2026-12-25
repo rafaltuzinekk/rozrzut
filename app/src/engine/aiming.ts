@@ -13,7 +13,8 @@ export type AimingState =
   /** Trwa liczenie. estimate jest, gdy sam profil jest już gotowy. */
   | { status: 'computing'; estimate: Estimate | null }
   | Outcome
-  | { status: 'error'; message: string }
+  /** estimate jest, gdy profil był już policzony. */
+  | { status: 'error'; message: string; estimate?: Estimate }
 
 export type AimingWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>
 
@@ -45,6 +46,9 @@ export function createAiming(onState: (state: AimingState) => void, start = star
   /** Na co czeka Worker: obliczenia od nowa, zmiana wyniku albo nic. */
   let waiting: 'series' | 'score' | null = null
   let ready: Extract<Outcome, { status: 'ready' }> | null = null
+  /** Ostatni wynik bez mapy. */
+  let withoutMap: Outcome | null = null
+  let estimate: Estimate | null = null
   const places = new Map<number, (place: Aim | null) => void>()
 
   function dropPlaces(): void {
@@ -55,7 +59,7 @@ export function createAiming(onState: (state: AimingState) => void, start = star
   function dropWorker(): void {
     if (worker) worker.onmessage = worker.onerror = null
     worker?.terminate()
-    worker = waiting = ready = key = null
+    worker = waiting = ready = withoutMap = estimate = key = null
     dropPlaces()
   }
 
@@ -69,8 +73,9 @@ export function createAiming(onState: (state: AimingState) => void, start = star
   }
 
   function fail(message: string): void {
+    const known = estimate
     dropWorker()
-    onState({ status: 'error', message })
+    onState(known ? { status: 'error', message, estimate: known } : { status: 'error', message })
   }
 
   function askForScore(): void {
@@ -96,11 +101,17 @@ export function createAiming(onState: (state: AimingState) => void, start = star
     // Spóźniona odpowiedź na poprzednie pytanie.
     if (reply.id !== id || !waiting || reply.type === 'place') return
     if (reply.type === 'error') return fail(reply.message)
-    if (reply.type === 'estimate') return onState({ status: 'computing', estimate: reply.estimate })
+    if (reply.type === 'estimate') {
+      estimate = reply.estimate
+      return onState({ status: 'computing', estimate })
+    }
     waiting = null
-    if (reply.type === 'advice') show(ready!, reply.advice)
-    else if (reply.outcome.status === 'ready') show(reply.outcome, reply.outcome.advice)
-    else onState(reply.outcome)
+    if (reply.type === 'advice') return show(ready!, reply.advice)
+    const { outcome } = reply
+    estimate = outcome.estimate
+    if (outcome.status === 'ready') return show(outcome, outcome.advice)
+    withoutMap = outcome
+    onState(outcome)
   }
 
   function setScore(next: number): void {
@@ -114,13 +125,14 @@ export function createAiming(onState: (state: AimingState) => void, start = star
   return {
     request(series, next) {
       const nextKey = contentKey(series)
+      if (nextKey === key && withoutMap) return onState(withoutMap)
       if (nextKey === key && (waiting || ready)) return setScore(next)
       // Zajęty Worker nie odbiera wiadomości, więc zamiast czekać, zaczynamy w nowym.
       if (waiting) dropWorker()
       dropPlaces()
       key = nextKey
       score = next
-      ready = null
+      ready = withoutMap = estimate = null
       waiting = 'series'
       id += 1
       onState({ status: 'computing', estimate: null })

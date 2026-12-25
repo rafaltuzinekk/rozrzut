@@ -14,6 +14,7 @@ interface Snapshot {
 
 let snapshot: Snapshot = { all: null, error: null }
 const listeners = new Set<() => void>()
+const savedListeners = new Set<() => void>()
 const otherTabs = typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('rozrzut')
 
 function publish(next: Snapshot): void {
@@ -53,12 +54,16 @@ async function change<T>(action: Promise<T>): Promise<T> {
   try {
     const result = await action
     otherTabs?.postMessage('zmiana')
+    for (const listener of savedListeners) listener()
     return result
   } finally {
     // Także po błędzie, bo jego przyczyną bywa zmiana w innej karcie.
     await reload()
   }
 }
+
+/** Woła listener po każdej zmianie zapisanych rzutów w tej karcie. */
+export const onSaved = (listener: () => void) => void savedListeners.add(listener)
 
 export const useSeries = () => useSyncExternalStore(subscribe, () => snapshot)
 

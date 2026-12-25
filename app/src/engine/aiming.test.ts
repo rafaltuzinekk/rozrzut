@@ -166,6 +166,10 @@ describe('obliczenia na żądanie ekranu', () => {
     expect(last()).toMatchObject({ status: 'few', missing: 3 })
     aiming.setScore(40)
     expect(workers[0].sent).toHaveLength(1)
+    // Powrót na ekran też nic nie liczy.
+    aiming.request(structuredClone(first), 40)
+    expect(workers[0].sent).toHaveLength(1)
+    expect(last()).toMatchObject({ status: 'few', missing: 3 })
   })
 
   it('po błędzie następne żądanie zaczyna od nowa', () => {
@@ -177,6 +181,28 @@ describe('obliczenia na żądanie ekranu', () => {
     workers[1].answer({ type: 'error', id: workers[1].sent[0].id, message: 'nie zbiegło się' })
     expect(last()).toEqual({ status: 'error', message: 'nie zbiegło się' })
     expect(workers[1].terminated).toBe(true)
+  })
+
+  it('błąd mapy nie zabiera policzonego profilu', () => {
+    const aiming = create()
+    aiming.request(first, 501)
+    const [{ id }] = workers[0].sent
+    workers[0].answer({ type: 'estimate', id, estimate: { n: 15 } })
+    workers[0].answer({ type: 'error', id, message: 'brak pamięci' })
+    expect(last()).toEqual({ status: 'error', message: 'brak pamięci', estimate: { n: 15 } })
+
+    // Po gotowej mapie profil jest w wyniku, a nie w osobnej wiadomości.
+    aiming.request(first, 501)
+    const again = workers[1].sent[0]
+    workers[1].answer({ type: 'outcome', id: again.id, outcome: { status: 'ready', estimate: { n: 15 }, advice: { score: 501 } } })
+    aiming.setScore(40)
+    workers[1].answer({ type: 'error', id: workers[1].sent[1].id, message: 'brak pamięci' })
+    expect(last()).toEqual({ status: 'error', message: 'brak pamięci', estimate: { n: 15 } })
+
+    // Profil innych rzutów nie zostaje na ekranie.
+    aiming.request(second, 501)
+    workers[2].answer({ type: 'error', id: workers[2].sent[0].id, message: 'brak pamięci' })
+    expect(last()).toEqual({ status: 'error', message: 'brak pamięci' })
   })
 })
 
