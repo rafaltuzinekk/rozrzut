@@ -22,6 +22,21 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      ```
      Na start k = 100 i h = 30 mm. Obie wartości dobierzemy walidacją krzyżową.
    - Mapa, strategia i mecz dostają funkcję: punkt celowania → profil.
+   - **Profil ostrożny** służy w aplikacji tylko do wyboru celu, mapy i strategii. Po 15 lotkach kształt rozrzutu i znoszenie są niepewne, a najlepszy cel mocno od nich zależy. Dlatego w miejsce profilu wspólnego wchodzi:
+     ```
+     przesunięcie · N / (N + 15)
+     ((N − J) · kowariancja wspólna + 15 · s² · I) / (N − J + 15),  s² = (σx² + σy²) / 2
+     ```
+     N to suma n_j, a J to liczba celów z profilem. Wielkość rozrzutu zostaje z pomiaru, a do koła zbliża się tylko kształt. Reguła działa zawsze, więc cel nie skacze na żadnym progu, a przy 693 lotkach zmienia profil o ok. 2%. Profile celów zostają bez zmian. Ekran profilu pokazuje sam pomiar.
+     Symulacja 400 graczy o rozrzucie od 8 do 50 mm, średnia strata punktów z 3 lotek względem najlepszego celu:
+
+     | Lotki | Sam pomiar | Profil ostrożny | Mieszanie z typowym rozrzutem 31 mm |
+     |---|---|---|---|
+     | 15 | 1,46 | 0,68 | 3,23 |
+     | 30 | 0,69 | 0,47 | 2,38 |
+     | 99 | 0,22 | 0,20 | 0,45 |
+
+     Mieszanie z typowym graczem szkodzi, bo rozrzut różnych graczy różni się kilka razy. Na fragmentach serii autora po 15 lotek strata spadła z 1,07 do 0,52 pkt.
 3. **Szacowanie.**
    - Profil celu liczymy ze współrzędnych: średnia i kowariancja z dzielnikiem n − 1.
    - Pudło poza tarczą (`0` bez pozycji) to obserwacja ucięta: wiemy tylko, że r > 225,5 (od środka tarczy). Jeśli takie są, zamiast wzorów liczymy największą wiarygodność. Nie usuwamy ich po cichu. Kowariancję z największej wiarygodności mnożymy przez n/(n − 1), gdzie n to lotki z pozycją plus pudła bez pozycji, żeby bez pudeł zgadzała się ze zwykłym wzorem. Wartości w `shared/control/profile.json` są bez tej poprawki. Ograniczenia: odchylenia standardowe od 2 do 300 mm, |korelacja| ≤ 0,9, przesunięcie do ±225,5 mm w każdej osi. Wynik na ograniczeniu dostaje ostrzeżenie.
@@ -31,6 +46,12 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      oszacowanie ± t(0,975; V − J) · √(V / (V − J)) · odchylenie standardowe losowań
      ```
      Środkiem jest oszacowanie z pełnych danych. Liczymy na skali: przesunięcie bez zmian, log(sd), atanh(korelacja przycięta do ±0,999), a końce wracają do mm i korelacji. V to liczba podejść z co najmniej jedną lotką inną niż `X`, J to liczba celów: dla jednego celu J = 1, dla profilu wspólnego V i J są sumą po celach. Przedziały percentylowe były za wąskie: przy 10 podejściach obejmowały prawdę w 85–90% przypadków zamiast w 95%. Pokrycie sprawdza test `slow`: 1000 symulacji, 10 podejść, każdy parametr między 92,5% a 97,5%.
+   - **Przedziały w aplikacji.** Z pudłami bez pozycji 2000 losowań trwa w Pythonie prawie 4 minuty, więc telefon ich nie robi. Liczy profil od nowa bez każdego podejścia po kolei. Dla celu o V_j podejściach wariancja to
+     ```
+     (V_j − 1) / V_j · Σ (θ_i − średnia θ)²
+     ```
+     na tej samej skali co wyżej. W profilu wspólnym sumujemy wariancje po celach, a cel bez jednego podejścia zachowuje wagi n_j i n_j − 1 z pełnych danych. Bez tego przy 2–5 podejściach w kilku celach przedziały obejmowały prawdę tylko w 74–93% przypadków. Przedział to oszacowanie ± t(0,975; V − J) · √wariancja. V, J i końce przedziału jak w bootstrapie.
+     W symulacji przedziały obejmowały prawdę w 94–96% przypadków, od 1 do 5 celów i od 2 do 66 podejść w celu. Na rzutach autora ich końce różnią się od bootstrapu najwyżej o 0,3 mm. Cel, któremu bez któregoś podejścia brakuje profilu albo rozrzutu, nie ma przedziału i nie wnosi niepewności do wspólnego, a ekran o tym mówi. Wartości kontrolne są w `shared/control/profile_ci.json`.
    - Z samych pól (dane zawodowców): największa wiarygodność, przedziały percentylowe z bootstrapu parametrycznego. Nazwa `S20` nie mówi, czy lotka trafiła w część wewnętrzną, czy zewnętrzną. Jest opcja ustalonego przesunięcia (0, 0) i korelacji 0, potrzebna dla danych zawodowców. Ograniczenia szacowania: przesunięcie ±50 mm w każdej osi, odchylenia standardowe od 2 do 200 mm, |korelacja| ≤ 0,9. Bez nich wynik potrafi uciec do korelacji bliskiej 1. Wynik na ograniczeniu dostaje ostrzeżenie, bo jest granicą szacowania, a nie pomiarem. Wiarygodność miewa kilka maksimów, więc szacowanie zaczyna z kilku punktów siatki przesunięć, a bootstrap z każdego dobrego maksimum na pełnych danych.
    - **Prawdopodobieństwa pól** dla rozkładu normalnego liczy jedna funkcja, z której korzystają szacowanie z pól, ucięte pudła i mapa celowania. Całka w układzie biegunowym o środku w środku tarczy: po promieniu postać zamknięta (exp i Φ), po kącie kwadratura Gaussa–Legendre'a z przedziałami nie szerszymi niż jedno „kątowe” odchylenie standardowe. Błąd na pole najwyżej 1e-9. Duże siatki liczymy porcjami, w granicy ok. 200 MB pamięci, a wynik nie zależy od wielkości porcji. Odchylenia standardowe poniżej 0,1 mm (rozdzielczość zapisu) podnosimy do 0,1 mm.
    - **Przypadki brzegowe:**
@@ -44,6 +65,12 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Mapę składamy z węzłów policzonych dokładnie i splajnu sześciennego. Krok węzłów to mniejsza z wartości σ_min/3 i h/3, ale od 1 do 5 mm, a przy 1 mm splajnu nie ma. σ_min to najmniejszy rozrzut w dowolnym kierunku wśród profili w punktach siatki, już połączonych ze wspólnym, więc cel z 2 lotkami nie blokuje mapy.
    - Gdy σ_min jest poniżej 2 · √(1 − 0,9) ≈ 0,63 mm, mapy nie liczymy i zgłaszamy błąd. To najwęższy kierunek, na jaki pozwalają ograniczenia szacowania: σx = σy = 2 mm i |korelacja| = 0,9. Przy σ_min poniżej ok. 3 mm mapa trwa dziesiątki sekund albo dłużej.
    - Cele gorsze od najlepszego najwyżej o 0,1 pkt na lotkę traktujemy jako prawie równe. Obok jednego najlepszego celu podajemy spójne obszary takich punktów, każdy z polem powierzchni i własnym najlepszym punktem. Wartości w tych obszarach liczymy dokładnie, bez splajnu. Przy remisie wygrywa punkt bliżej środka tarczy.
+   - **Mapa dla wyniku** pokazuje w aplikacji początek podejścia. Od 171 do 501 to oczekiwane punkty z 3 lotek, jedna mapa dla wszystkich wyników. Od 2 do 170 to średnia liczba podejść do zera, gdy pierwsza lotka idzie w dany punkt, a każda następna w swój najlepszy cel:
+     ```
+     1 + Σ P(pole | punkt) · W(pole)
+     ```
+     W(pole) to średnia liczba podejść po tym podejściu: 0, gdy lotka kończy lega, a oczekiwane podejścia od początku podejścia, gdy daje „bust”. W najlepszym celu ta liczba równa się wynikowi strategii.
+   - Mapa dla wyniku sięga r ≤ 190 mm, bo najlepszy cel przy podwójnych bywa za drutem. U autora najdalszy leży 188 mm od środka. Obok celu podajemy wartość w środku pola z prostej zasady z `leg.json`.
 5. **Strategia 501.** Start bez podwójnej, koniec na podwójnej albo DB. „Bust” (wynik poniżej zera, równy 1 albo zero bez podwójnej) kończy podejście i cofa wynik do stanu z jego początku. `0` i `X` to lotki rzucone za 0. W zapisie gry 501 lotka po wygranej albo po „bust” w tym samym podejściu to błąd. Serii treningowych to nie dotyczy.
    - Stan to (wynik na początku podejścia, obecny wynik, lotki w ręce), bo „bust” cofa do wyniku z początku. Programowanie dynamiczne daje dla każdego stanu cel o minimalnej oczekiwanej liczbie podejść do zera. Celowy „bust” jest dozwolony. Liczba lotek, którą podajemy obok, dotyczy tej samej strategii i nie jest najmniejszą możliwą.
    - Cel to punkt na całej tarczy (r ≤ 225,5 mm), a nie nazwa pola, bo punkt wyrównuje znoszenie gracza. Przy podwójnych najlepszy punkt bywa kilka milimetrów za drutem. Mapa oczekiwanych punktów zostaje przy r ≤ 170 mm.
@@ -157,7 +184,7 @@ Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kier
 | 30 mm | 40,9 | 44,2 (okolice T19) |
 | 40 mm | 36,5 | 40,8 (pole 7, w stronę środka) |
 
-Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Dokładne oczekiwane liczby lotek i podejść dla prostej strategii są w `shared/control/leg.json`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`. Najlepsza strategia przy 81 dozwolonych celach i trzech profilach jest w `shared/control/strategy.json`.
+Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Dokładne oczekiwane liczby lotek i podejść dla prostej strategii są w `shared/control/leg.json`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`, a przedziały ufności z aplikacji i profil ostrożny w `shared/control/profile_ci.json`. Najlepsza strategia przy 81 dozwolonych celach i trzech profilach jest w `shared/control/strategy.json`.
 
 Odzyskiwanie profilu: 99 lotek w środek, przesunięcie (4, −7), rozrzut 19 × 26 mm, 200 powtórzeń ze stałym ziarnem. Typowy błąd (RMSE) rozrzutu, osobno dla każdej osi: ze współrzędnych poniżej 3 mm, z samych pól poniżej 4,0 mm. Symulacja z 2000 powtórzeń dała ze współrzędnych 1,4 i 1,8 mm, a z pól 2,4 mm w poziomie i 3,3 mm w pionie (wcześniejsze 2,5 i 3,0 mm opierały się na słabym założeniu o korelacji). Pełna wersja jest testem `slow`. Wersja krótka ma 30 powtórzeń i progi 3 mm dla współrzędnych oraz 5,0 mm dla pól.
 
@@ -165,9 +192,9 @@ Zawodowcy (T20, sezon 2019, źródło w `data/README.md`), przy założeniu celo
 
 ## Wejście do aplikacji
 Nikt nie musi rzucać, żeby zobaczyć, o co chodzi. Ekran startowy daje trzy drogi:
-1. **Zobacz przykład.** Gotowy profil autora i profile zawodowców, od razu z mapą celowania i meczem. Droga dla rekrutera, bez tarczy i bez konta. Na początku jest tam sam profil autora, a mapa, mecz i zawodowcy dochodzą razem z tymi ekranami.
+1. **Zobacz przykład.** Te same ekrany profilu i mapy co u gracza, z rzutami autora z danych publicznych. Droga dla rekrutera, bez tarczy i bez konta. Mecz i zawodowcy dochodzą razem z tymi ekranami.
 2. **Ustaw suwakiem.** Rozrzut równy w obu osiach i bez przesunięcia, od 5 do 60 mm co 1 mm. Obok suwaka podajemy średnicę kręgu z dwiema trzecimi lotek, czyli 3 odchylenia standardowe: 26 mm to krąg 78 mm. Cele i punkty dla wszystkich ustawień liczy wcześniej silnik i zapisuje w `shared/start.json`. Podpisy pod suwakiem są przybliżone: „zawodowiec” to 8 mm, „autor” 31 mm, a „początkujący” 50 mm, przyjęte umownie.
-3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia. Gdy ostatnio zmieniana seria ma mniej niż 99 lotek, przycisk nazywa się „Wróć do serii”, a nad nim jest cel i postęp.
+3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Liczą się wszystkie lotki profilu, bez odbitych, a nie jedna seria. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia. Gdy profil już jest, na starcie zamiast „Zobacz przykład” jest „Twój profil”. Gdy ostatnio zmieniana seria ma mniej niż 99 lotek, przycisk nazywa się „Wróć do serii”, a nad nim jest cel i postęp.
 
 Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ich nie pomylił.
 
@@ -183,7 +210,7 @@ Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ic
 - Start: przykład, suwak celności i pomiar siebie.
 - Zapis serii na rysunku tarczy: lupa, cofanie, odbita, poza tarczą, wybór celu.
 - Profil: rozrzut, przesunięcie, elipsa, niepewność, zmiana w czasie.
-- Gdzie celować: mapa oczekiwanych punktów i zalecany cel dla dowolnego wyniku 2–501, z osobistymi zakończeniami do 170. Użytkownik podaje wynik z początku podejścia i zaznacza kolejne lotki.
+- Gdzie celować: mapa oczekiwanych punktów i zalecany cel dla dowolnego wyniku 2–501, z osobistymi zakończeniami do 170. Użytkownik podaje wynik z początku podejścia, a kolejne lotki zaznacza w grze.
 - Gra: licznik, osobista droga, plan B i szansa na lega po każdej lotce. Rywal to duch z profilem gracza, poziom z suwaka albo zawodowiec.
 - Po legu: wykres szans, lotka lega, tabela statystyk i to, co najbardziej skróci lega.
 - Laboratorium: sprawdzian modelu, testy na rzutach autora, eksperymenty, xŚrednia.

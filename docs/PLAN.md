@@ -62,8 +62,12 @@ W grze gracz widzi licznik i drogę, jak w transmisji z meczu, a nie zdania o ty
 **Gotowe:** serię 99 lotek zapisujesz w aplikacji, a nie na stronie tymczasowej.
 
 ### C. Profil i mapa
-**Robimy:** profil z przedziałami ufności liczony na telefonie, elipsa na tarczy, mapa oczekiwanych punktów i cel dla dowolnego wyniku od 2 do 501. Przy małej liczbie lotek łączymy profil z typowym i mówimy to wprost.
-**Testy:** `shared/control/profile.json` i profil autora zgodne z Pythonem, razem z pudłami bez pozycji.
+**Robimy:** w dwóch krokach, każdy na osobnej gałęzi.
+1. Obliczenia: profil z przedziałami ufności, profil ostrożny i mapa dla wyniku, liczone na telefonie.
+2. Ekrany: „Twój profil” z elipsą i zmianą w czasie, „Gdzie celować” z mapą i celem dla dowolnego wyniku od 2 do 501. Przykład dostaje te same ekrany z rzutami autora.
+
+Przy małej liczbie lotek cel wynika z profilu ostrożnego i mówimy to wprost. Nie mieszamy profilu z typowym graczem, bo w symulacji to pogarszało cel (SPEC, punkt „Profil ostrożny”).
+**Testy:** `shared/control/profile.json`, `shared/control/profile_ci.json` i profil autora zgodne z Pythonem, razem z pudłami bez pozycji. Liczba podejść w najlepszym celu mapy równa się wynikowi strategii.
 **Gotowe:** po 15 lotkach jest profil wstępny i cel, a każda następna lotka je poprawia.
 
 ### D. Szansa na lega
