@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { type Dart, SERIES_CASES, seriesOf } from '../profileCases'
+import { adviceFor, prepareMap } from './aimMap'
 import { type AimingReply, createEngine, type Outcome, stageOf } from './aimingEngine'
+import { mapTargets } from './estimate'
+import { bestStrategy } from './strategy'
 import type { Series } from './throws'
 
 const named = (name: string) => SERIES_CASES.find((item) => item.name === name)!.series
@@ -58,6 +61,30 @@ describe('gotowa mapa', () => {
     expect(outcome.advice).toMatchObject({ score: 40, kind: 'visits' })
     expect(outcome.advice.best.value).toBeGreaterThan(1)
     expect(outcome.advice.map.some((value) => value > outcome.advice.best.value)).toBe(true)
+  })
+
+  it('strategia i mapa biorą profil ostrożny, a nie sam pomiar', () => {
+    // 18 lotek w T20, które znoszą o ok. 25 mm w prawo i 20 mm w dół.
+    const darts = Array.from({ length: 18 }, (_, i): Dart => [
+      Math.round(250 + 150 * Math.sin(5 * i)) / 10,
+      Math.round(830 + 220 * Math.cos(3 * i)) / 10,
+    ])
+    const series = [seriesOf('T20', darts)]
+    const { estimate } = outcomeFor(series).outcome
+    const targets = mapTargets(estimate)
+    const [cautious, measured] = [estimate.cautious!, estimate.shared!].map((profile) =>
+      prepareMap(profile, targets, bestStrategy(profile, targets)),
+    )
+    for (const score of [40, 501]) {
+      const { outcome } = outcomeFor(series, score)
+      if (outcome.status !== 'ready') throw new Error(outcome.status)
+      const { best } = outcome.advice
+      expect(best).toEqual(adviceFor(cautious, score).best)
+      // Sam pomiar dałby tu inny cel i inną wartość, więc zamiana profili nie przejdzie niezauważona.
+      const other = adviceFor(measured, score).best
+      expect(best.point).not.toEqual(other.point)
+      expect(Math.abs(best.value - other.value)).toBeGreaterThan(0.005)
+    }
   })
 
   it('zmienia wynik i podaje wartość w miejscu bez liczenia profilu od nowa', () => {
