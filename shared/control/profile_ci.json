@@ -1,5 +1,5 @@
 {
- "note": "Policzone niezależnie od silnika. Podejście to lista lotek [x, y] w mm od środka tarczy, \"X\" to lotka odbita, a \"0\" pudło bez pozycji. Przedziały 95%: usuwanie po jednym podejściu. cautious to profil wspólny ściągnięty do koła i do braku znoszenia, waga 15.",
+ "note": "Policzone niezależnie od silnika. Podejście to lista lotek [x, y] w mm od środka tarczy, \"X\" to lotka odbita, a \"0\" pudło bez pozycji. Przedziały 95%: usuwanie po jednym podejściu. cautious to profil wspólny ściągnięty do koła i do braku znoszenia, waga 15. circle to średnica kręgu z dwiema trzecimi lotek, 3 · √((σx² + σy²) / 2), z przedziałem liczonym tak samo na skali log.",
  "cases": [
   {
    "name": "jeden cel, niepełne podejście i lotka odbita",
@@ -113,6 +113,11 @@
        "value": 0.112411,
        "low": -0.438736,
        "high": 0.602103
+      },
+      "circle": {
+       "value": 92.181575,
+       "low": 76.531734,
+       "high": 111.031625
       }
      }
     },
@@ -350,6 +355,11 @@
        "value": 0.122689,
        "low": -0.595359,
        "high": 0.731779
+      },
+      "circle": {
+       "value": 96.493602,
+       "low": 57.575014,
+       "high": 161.719719
       }
      },
      "T19": {
@@ -379,6 +389,11 @@
        "value": 0.32956,
        "low": -0.656169,
        "high": 0.899716
+      },
+      "circle": {
+       "value": 76.960045,
+       "low": 36.081579,
+       "high": 164.151586
       }
      },
      "BULL": {
@@ -408,6 +423,11 @@
        "value": 0.006527,
        "low": -1.0,
        "high": 1.0
+      },
+      "circle": {
+       "value": 40.928859,
+       "low": 3.660171,
+       "high": 457.675751
       }
      }
     },
@@ -652,6 +672,11 @@
        "value": -0.09069,
        "low": -0.56495,
        "high": 0.4286
+      },
+      "circle": {
+       "value": 103.199014,
+       "low": 79.026674,
+       "high": 134.765085
       }
      },
      "T20": {
@@ -681,6 +706,11 @@
        "value": -0.39939,
        "low": -0.8322,
        "high": 0.33587
+      },
+      "circle": {
+       "value": 100.869653,
+       "low": 60.901458,
+       "high": 167.068033
       }
      }
     },

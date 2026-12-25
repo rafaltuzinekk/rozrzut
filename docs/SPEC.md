@@ -60,6 +60,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      ```
      na tej samej skali co wyżej. W profilu wspólnym sumujemy wariancje po celach, a cel bez jednego podejścia zachowuje wagi n_j i n_j − 1 z pełnych danych. Bez tego przy 2–5 podejściach w kilku celach przedziały obejmowały prawdę tylko w 74–93% przypadków. Przedział to oszacowanie ± t(0,975; V − J) · √wariancja. Końce przedziału jak w bootstrapie, a V i J liczymy tylko z celów, które mają przedział.
      W symulacji przedziały obejmowały prawdę w 94–96% przypadków, od 1 do 5 celów i od 2 do 66 podejść w celu. Na rzutach autora ich końce różnią się od bootstrapu najwyżej o 0,3 mm. Cel, któremu bez któregoś podejścia brakuje profilu albo rozrzutu, nie ma przedziału i nie wnosi niepewności do wspólnego, a ekran o tym mówi. Gdy żaden cel nie ma przedziału, np. po jednym podejściu w pięć celów, nie ma go też profil wspólny, ale cel i mapa działają. Wartości kontrolne są w `shared/control/profile_ci.json`.
+   - **Krąg serii.** Zmianę w czasie pokazuje średnica kręgu z dwiema trzecimi lotek, 3 · √((σx² + σy²) / 2), osobno dla każdej serii, która ma co najmniej 15 lotek bez odbitych. Przedział liczymy jak wyżej, przez usuwanie po jednym podejściu na skali log, z t(0,975; V − 1). Wartości kontrolne to pole `circle` w `shared/control/profile_ci.json`. Wykres niczego nie rozstrzyga: różnicę między dniami sprawdza test w laboratorium.
    - Z samych pól (dane zawodowców): największa wiarygodność, przedziały percentylowe z bootstrapu parametrycznego. Nazwa `S20` nie mówi, czy lotka trafiła w część wewnętrzną, czy zewnętrzną. Jest opcja ustalonego przesunięcia (0, 0) i korelacji 0, potrzebna dla danych zawodowców. Ograniczenia szacowania: przesunięcie ±50 mm w każdej osi, odchylenia standardowe od 2 do 200 mm, |korelacja| ≤ 0,9. Bez nich wynik potrafi uciec do korelacji bliskiej 1. Wynik na ograniczeniu dostaje ostrzeżenie, bo jest granicą szacowania, a nie pomiarem. Wiarygodność miewa kilka maksimów, więc szacowanie zaczyna z kilku punktów siatki przesunięć, a bootstrap z każdego dobrego maksimum na pełnych danych.
    - **Prawdopodobieństwa pól** dla rozkładu normalnego liczy jedna funkcja, z której korzystają szacowanie z pól, ucięte pudła i mapa celowania. Całka w układzie biegunowym o środku w środku tarczy: po promieniu postać zamknięta (exp i Φ), po kącie kwadratura Gaussa–Legendre'a z przedziałami nie szerszymi niż jedno „kątowe” odchylenie standardowe. Błąd na pole najwyżej 1e-9. Duże siatki liczymy porcjami, w granicy ok. 200 MB pamięci, a wynik nie zależy od wielkości porcji. Odchylenia standardowe poniżej 0,1 mm (rozdzielczość zapisu) podnosimy do 0,1 mm.
    - **Przypadki brzegowe:**
@@ -195,6 +196,22 @@ Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii 
 - Seria cofnięta do zera zostaje na telefonie, ale nie widać jej na liście ani w pliku. Dzięki temu cofnięta lotka nie wraca ze starszej kopii.
 - Na iPhonie aplikacja z ekranu głównego ma osobne dane niż Safari, więc podpowiedź o ekranie głównym pojawia się przed pierwszą serią. Według zgłoszeń błędów WebKit pobieranie pliku potrafi tam zawieść bez komunikatu, dlatego kopię zapisuje się przez udostępnianie.
 
+## Ekrany profilu i mapy
+- „Twój profil” i „Gdzie celować” działają na wszystkich seriach z telefonu. Przykład to te same dwa ekrany z rzutami autora z `data/public/rzuty.csv`, wbudowanymi w aplikację. Tytuł „Profil autora” zamiast „Twój profil” i podtytuł mapy, na przykład „Profil autora, 495 lotek”, mówią, czyje to dane.
+- Liczenie startuje po otwarciu ekranu. Profil pojawia się od razu, a mapa ok. sekundy później. Przejście między profilem a mapą ani powrót na nie nie liczy niczego od nowa, dopóki nie zmienią się rzuty.
+- Etapy (15, 30 i 99) dotyczą lotek całego profilu, bez odbitych. Dopóki jest ich mniej niż 99, w serii obok licznika widać następny etap: „od 15 profil wstępny”, „od 30 profil podstawowy”, „do dokładnego: 41”. Potem zostaje sam postęp serii. Znaczniki 15 i 30 pod paskiem serii są tylko wtedy, gdy cały profil to ta jedna seria.
+- Poniżej 15 lotek ekran profilu pokazuje trafienia i liczbę brakujących lotek, bez rozrzutu i znoszenia. Od 15 do 98 lotek ma zdanie o tym, że cel liczymy ostrożnie.
+- Na mapie przykładu, przy wyniku od 171, jest zdanie, że w serii z 23 grudnia, której model nie widział, autor zdobywał w T20 średnio 50,2 punktu z trzech lotek, więc więcej, niż przewiduje mapa.
+- Pole „Zostało” przyjmuje liczby od 2 do 501. Przy innej liczbie mapa zostaje bez zmian, a pod polem jest podpowiedź. Przyciski − i + zatrzymują się na 2 i 501.
+- W czasie przesuwania palca po mapie widać wartość z mapy, a po puszczeniu dokładną. Zmiana wyniku usuwa dotknięte miejsce.
+- Mapa przykładu zaczyna od 501, a mapa gracza od ostatnio wybranego wyniku.
+
+## Przechodzenie między ekranami
+- Każdy ekran poza startem ma w lewym górnym rogu strzałkę „Wstecz”, bo aplikacja otwarta z ekranu głównego iPhone’a nie ma przycisków przeglądarki.
+- Strzałka prowadzi na poprzedni ekran, tak samo jak „wstecz” w przeglądarce. Gdy poprzedniego ekranu nie ma, na przykład po wejściu z linku, prowadzi na ekran nadrzędny: z serii na listę serii, z mapy na profil, którego dotyczy, a z pozostałych ekranów na start.
+- Po powrocie ekran jest przewinięty tam, gdzie był, a profil pokazuje ten sam cel. Profil otwarty od nowa zaczyna od „Razem” i od góry.
+- Wybór celu nie zostaje w historii: z nowej serii strzałka prowadzi na ekran sprzed wyboru. Gdy gracz wybierze ten sam cel i wróci do tej samej serii, w historii nie przybywa wpisu.
+
 ## Wartości kontrolne
 Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kierunkach, bez przesunięcia:
 
@@ -215,7 +232,7 @@ Zawodowcy (T20, sezon 2019, źródło w `data/README.md`), przy założeniu celo
 Nikt nie musi rzucać, żeby zobaczyć, o co chodzi. Ekran startowy daje trzy drogi:
 1. **Zobacz przykład.** Te same ekrany profilu i mapy co u gracza, z rzutami autora z danych publicznych. Droga dla rekrutera, bez tarczy i bez konta. Mecz i zawodowcy dochodzą razem z tymi ekranami.
 2. **Ustaw suwakiem.** Rozrzut równy w obu osiach i bez przesunięcia, od 5 do 60 mm co 1 mm. Obok suwaka podajemy średnicę kręgu z dwiema trzecimi lotek, czyli 3 odchylenia standardowe: 26 mm to krąg 78 mm. Cele i punkty dla wszystkich ustawień liczy wcześniej silnik i zapisuje w `shared/start.json`. Podpisy pod suwakiem są przybliżone: „zawodowiec” to 8 mm, „autor” 31 mm, a „początkujący” 50 mm, przyjęte umownie.
-3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Liczą się wszystkie lotki profilu, bez odbitych, a nie jedna seria. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia. Gdy profil już jest, na starcie zamiast „Zobacz przykład” jest „Twój profil”. Gdy ostatnio zmieniana seria ma mniej niż 99 lotek, przycisk nazywa się „Wróć do serii”, a nad nim jest cel i postęp.
+3. **Zmierz siebie.** Od 15 lotek profil wstępny, od 30 podstawowy, od 99 dokładny. Zawsze z przedziałem niepewności. Liczą się wszystkie lotki profilu, bez odbitych, a nie jedna seria. Każda kolejna lotka go poprawia i nie trzeba rzucać wszystkiego jednego dnia. Od 15 lotek na starcie pod głównym przyciskiem są „Twój profil”, „Gdzie celować” i „Twoje serie”, a wcześniej „Zobacz przykład” i „Twoje serie”. Kto nie ma jeszcze rzutów, widzi „Zobacz przykład”, a na wyborze celu link do wczytania pliku. Gdy ostatnio zmieniana seria ma mniej niż 99 lotek, przycisk nazywa się „Wróć do serii”, a nad nim jest cel i postęp.
 
 Profil przykładowy, z suwaka i zmierzony są wyraźnie podpisane, żeby nikt ich nie pomylił.
 

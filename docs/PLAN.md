@@ -64,7 +64,7 @@ W grze gracz widzi licznik i drogę, jak w transmisji z meczu, a nie zdania o ty
 ### C. Profil i mapa
 **Robimy:** w dwóch krokach, każdy na osobnej gałęzi.
 1. Obliczenia: profil z przedziałami ufności, profil ostrożny i mapa dla wyniku, liczone na telefonie.
-2. Ekrany: „Twój profil” z elipsą i zmianą w czasie, „Gdzie celować” z mapą i celem dla dowolnego wyniku od 2 do 501. Przykład dostaje te same ekrany z rzutami autora.
+2. Ekrany: „Twój profil” z elipsą i zmianą w czasie, „Gdzie celować” z mapą i celem dla dowolnego wyniku od 2 do 501. Przykład dostaje te same ekrany z rzutami autora. Na każdym ekranie poza startem jest strzałka „Wstecz”.
 
 Przy małej liczbie lotek cel wynika z profilu ostrożnego i mówimy to wprost. Nie mieszamy profilu z typowym graczem, bo w symulacji to pogarszało cel (SPEC, punkt „Profil ostrożny”).
 **Testy:** `shared/control/profile.json`, `shared/control/profile_ci.json` i profil autora zgodne z Pythonem, razem z pudłami bez pozycji. Liczba podejść w najlepszym celu mapy równa się wynikowi strategii.
