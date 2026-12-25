@@ -1,20 +1,58 @@
-// Strona pomiarowa: czas strategii w Web Workerze i to, czy strona w tym czasie reaguje na dotyk.
-// Limity są w docs/SPEC.md, punkt „Strategia 501”.
+// Strona pomiarowa: czas od żądania ekranu do profilu i mapy, czas zmiany wyniku i to, czy strona w tym
+// czasie reaguje na dotyk. Limity są w docs/SPEC.md, punkty „Gdzie celować” i „Strategia 501”.
 
-import type { StrategyReply, StrategyRequest } from './engine/strategy.worker'
-import { CASES, H_MM, K, type PhoneCase } from './phoneCases'
+import authorCsv from '../../data/public/rzuty.csv?raw'
+import { type AimingState, createAiming } from './engine/aiming'
+import type { Timing } from './engine/aimingEngine'
+import { R_BOARD_EDGE, segmentAt, targetCenter } from './engine/board'
+import { parseThrows, type Series, type Throw } from './engine/throws'
 
 const REPEATS = 5
 const LIMIT_MS = 3000
+const LIMIT_SCORE_MS = 100
 const LIMIT_FRAME_MS = 100
-const SCORE = 170
+// Po mapie dla 501. Pierwsza zmiana jest najwolniejsza, bo kod nie jest jeszcze skompilowany.
+const SCORES = [170, 100, 40, 32, 2, 501]
 
-const LABELS: Record<string, string> = {
-  author: 'profil autora',
-  '9x7_drift': '9 × 7 mm ze znoszeniem',
-  '40x50': '40 × 50 mm',
-  '10x20_drift': '10 × 20 mm ze znoszeniem',
+/** Zawsze te same liczby losowe od 0 do 1 (mulberry32). */
+function randomNumbers(seed: number): () => number {
+  let state = seed
+  return () => {
+    state = (state + 0x6d2b79f5) | 0
+    let t = Math.imul(state ^ (state >>> 15), 1 | state)
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t
+    return ((t ^ (t >>> 14)) >>> 0) / 2 ** 32
+  }
 }
+
+/** Seria 99 lotek w cel. Lotka za krawędzią tarczy to pudło bez pozycji. */
+function randomSeries(target: string, [sx, sy]: number[], [dx, dy]: number[], corr: number, seed: number): Series {
+  const random = randomNumbers(seed)
+  const normal = () => Math.sqrt(-2 * Math.log(1 - random())) * Math.cos(2 * Math.PI * random())
+  const [cx, cy] = targetCenter(target)
+  const throws = Array.from({ length: 99 }, (): Throw => {
+    const [a, b] = [normal(), normal()]
+    const x = Math.round((cx + dx + sx * a) * 10) / 10
+    const y = Math.round((cy + dy + sy * (corr * a + Math.sqrt(1 - corr * corr) * b)) * 10) / 10
+    const time = '2026-12-25'
+    return Math.hypot(x, y) <= R_BOARD_EDGE
+      ? { x, y, segment: segmentAt(x, y), time }
+      : { x: null, y: null, segment: '0', time }
+  })
+  return { id: `${target}-${seed}`, target, updated: null, throws }
+}
+
+const BEGINNER_TARGETS = ['D20', 'D16', 'D8', 'D4', 'D10', 'T20', 'T19']
+const CASES: { label: string; series: readonly Series[] }[] = [
+  { label: 'autor, 495 lotek', series: parseThrows(authorCsv) },
+  { label: '9 × 7 mm ze znoszeniem, 99 lotek', series: [randomSeries('BULL', [9, 7], [-6, 4], 0.3, 1)] },
+  { label: '40 × 50 mm, 99 lotek', series: [randomSeries('BULL', [40, 50], [0, 0], 0, 2)] },
+  { label: '10 × 20 mm ze znoszeniem, 99 lotek', series: [randomSeries('BULL', [10, 20], [-5, 5], 0.5, 3)] },
+  {
+    label: '45 × 60 mm, 7 celów i dużo pudeł, 693 lotki',
+    series: BEGINNER_TARGETS.map((target, i) => randomSeries(target, [45, 60], [5, -10], 0, 10 + i)),
+  },
+]
 
 const element = <T extends HTMLElement>(id: string) => document.getElementById(id) as T
 const startButton = element<HTMLButtonElement>('start')
@@ -63,37 +101,45 @@ function speedProbe(): number {
   return sum > 0 ? performance.now() - begin : NaN
 }
 
-interface Run {
-  probabilities: number
-  programming: number
-  /** Od utworzenia Workera do odebrania wyniku. */
+interface Run extends Timing {
+  /** Od żądania ekranu do profilu i do mapy, razem ze startem Workera. */
+  profileShown: number
   total: number
-  visits: number
+  /** Od zmiany wyniku do nowej mapy, dla SCORES. */
+  scores: number[]
 }
 
-/** Jedno liczenie w nowym Workerze, tak jak po otwarciu aplikacji. */
-function run({ shared, targets }: PhoneCase): Promise<Run> {
+/** Jedno liczenie w nowym Workerze, tak jak po otwarciu ekranu, a potem zmiany wyniku. */
+function run(series: readonly Series[]): Promise<Run> {
   return new Promise((resolve, reject) => {
-    const begin = performance.now()
-    const worker = new Worker(new URL('./engine/strategy.worker.ts', import.meta.url), { type: 'module' })
-    const finish = (settle: () => void) => {
-      worker.terminate()
-      settle()
-    }
-    worker.onerror = (event) => finish(() => reject(new Error(event.message || 'Worker nie wystartował')))
-    worker.onmessage = ({ data }: MessageEvent<StrategyReply>) =>
-      finish(() => {
-        if ('error' in data) return reject(new Error(data.error))
-        const { milliseconds, visits } = data.solution
-        resolve({ ...milliseconds, total: performance.now() - begin, visits: visits[SCORE] })
-      })
-    const request: StrategyRequest = { shared, targets, options: { k: K, h: H_MM } }
-    worker.postMessage(request)
+    let begin = performance.now()
+    let profileShown = NaN
+    let first: (Timing & { total: number }) | null = null
+    const scores: number[] = []
+    const aiming = createAiming((state: AimingState) => {
+      const elapsed = performance.now() - begin
+      if (state.status === 'computing') {
+        if (state.estimate) profileShown = elapsed
+        return
+      }
+      if (state.status !== 'ready') {
+        aiming.dispose()
+        return reject(new Error(state.status === 'error' ? state.message : `brak mapy: ${state.status}`))
+      }
+      if (first) scores.push(elapsed)
+      else first = { ...state.milliseconds, total: elapsed }
+      if (scores.length === SCORES.length) {
+        aiming.dispose()
+        return resolve({ ...first, profileShown, scores })
+      }
+      begin = performance.now()
+      aiming.setScore(SCORES[scores.length])
+    })
+    aiming.request(series, 501)
   })
 }
 
 const whole = (values: number[]) => values.map((value) => Math.round(value)).join(' ')
-const decimal = (value: number) => value.toFixed(3).replace('.', ',')
 const verdict = (ok: boolean) => (ok ? 'mieści się' : 'NIE MIEŚCI SIĘ')
 
 async function measure(probe: number): Promise<string> {
@@ -104,26 +150,31 @@ async function measure(probe: number): Promise<string> {
     `Próba szybkości: ${Math.round(probe)} ms. WebAssembly: ${typeof WebAssembly === 'undefined' ? 'brak' : 'jest'}.`,
   ]
   let slowest = 0
-  for (const item of CASES) {
+  let slowestScore = 0
+  for (const { label, series } of CASES) {
     const runs: Run[] = []
     for (let i = 1; i <= REPEATS; i++) {
-      status.textContent = `Liczę: ${LABELS[item.name] ?? item.name}, ${i} z ${REPEATS}`
-      runs.push(await run(item))
+      status.textContent = `Liczę: ${label}, ${i} z ${REPEATS}`
+      runs.push(await run(series))
     }
-    const totals = runs.map(({ total }) => total)
-    slowest = Math.max(slowest, ...totals)
+    const each = (pick: (one: Run) => number) => whole(runs.map(pick))
+    const longest = (one: Run) => Math.max(...one.scores)
+    slowest = Math.max(slowest, ...runs.map(({ total }) => total))
+    slowestScore = Math.max(slowestScore, ...runs.map(longest))
     lines.push(
       '',
-      LABELS[item.name] ?? item.name,
-      `  prawdopodobieństwa: ${whole(runs.map(({ probabilities }) => probabilities))}`,
-      `  programowanie: ${whole(runs.map(({ programming }) => programming))}`,
-      `  razem z Workerem: ${whole(totals)}`,
-      `  podejścia od ${SCORE}: ${decimal(runs[0].visits)}, siatka 1 mm: ${decimal(item.referenceVisits[SCORE - 2])}`,
+      label,
+      `  profil: ${each(({ profile }) => profile)}, na ekranie: ${each(({ profileShown }) => profileShown)}`,
+      `  strategia: ${each(({ strategy }) => strategy)}`,
+      `  mapa: ${each(({ map }) => map)}`,
+      `  od żądania do mapy: ${each(({ total }) => total)}`,
+      `  zmiana wyniku, najdłuższa: ${each(longest)}`,
     )
   }
   lines.push(
     '',
-    `Najwolniejsze: ${Math.round(slowest)} ms, limit ${LIMIT_MS}: ${verdict(slowest <= LIMIT_MS)}`,
+    `Do mapy najwolniej: ${Math.round(slowest)} ms, limit ${LIMIT_MS}: ${verdict(slowest <= LIMIT_MS)}`,
+    `Zmiana wyniku: ${Math.round(slowestScore)} ms, limit ${LIMIT_SCORE_MS}: ${verdict(slowestScore <= LIMIT_SCORE_MS)}`,
     `Przerwa między klatkami: ${Math.round(slowestFrame)} ms, limit ${LIMIT_FRAME_MS}: ${verdict(slowestFrame <= LIMIT_FRAME_MS)}`,
     `Dotknięcia: ${taps}, największe opóźnienie: ${Math.round(slowestTap)} ms`,
   )

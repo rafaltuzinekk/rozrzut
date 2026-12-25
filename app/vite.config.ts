@@ -32,7 +32,7 @@ export default defineConfig(({ mode }) => {
         workbox: {
           globPatterns: ['**/*.{js,css,html,png,woff2}'],
           // Interfejs jest po polsku, więc cyrylicy i greki nie trzymamy w pamięci telefonu.
-          globIgnores: ['**/*-cyrillic-*', '**/*-greek-*', 'measure.html', 'assets/{measure,strategy}*'],
+          globIgnores: ['**/*-cyrillic-*', '**/*-greek-*', 'measure.html', 'assets/measure*'],
           navigateFallbackDenylist: [/\/measure\.html$/],
           // Bez tego „Odśwież” nie działa w aplikacji otwartej pierwszy raz.
           clientsClaim: true,
