@@ -393,6 +393,34 @@ def evaluate(
     return _expected(visits, darts, START_SCORE)
 
 
+def first_dart_visits(
+    solution: Solution,
+    score: int,
+    points: ArrayLike,
+    shared: Profile,
+    targets: TargetInput,
+    *,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
+) -> NDArray[np.float64]:
+    """Mapa dla wyniku: oczekiwane podejścia, gdy pierwsza lotka od score idzie w dany punkt.
+
+    Każda następna lotka idzie w cel z solution. W celu, który solution wybiera dla pierwszej
+    lotki, to dokładnie solution.expected_visits[score].
+    """
+    after = after_table()
+    values = np.zeros(_SIZE)
+    values[:-1] = solution.expected_visits
+    values[0], values[BUST] = 0.0, values[score]
+    table = solution.table
+    probs = _probabilities(table.points, shared, targets, k, h)
+    for in_hand, scores in enumerate(_reachable(score)[:-1], start=1):
+        rows = table.index[score, scores, in_hand]
+        values[scores] = (probs[rows] * values[after[scores]]).sum(axis=1)
+    aims = np.asarray(points, dtype=float)
+    return 1.0 + _probabilities(aims, shared, targets, k, h) @ values[after[score]]
+
+
 def simple_strategy(visit_start: int, remaining: int, darts_in_hand: int) -> Point:
     """Prosta zasada z shared/control/leg.json, punkt odniesienia dla najlepszej strategii.
 

@@ -11,7 +11,7 @@ import pytest
 from rozrzut.aim import expected_points
 from rozrzut.board import R_BOARD_EDGE, segment_at, single_center, target_center
 from rozrzut.fields import segment_probability_map
-from rozrzut.leg import Estimate, simulate_legs
+from rozrzut.leg import Estimate, Strategy, simulate_legs
 from rozrzut.profile import H_DEFAULT_MM, Profile, ProfileError, TargetInput, profile_at
 from rozrzut.rules import score_after
 from rozrzut.strategy import (
@@ -21,6 +21,7 @@ from rozrzut.strategy import (
     best_strategy,
     drift_corrected,
     evaluate,
+    first_dart_visits,
     named_aims,
     simple_strategy,
     solve,
@@ -187,6 +188,55 @@ def test_evaluate_repeats_values_of_solution() -> None:
 
 
 # --- powyżej 170: maksimum oczekiwanych punktów --------------------------------------------
+
+
+@pytest.mark.parametrize("index", range(len(CASE_IDS)), ids=CASE_IDS)
+def test_first_dart_in_the_best_aim_gives_the_value_of_the_strategy(index: int) -> None:
+    solution = control_solution(index)
+    profile = to_profile(CONTROL["cases"][index])
+    for score in (2, 3, 32, 40, 61, 100, 170, 180, 501):
+        values = first_dart_visits(solution, score, AIMS, profile, {})
+        expected = solution.expected_visits[score]
+        best = AIM_NAMES.index(aim_name(solution.aim(score, score, 3)))
+        assert values[best] == pytest.approx(expected, rel=1e-8)
+        assert values.min() >= expected - 1e-7
+
+
+def test_first_dart_value_agrees_with_another_strategy() -> None:
+    # Strategia, która od 40 zaczyna środkiem D16, a dalej gra tak samo jak najlepsza.
+    solution = control_solution(0)
+    profile = to_profile(CONTROL["cases"][0])
+    point = target_center("D16")
+
+    def strategy(visit_start: int, remaining: int, darts_in_hand: int) -> tuple[float, float]:
+        if (visit_start, darts_in_hand) == (40, 3):
+            return point
+        return solution.aim(visit_start, remaining, darts_in_hand)
+
+    changed = evaluate(strategy, profile, {}).visits[40]
+    first = first_dart_visits(solution, 40, [point], profile, {})[0]
+    # W ocenie strategii powrót do 40 kosztuje jej własną wartość, a w mapie najlepszą.
+    returns = return_probability(strategy, 40, profile)
+    best = solution.expected_visits[40]
+    assert changed == pytest.approx(best + (first - best) / (1 - returns), rel=1e-6)
+
+
+def return_probability(strategy: Strategy, start: int, profile: Profile) -> float:
+    """Szansa, że podejście od start kończy się wynikiem start."""
+
+    @cache
+    def after(remaining: int, darts: int) -> float:
+        if darts == 0:
+            return float(remaining == start)
+        aim = np.array(strategy(start, remaining, darts)) + profile.shift
+        total = 0.0
+        for name, p in segment_probability_map(aim, profile.matrix()).items():
+            left = score_after(remaining, name)
+            if left != 0:
+                total += p * (1.0 if left is None else after(left, darts - 1))
+        return total
+
+    return after(start, 3)
 
 
 def losses_above_170(profile: Profile, targets: TargetInput, step: float) -> np.ndarray:

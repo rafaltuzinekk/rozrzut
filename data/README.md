@@ -56,6 +56,13 @@ cd engine
 uv run python scripts/build_phone_cases.py
 ```
 
+`shared/phone_profile.json` ma to samo dla profilu i mapy: profil z `rzuty.csv` z przedziałami i profilem ostrożnym, małe serie z przypadkami brzegowymi, punkty i podejścia w wybranych miejscach mapy. Korzysta z profili zapisanych w `phone_strategy.json`, więc liczymy go po nim (ok. minuty):
+
+```
+cd engine
+uv run python scripts/build_phone_profile.py
+```
+
 ## Pliki CSV do sprawdzenia TypeScriptu
 `shared/csv_cases.json` ma poprawne i zepsute pliki z rzutami razem z odpowiedzią silnika: wczytane serie albo numery wierszy z błędami. Aplikacja ma przyjąć i odrzucić to samo. Po zmianie `throws.py` albo przypadków w skrypcie trzeba je policzyć od nowa:
 
