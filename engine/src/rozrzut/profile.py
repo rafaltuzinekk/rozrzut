@@ -38,6 +38,8 @@ SEED = 20261221
 BOUNCED_WARNING_SHARE = 0.05
 # Korelację w przedziałach przycinamy, żeby atanh było skończone.
 CI_MAX_ABS_CORR = 0.999
+# Tyle lotek „waży” brak znoszenia i kołowy rozrzut w profilu ostrożnym.
+CAUTIOUS_WEIGHT = 15
 # Tyle razy losujemy od nowa jeden cel, zanim uznamy, że losowanie się nie uda.
 _MAX_TARGET_REDRAWS = 1000
 
@@ -288,6 +290,21 @@ def shared_profile(targets: TargetInput) -> Profile:
     return Profile((float(shift[0]), float(shift[1])), tuple(float(v) for v in cov))
 
 
+def cautious_profile(shared: Profile, n: int, n_targets: int) -> Profile:
+    """Profil wspólny do wyboru celu: bliżej koła i braku znoszenia, tym bardziej, im mniej lotek.
+
+    n to suma n_j, a n_targets liczba celów z profilem. Wielkość rozrzutu zostaje z pomiaru.
+    """
+    xx, xy, yy = shared._require_cov()
+    dof, weight = n - n_targets, CAUTIOUS_WEIGHT
+    round_part = weight * (xx + yy) / 2
+    total = dof + weight
+    x, y = (v * n / (n + weight) for v in shared.shift)
+    return Profile(
+        (x, y), ((dof * xx + round_part) / total, dof * xy / total, (dof * yy + round_part) / total)
+    )
+
+
 def profile_at(
     point: tuple[float, float],
     shared: Profile,
@@ -368,7 +385,7 @@ class Interval:
 
 @dataclass(frozen=True)
 class ProfileCI:
-    """Przedziały ufności 95% z bootstrapu: t po podejściach, a z samych pól percentylowe."""
+    """Przedziały ufności 95%: t po podejściach, a z samych pól percentylowe."""
 
     shift_x: Interval
     shift_y: Interval
@@ -403,6 +420,11 @@ class PlayerProfile:
     def inputs(self) -> dict[str, tuple[int, Profile]]:
         """Cele, które wchodzą do profilu wspólnego i profilu w punkcie: (n_j, profil_j)."""
         return {t: (tp.n, tp.profile) for t, tp in self.targets.items() if tp.profile is not None}
+
+    def cautious(self) -> Profile:
+        """Profil ostrożny: w miejsce wspólnego przy wyborze celu, mapie i strategii w aplikacji."""
+        inputs = self.inputs()
+        return cautious_profile(self.shared, sum(n for n, _ in inputs.values()), len(inputs))
 
     def at(
         self, point: tuple[float, float], k: float = K_DEFAULT, h: float = H_DEFAULT_MM
@@ -581,17 +603,24 @@ def _t_interval(
 ) -> ProfileCI | None:
     """Przedział 95%: oszacowanie ± t(0,975; V − J) · √(V / (V − J)) · odchylenie losowań.
 
-    V to liczba podejść, J liczba celów. Liczymy na skali: przesunięcie, log(sd), atanh(corr).
-    None, gdy V ≤ J albo losowania się nie różnią, więc nie mierzą niepewności.
+    V to liczba podejść, J liczba celów. None, gdy V ≤ J albo losowania się nie różnią, więc nie
+    mierzą niepewności.
     """
     dof = n_visits - n_targets
     if dof < 1:
         return None
-    center = _to_ci_scale(_values(estimate))
     spread = _to_ci_scale(samples).std(axis=0, ddof=1)
+    return _ci_from_spread(estimate, spread, dof, math.sqrt(n_visits / dof))
+
+
+def _ci_from_spread(
+    estimate: Profile, spread: NDArray, dof: int, factor: float = 1.0
+) -> ProfileCI | None:
+    """Oszacowanie ± t(0,975; dof) · factor · spread; skala: przesunięcie, log(sd), atanh(corr)."""
     if np.any(spread[:4] < 1e-9):
         return None
-    half = float(stdtrit(dof, 0.975)) * math.sqrt(n_visits / dof) * spread
+    center = _to_ci_scale(_values(estimate))
+    half = float(stdtrit(dof, 0.975)) * factor * spread
     low, high = center - half, center + half
     for bound in (low, high):
         bound[2:4] = np.exp(bound[2:4])
@@ -630,15 +659,73 @@ def _bootstrap(
     return samples, redrawn
 
 
+def _without_one_visit(
+    target: str, visits: Sequence[_Visit], full: Profile
+) -> list[tuple[int, Profile]] | None:
+    """Profile celu bez każdego podejścia po kolei albo None, gdy któremuś brakuje rozrzutu."""
+    out = []
+    for i in range(len(visits)):
+        points, n_censored, _ = _pool([*visits[:i], *visits[i + 1 :]])
+        try:
+            profile, _ = _estimate_target(target, points, n_censored, start=full)
+        except ProfileError:
+            return None
+        if profile is None or profile.cov is None or _has_zero_spread(profile):
+            return None
+        out.append((points.shape[0] + n_censored, profile))
+    return out
+
+
+def _jackknife(
+    visits: Mapping[str, Sequence[_Visit]], full: Mapping[str, tuple[int, Profile]], shared: Profile
+) -> tuple[dict[str, ProfileCI], ProfileCI | None]:
+    """Przedziały celów i profilu wspólnego z usuwania po jednym podejściu.
+
+    W profilu wspólnym cel bez jednego podejścia zachowuje wagi n_j i n_j − 1 z pełnych danych.
+    Cel, który nie ma własnego przedziału, nie wnosi niepewności ani stopni swobody.
+    """
+
+    def variance(profiles: Sequence[Profile]) -> NDArray:
+        values = _to_ci_scale([_values(p) for p in profiles])
+        return (len(values) - 1) * values.var(axis=0)
+
+    intervals: dict[str, ProfileCI] = {}
+    total, dof = np.zeros(5), 0
+    for target, (n, profile) in full.items():
+        units = [visit for visit in visits[target] if visit.informative]
+        if len(units) < 2 or profile.cov is None or _has_zero_spread(profile):
+            continue
+        reduced = _without_one_visit(target, units, profile)
+        if reduced is None:
+            continue
+        own = np.sqrt(variance([p for _, p in reduced]))
+        ci = _ci_from_spread(profile, own, len(units) - 1)
+        if ci is None:
+            continue
+        intervals[target] = ci
+        dof += len(units) - 1
+        total += variance([shared_profile({**full, target: (n, p)}) for _, p in reduced])
+    return intervals, _ci_from_spread(shared, np.sqrt(total), dof) if intervals else None
+
+
 def estimate_profile(
-    series: Sequence[Series], *, n_boot: int = N_BOOT, seed: int = SEED
+    series: Sequence[Series],
+    *,
+    n_boot: int = N_BOOT,
+    seed: int = SEED,
+    intervals: Literal["bootstrap", "jackknife"] = "bootstrap",
 ) -> PlayerProfile:
     """Profil gracza z serii rzutów: profile celów, wspólny i przedziały ufności 95%.
 
     Bootstrap losuje całe podejścia, osobno w każdym celu. Cel, któremu w losowaniu brakuje
     profilu, kowariancji albo rozrzutu obecnych w pełnych danych, jest losowany od nowa.
     Przedziały liczy _t_interval; n_boot = 0 je pomija.
+
+    intervals = "jackknife" to przedziały z aplikacji: usuwanie po jednym podejściu, bez losowania
+    (n_boot i seed nie mają wtedy znaczenia).
     """
+    if intervals not in ("bootstrap", "jackknife"):
+        raise ValueError(f'intervals to "bootstrap" albo "jackknife", a jest {intervals!r}')
     if n_boot < 0 or n_boot == 1:
         raise ValueError("n_boot ma być równe 0 albo co najmniej 2")
     visits = _visits_by_target(series)
@@ -684,7 +771,19 @@ def estimate_profile(
         warnings.append(f"lotki odbite: {_fmt_share(overall)} wszystkich lotek, więcej niż 5%")
 
     shared_ci = None
-    if n_boot > 0 and not _has_zero_spread(shared):
+    if intervals == "jackknife":
+        own, shared_ci = _jackknife(visits, included, shared)
+        for target, ci in own.items():
+            targets[target] = replace(targets[target], ci=ci)
+        missing = [t for t in included if t not in own]
+        if not own:
+            warnings.append("żaden cel nie ma przedziału ufności, więc profil wspólny też nie")
+        elif missing:
+            warnings.append(
+                "przedział profilu wspólnego nie obejmuje niepewności celów bez przedziału: "
+                + ", ".join(missing)
+            )
+    elif n_boot > 0 and not _has_zero_spread(shared):
         boot_visits = {t: visits[t] for t in included}
         # V we wzorze na przedział: podejścia, które coś mówią o rozrzucie.
         informative = {t: sum(v.informative for v in visits[t]) for t in included}
