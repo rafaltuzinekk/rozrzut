@@ -1,6 +1,8 @@
 import { useState } from 'react'
 import { TARGETS } from '../engine/board'
-import { draftLink, seriesLink } from '../routes'
+import { Header } from '../Header'
+import { goBack, openInstead, previousHash } from '../history'
+import { draftLink, parseRoute, seriesLink } from '../routes'
 import { InstallHint, needsInstallHint } from './InstallHint'
 import { askToKeepData } from './keepData'
 import { Problem, storageProblem } from './Problem'
@@ -26,9 +28,15 @@ export function TargetScreen({ forceNew }: { forceNew: boolean }) {
 
   const choose = (target: string) => {
     const started = forceNew ? undefined : unfinishedToday(all ?? [], target, new Date())
+    const previous = parseRoute(previousHash() ?? '')
+    if (previous.screen === 'series' && (previous.id === started?.id || previous.draft === target)) {
+      // Ten sam cel to ta sama seria, także wtedy, gdy nie ma w niej jeszcze lotki.
+      goBack('#')
+      return
+    }
     if (!started) askToKeepData()
     // Bez nowego wpisu w historii: „wstecz” z serii nie wraca do wyboru celu.
-    location.replace(started ? seriesLink(started.id) : draftLink(newId(), target))
+    openInstead(started ? seriesLink(started.id) : draftLink(newId(), target))
   }
   const buttons = (targets: readonly string[]) =>
     targets.map((target) => (
@@ -40,12 +48,9 @@ export function TargetScreen({ forceNew }: { forceNew: boolean }) {
   return (
     <main className="targets">
       {error !== null && <Problem>{storageProblem(error)}</Problem>}
-      <header className="targets-top">
+      <Header>
         <h1>W co rzucasz?</h1>
-        <a href="#serie" className="to-list">
-          Twoje serie
-        </a>
-      </header>
+      </Header>
       <div className="target-grid target-favourites">{buttons(FAVOURITES)}</div>
       {GROUPS.map(({ name, targets }) => (
         <section key={name} aria-label={name}>

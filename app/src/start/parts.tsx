@@ -13,9 +13,10 @@ import { points } from './words'
 
 const BOARD_SIZE = { width: 390, height: 386 }
 
-export function Title({ children }: { children: ReactNode }) {
+export function Title({ back, children }: { back?: ReactNode; children: ReactNode }) {
   return (
     <header className="title">
+      {back}
       <h1>Rozrzut</h1>
       <p>{children}</p>
     </header>

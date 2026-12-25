@@ -1,5 +1,6 @@
 import { type ReactNode, useLayoutEffect, useState } from 'react'
-import { parseRoute, useHash } from './routes'
+import { savedScroll, useHash } from './history'
+import { parseRoute } from './routes'
 import { ListScreen } from './series/ListScreen'
 import { SaveNotice } from './series/SaveNotice'
 import { SeriesScreen } from './series/SeriesScreen'
@@ -20,7 +21,7 @@ export function App() {
   const [sd, setSd] = useState(START_SD)
   useLayoutEffect(() => {
     // W klamrach, bo nowe Chromium zwraca tu obietnicę, a React wziąłby ją za funkcję sprzątającą.
-    scrollTo(0, 0)
+    scrollTo(0, savedScroll())
   }, [screenKey])
 
   let screen: ReactNode

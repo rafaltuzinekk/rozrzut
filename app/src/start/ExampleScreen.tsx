@@ -1,3 +1,4 @@
+import { BackArrow } from '../Header'
 import { Actions, Scores, StartBoard, Title } from './parts'
 import { EXAMPLE, NEW_T20_SERIES } from './startData'
 import { drift, millimetres, points } from './words'
@@ -7,7 +8,7 @@ export function ExampleScreen() {
   const [xx, , yy] = cov
   return (
     <main className="start start-example">
-      <Title>Profil autora, {throws} lotek</Title>
+      <Title back={<BackArrow />}>Profil autora, {throws} lotek</Title>
       <StartBoard aim={aim} shift={shift} cov={cov} />
       <Scores best={best} t20={t20}>
         <p className="note">

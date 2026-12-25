@@ -31,6 +31,11 @@
   font: 800 48px/1 var(--numbers);
 }
 
+.title .back {
+  float: left;
+  margin-right: 12px;
+}
+
 .title p {
   padding-top: 4px;
   color: var(--soft);

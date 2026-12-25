@@ -24,7 +24,7 @@ test('lista pokazuje serie od najnowszej, a pustych nie pokazuje', async ({ page
   await expect(rows(page)).toHaveCount(2)
   await expect(rows(page).nth(0)).toHaveText(/^Środek5 stycznia( 2026( r\.)?)?22$/)
   await expect(rows(page).nth(1)).toHaveText(/^T202 marca 2025( r\.)?99$/)
-  await expect(page.locator('.list-top p')).toHaveText('121 lotek')
+  await expect(page.locator('.top-end')).toHaveText('121 lotek')
 })
 
 test('plik z aplikacji przechodzi sprawdzanie w Pythonie i ma te same rzuty', async ({ page, browserName }) => {
@@ -36,7 +36,7 @@ test('plik z aplikacji przechodzi sprawdzanie w Pythonie i ma te same rzuty', as
   await expect(count(page)).toHaveText('3')
   await button(page, 'Poza tarczą').click()
   await expect(count(page)).toHaveText('4')
-  await link(page, 'Twoje serie').click()
+  await button(page, 'Wstecz').click()
   const { name, path } = await download(page)
   expect(name).toMatch(/^rzuty-\d{4}-\d\d-\d\d\.csv$/)
   await expect(status(page)).toHaveText(`Plik ${name} jest gotowy.`)
@@ -146,7 +146,7 @@ test('„Rzucaj dalej” otwiera wybraną serię, a „Nowa seria” wybór celu
   await link(page, 'Rzucaj dalej').click()
   await expect(page.getByRole('heading', { name: 'T20' })).toBeVisible()
   await expect(count(page)).toHaveText('5')
-  await link(page, 'Twoje serie').click()
+  await button(page, 'Wstecz').click()
   await link(page, 'Nowa seria').click()
   await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
 })

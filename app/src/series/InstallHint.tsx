@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react'
 import { isAndroid, isApple, isInstalled } from '../device'
+import { Header } from '../Header'
 
 /** Czy przed pierwszą serią podpowiedzieć ekran główny: tylko na telefonie, w karcie przeglądarki. */
 export const needsInstallHint = () => (isApple() || isAndroid()) && !isInstalled()
@@ -9,6 +10,7 @@ export function InstallHint({ onSkip }: { onSkip: () => void }) {
   const apple = isApple()
   return (
     <main className="hint">
+      <Header>{null}</Header>
       <h1>Najpierw dodaj aplikację do ekranu głównego</h1>
       {apple ? (
         <>

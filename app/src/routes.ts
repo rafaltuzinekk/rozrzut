@@ -1,6 +1,5 @@
 // Ekran wybiera część adresu po #, więc działa „wstecz”, odświeżenie i link prosto do ekranu.
 
-import { useSyncExternalStore } from 'react'
 import { TARGETS } from './engine/board'
 
 export type Route =
@@ -28,10 +27,3 @@ export function parseRoute(hash: string): Route {
   }
   return { screen: 'start' }
 }
-
-function subscribe(changed: () => void): () => void {
-  addEventListener('hashchange', changed)
-  return () => removeEventListener('hashchange', changed)
-}
-
-export const useHash = () => useSyncExternalStore(subscribe, () => location.hash)

@@ -1,6 +1,8 @@
 import { useCallback, useMemo } from 'react'
 import { targetCenter } from '../engine/board'
 import type { Throw } from '../engine/throws'
+import { Header } from '../Header'
+import { openInstead } from '../history'
 import { parseRoute, seriesLink } from '../routes'
 import { MarkBoard } from './MarkBoard'
 import { BOUNCE, type Mark, OFF_BOARD, segmentName } from './marks'
@@ -34,7 +36,7 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
       )
       // Seria jest już w bazie, więc odświeżenie strony ma prowadzić do niej. Gracz mógł już stąd wyjść.
       const route = parseRoute(location.hash)
-      if (saved && isNew && route.screen === 'series' && route.id === id) location.replace(seriesLink(id))
+      if (saved && isNew && route.screen === 'series' && route.id === id) openInstead(seriesLink(id))
     },
     [id, target, draft],
   )
@@ -44,15 +46,25 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
 
   const unread = error !== null && <Problem>{storageProblem(error)}</Problem>
   // Bez aktualnego odczytu nie wiadomo, czy serii nie ma: mogła się właśnie zapisać.
-  if (all === null || (target === undefined && error !== null)) return <main className="series">{unread}</main>
+  if (all === null || (target === undefined && error !== null)) {
+    return (
+      <main className="series series-gone">
+        {unread}
+        <Header parent="#serie">{null}</Header>
+      </main>
+    )
+  }
   if (target === undefined) {
     return (
       <main className="series series-gone">
-        <h1>Tej serii już nie ma</h1>
-        <p>Mogła zostać usunięta w innej karcie.</p>
-        <a href="#cel" className="button button-main">
-          Wybierz cel
-        </a>
+        <Header parent="#serie">{null}</Header>
+        <div className="gone">
+          <h1>Tej serii już nie ma</h1>
+          <p>Mogła zostać usunięta w innej karcie.</p>
+          <a href="#cel" className="button button-main">
+            Wybierz cel
+          </a>
+        </div>
       </main>
     )
   }
@@ -64,17 +76,14 @@ export function SeriesScreen({ id, draft }: SeriesScreenProps) {
   return (
     <main className="series">
       {unread}
-      <header className="series-top">
-        <h1 className={name.length > 3 ? 'target target-long' : 'target'}>
+      <Header parent="#serie">
+        <h1 className="target">
           <span>{name}</span>
         </h1>
         <a href="#cel" className="change-target">
           Zmień cel
         </a>
-        <a href="#serie" className="to-list">
-          Twoje serie
-        </a>
-      </header>
+      </Header>
       <section className="progress" aria-label="Postęp serii">
         <div className="count" aria-live="polite">
           <b>{count}</b>

@@ -132,7 +132,7 @@ test('zapis, który skończył się po wyjściu z serii, nie cofa gracza do niej
   await startSeries(page, 'T20')
   await holdDatabase(page, 1000)
   await button(page, 'Odbita').click()
-  await link(page, 'Twoje serie').click()
+  await button(page, 'Wstecz').click()
   await expect(page.locator('.row')).toHaveText(/^T20.*1$/)
   await page.waitForTimeout(300)
   await expect(page).toHaveURL(/#serie$/)
@@ -168,7 +168,7 @@ test('nieudany zapis widać także po wyjściu z serii', async ({ page }) => {
   await holdDatabase(page, 1000)
   await failNextSave(page)
   await button(page, 'Odbita').click()
-  await link(page, 'Twoje serie').click()
+  await button(page, 'Wstecz').click()
   await expect(page.getByRole('alert')).toContainText('Lotka nie została zapisana.')
   await expect(page.locator('.row')).toHaveText(/^T20.*1$/)
   await button(page, 'Zamknij').click()
@@ -211,6 +211,15 @@ test('gdy baza nie działa, ekran mówi o tym przed pierwszą lotką', async ({ 
   await page.goto('./#cel')
   await expect(page.getByRole('alert')).toContainText('Przeglądarka nie daje dostępu do zapisanych danych.')
   await expect(button(page, 'T20').first()).toBeDisabled()
+  // Komunikat zasłania nagłówek, ale strzałka zostaje nad nim, bo to jedyne wyjście z ekranu.
+  for (const [hash, parent] of [['#seria/a', /#serie$/], ['#serie', /#$/]] as const) {
+    await page.goto(`./${hash}`)
+    await page.reload()
+    await expect(page.getByRole('alert')).toBeVisible()
+    await page.evaluate(() => history.replaceState(null, ''))
+    await button(page, 'Wstecz').click()
+    await expect(page).toHaveURL(parent)
+  }
 })
 
 test('druga karta z tą samą serią od razu widzi nową lotkę, a usunięta seria nie wraca', async ({ page, context }) => {
@@ -262,9 +271,11 @@ for (const screen of SCREENS) {
       await checkLayout(page)
       // Wszystko naraz, bez przewijania: palec na tarczy ma przesuwać punkt, a nie stronę.
       expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(screen.height)
-      const list = (await link(page, 'Twoje serie').boundingBox())!
+      const back = (await button(page, 'Wstecz').boundingBox())!
+      const name = (await page.locator('.target').boundingBox())!
       const change = (await link(page, 'Zmień cel').boundingBox())!
-      expect(list.x, 'przyciski w nagłówku nie zachodzą na siebie').toBeGreaterThan(change.x + change.width)
+      expect(name.x, 'nazwa celu nie zachodzi na strzałkę').toBeGreaterThan(back.x + back.width)
+      expect(change.x, 'przycisk nie zachodzi na nazwę celu').toBeGreaterThan(name.x + name.width)
     }
     const board = (await page.locator('.board').boundingBox())!
     const chips = (await visit(page).first().boundingBox())!

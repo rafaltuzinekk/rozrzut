@@ -11,21 +11,12 @@
   -webkit-user-select: none;
 }
 
-.series-top {
-  display: flex;
-  align-items: center;
-  gap: clamp(10px, 4vw - 2px, 16px);
-  height: 84px;
-  padding: 0 20px 0 28px;
-  white-space: nowrap;
-}
-
-/* Skos 18° to kąt sektora tarczy. */
-.target {
+/* Skos 18° to kąt sektora tarczy. Wystaje po 9 px na boki, więc o tyle dalej stoi od strzałki. */
+.top .target {
+  margin: 0 9px;
   display: flex;
   align-items: center;
   height: 54px;
-  margin: 0;
   padding: 0 16px;
   background: var(--mark);
   color: var(--deep);
@@ -37,33 +28,17 @@
   transform: skewX(18deg);
 }
 
-/* „Środek” jest dłuższy niż nazwy pól, a obok muszą zmieścić się oba przyciski. */
-.target-long {
-  padding: 0 12px;
-  font-size: 32px;
-}
-
-.change-target,
-.to-list {
+.change-target {
   display: flex;
+  flex: none;
   align-items: center;
   height: 44px;
-  color: var(--cream);
-  font-weight: 600;
-}
-
-.change-target {
-  padding: 0 4px;
-  text-decoration: underline;
-  text-underline-offset: 4px;
-}
-
-.to-list {
-  flex: none;
   margin-left: auto;
   padding: 0 16px;
   background: var(--deep);
+  color: var(--cream);
   font-size: 17px;
+  font-weight: 600;
   text-decoration: none;
 }
 
@@ -161,17 +136,21 @@
   cursor: default;
 }
 
-.series-gone {
+.gone {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
   gap: 12px;
   justify-content: center;
-  padding: 20px;
+  padding: 0 20px 104px;
 }
 
-.series-gone h1 {
+.gone h1 {
   font: 800 44px/1 var(--numbers);
 }
 
-/* Nad nagłówkiem, żeby nieudany zapis było widać od razu, a tarcza i przyciski zostały dostępne. */
+/* Nad nagłówkiem, żeby nieudany zapis było widać od razu, a tarcza i przyciski zostały dostępne.
+   Strzałka zostaje nad paskiem, bo bez niej z ekranu nie byłoby wyjścia. */
 .problem {
   position: fixed;
   z-index: 2;
@@ -188,6 +167,15 @@
   color: var(--deep);
   font-weight: 700;
   line-height: 1.2;
+}
+
+.back {
+  position: relative;
+  z-index: 3;
+}
+
+:root:has(.back) .problem {
+  padding-left: 76px;
 }
 
 .problem p {
@@ -209,19 +197,11 @@
 .targets {
   max-width: 480px;
   margin: 0 auto;
-  padding: 20px 20px 16px;
+  padding: 0 20px 16px;
 }
 
-.targets-top {
-  display: flex;
-  gap: 12px;
-  align-items: center;
-  padding-bottom: 14px;
-}
-
-/* 44 px, żeby tytuł i przycisk mieściły się w jednym wierszu przy 360 px. */
-.targets h1 {
-  font: 800 44px/1 var(--numbers);
+.targets .top {
+  padding: 0;
 }
 
 .targets h2 {
@@ -265,7 +245,11 @@
   max-width: 480px;
   min-height: calc(100svh - var(--notice));
   margin: 0 auto;
-  padding: 20px 20px 16px;
+  padding: 0 20px 16px;
+}
+
+.hint .top {
+  padding: 0;
 }
 
 .hint h1 {
@@ -311,19 +295,6 @@
   max-width: 480px;
   min-height: calc(100svh - var(--notice));
   margin: 0 auto;
-}
-
-.list-top {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  padding: 20px 20px 16px;
-  color: var(--soft);
-}
-
-.list-top h1 {
-  color: var(--cream);
-  font: 800 48px/1 var(--numbers);
 }
 
 .list-empty {
@@ -444,7 +415,7 @@
     height: min(100svh - 48px - var(--notice), 697px);
   }
 
-  .series-top {
+  .series .top {
     align-self: end;
   }
 

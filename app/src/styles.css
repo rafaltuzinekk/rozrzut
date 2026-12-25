@@ -33,6 +33,47 @@ dd {
   margin: 0;
 }
 
+/* Nagłówek ekranów poza startem. Tytuł ma 46 px, żeby zmieścił się ze strzałką i liczbą lotek przy 360 px. */
+.top {
+  display: flex;
+  flex: none;
+  gap: 12px;
+  align-items: center;
+  height: 84px;
+  padding: 0 20px;
+  white-space: nowrap;
+}
+
+.top h1 {
+  font: 800 46px/1 var(--numbers);
+}
+
+.top-end {
+  margin-left: auto;
+  color: var(--soft);
+}
+
+.back {
+  flex: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--deep);
+  color: var(--cream);
+  cursor: pointer;
+}
+
+.back svg {
+  display: block;
+}
+
+.back path {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 3.5;
+}
+
 :focus-visible {
   outline: 3px solid var(--mark);
   outline-offset: 2px;

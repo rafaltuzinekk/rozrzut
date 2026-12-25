@@ -1,6 +1,7 @@
 import { type ChangeEvent, type ReactNode, useRef, useState } from 'react'
 import { isApple, isInstalled } from '../device'
 import { compareSeries, type Issue, ThrowsError } from '../engine/throws'
+import { Header } from '../Header'
 import { seriesLink } from '../routes'
 import { FileUnreadableError, readFile, saveFile } from './file'
 import { askToKeepData } from './keepData'
@@ -18,7 +19,15 @@ export function ListScreen() {
   const [message, setMessage] = useState<ReactNode>(null)
   const input = useRef<HTMLInputElement>(null)
 
-  if (all === null) return <main className="list">{error !== null && <Problem>{storageProblem(error)}</Problem>}</main>
+  const title = <h1>Twoje serie</h1>
+  if (all === null) {
+    return (
+      <main className="list">
+        {error !== null && <Problem>{storageProblem(error)}</Problem>}
+        <Header>{title}</Header>
+      </main>
+    )
+  }
   const now = new Date()
   // Seria cofnięta do zera zostaje w bazie, ale nie ma w niej czego pokazać.
   const series = all.filter(({ throws }) => throws.length > 0).sort((a, b) => compareSeries(b, a))
@@ -62,10 +71,10 @@ export function ListScreen() {
   return (
     <main className="list">
       {error !== null && <Problem>{storageProblem(error)}</Problem>}
-      <header className="list-top">
-        <h1>Twoje serie</h1>
-        <p>{darts(total)}</p>
-      </header>
+      <Header>
+        {title}
+        <p className="top-end">{darts(total)}</p>
+      </Header>
       {series.length > 0 ? (
         <ul className="rows">
           {series.map((one) => (
