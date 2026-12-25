@@ -28,13 +28,21 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
      ((N − J) · kowariancja wspólna + 15 · s² · I) / (N − J + 15),  s² = (σx² + σy²) / 2
      ```
      N to suma n_j, a J to liczba celów z profilem. Wielkość rozrzutu zostaje z pomiaru, a do koła zbliża się tylko kształt. Reguła działa zawsze, więc cel nie skacze na żadnym progu, a przy 693 lotkach zmienia profil o ok. 2%. Profile celów zostają bez zmian. Ekran profilu pokazuje sam pomiar.
-     Symulacja 400 graczy o rozrzucie od 8 do 50 mm, średnia strata punktów z 3 lotek względem najlepszego celu:
+     Symulacja 400 graczy o rozrzucie od 8 do 50 mm, średnia strata punktów z 3 lotek względem najlepszego celu, z błędem standardowym:
 
      | Lotki | Sam pomiar | Profil ostrożny | Mieszanie z typowym rozrzutem 31 mm |
      |---|---|---|---|
-     | 15 | 1,46 | 0,68 | 3,23 |
-     | 30 | 0,69 | 0,47 | 2,38 |
-     | 99 | 0,22 | 0,20 | 0,45 |
+     | 15 | 1,46 ± 0,09 | 0,68 ± 0,03 | 3,23 ± 0,19 |
+     | 30 | 0,69 ± 0,04 | 0,47 ± 0,03 | 2,38 ± 0,15 |
+     | 99 | 0,22 ± 0,01 | 0,20 ± 0,01 | 0,45 ± 0,03 |
+
+     Ustawienia symulacji (drugi parametr N to odchylenie standardowe):
+     - Ziarno 1 w `numpy.random.default_rng`. Każdy gracz rzuca 99 lotek w jeden cel, a profil liczymy z pierwszych 15, 30 i 99.
+     - Wielkość rozrzutu s = √(σx · σy) jest log-jednostajna od 8 do 50 mm. Kształt q = exp(N(0,05; 0,22)) daje σx = s / √q i σy = s · √q. Korelacja to N(0; 0,15) przycięta do ±0,6, a znoszenie w każdej osi osobno N(0; 0,2 · s).
+     - Lotki to szum normalny 2D, bez pudeł uciętych i bez odbitych.
+     - Cel to maksimum oczekiwanych punktów na siatce 1 mm w r ≤ 170, z tym samym oszacowanym profilem w każdym punkcie, bez wag k i h.
+     - Strata to 3 × (punkty najlepszego celu − punkty wybranego celu), oba z prawdziwym profilem gracza.
+     - Sam pomiar: średnia i kowariancja S z dzielnikiem n − 1. Profil ostrożny: wzór wyżej, N = n, J = 1. Mieszanie: przesunięcie · n / (n + 15) i kowariancja ((n − 1) · S + 15 · 31² · I) / (n − 1 + 15).
 
      Mieszanie z typowym graczem szkodzi, bo rozrzut różnych graczy różni się kilka razy. Na fragmentach serii autora po 15 lotek strata spadła z 1,07 do 0,52 pkt.
 3. **Szacowanie.**
