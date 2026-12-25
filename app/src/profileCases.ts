@@ -37,11 +37,15 @@ export function seriesOf(target: string, darts: readonly Dart[]): Series {
 const allSeries = (darts: Record<string, readonly Dart[]>) =>
   Object.entries(darts).map(([target, thrown]) => seriesOf(target, thrown))
 
-export const SERIES_CASES = file.series.map(({ name, darts, expected }) => ({
+/** Krąg serii: [średnica] albo [średnica, dół, góra] w mm. null, gdy serii brakuje rozrzutu. */
+export type ExpectedCircle = number[] | null
+
+export const SERIES_CASES = file.series.map(({ name, darts, expected, circles }) => ({
   name,
   series: allSeries(darts as unknown as Record<string, Dart[]>),
   /** null, gdy z tych lotek profilu nie da się policzyć. */
   expected: expected as unknown as ExpectedProfile | null,
+  circles: circles as unknown as Record<string, ExpectedCircle>,
 }))
 
 export const CONTROL_CASES = control.cases.map(({ name, tolerance, visits_by_target, expected }) => ({
@@ -61,12 +65,15 @@ export const CONTROL_CASES = control.cases.map(({ name, tolerance, visits_by_tar
 
 type ControlInterval = { value: number; low: number; high: number }
 export type ControlValues = { n: number; visits: number } & Record<
-  'shift_x' | 'shift_y' | 'sd_x' | 'sd_y' | 'corr',
+  'shift_x' | 'shift_y' | 'sd_x' | 'sd_y' | 'corr' | 'circle',
   ControlInterval
 >
 
 export const T_975 = Object.entries(file.t_975).map(([dof, t]) => [Number(dof), t] as const)
-export const AUTHOR = file.author as unknown as ExpectedProfile & { best: { point: number[]; expected: number } }
+export const AUTHOR = file.author as unknown as ExpectedProfile & {
+  best: { point: number[]; expected: number }
+  circles: Record<string, number[]>
+}
 export const MAP_POINTS = file.map_points
 export const MAPS = file.maps as unknown as Record<
   string,

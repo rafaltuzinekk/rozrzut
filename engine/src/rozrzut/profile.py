@@ -845,7 +845,10 @@ def series_circle(series: Series) -> Circle | None:
     """
     visits = [v for v in _visits_by_target([series]).get(series.target, []) if v.informative]
     points, n_censored, _ = _pool(visits)
-    profile, _ = _estimate_target(series.target, points, n_censored)
+    try:
+        profile, _ = _estimate_target(series.target, points, n_censored)
+    except ProfileError:
+        return None
     if profile is None or profile.cov is None:
         return None
     value = _circle(profile)

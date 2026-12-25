@@ -6,9 +6,11 @@ import { type Point, targetCenter } from './board'
 import { type BoundedParameter, censoredFit, MIN_POSITIONED_WITH_MISSES } from './censored'
 import { cautiousProfile, type Cov, type Profile, spreadOf, type Targets } from './profile'
 import { studentQuantile } from './student'
-import { type Series, visitOf } from './throws'
+import { compareSeries, type Series, visitOf } from './throws'
 
 const BOUNCED_WARNING_SHARE = 0.05
+/** Krąg serii pokazujemy od tylu lotek bez odbitych. */
+const MIN_CIRCLE_DARTS = 15
 // Korelację w przedziałach przycinamy, żeby atanh było skończone.
 const MAX_ABS_CORR = 0.999
 // Mniejsza zmiana profilu po usunięciu podejścia to zaokrąglenia, a nie niepewność.
@@ -54,6 +56,16 @@ export interface TargetEstimate {
   warnings: TargetWarning[]
 }
 
+/** Średnica w mm kręgu z dwiema trzecimi lotek jednej serii. */
+export interface Circle {
+  /** Seria, jej cel i chwila pierwszej lotki. */
+  id: string
+  target: string
+  time: string
+  value: number
+  ci: Interval | null
+}
+
 export interface Estimate {
   targets: Record<string, TargetEstimate>
   /** Suma n celów, które mają profil. */
@@ -67,6 +79,8 @@ export interface Estimate {
   sharedCi: ProfileCI | null
   /** Tylko do wyboru celu, mapy i strategii. */
   cautious: (Profile & { cov: Cov }) | null
+  /** Kręgi serii od najstarszej. */
+  circles: Circle[]
   warnings: ProfileWarning[]
 }
 
@@ -95,6 +109,9 @@ function visitsByTarget(series: readonly Series[]): Map<string, Visit[]> {
   }
   return out
 }
+
+/** Podejście z samymi odbitymi nic nie mówi o rozrzucie. */
+const isInformative = ({ points, censored }: Visit) => points.length + censored > 0
 
 function pool(visits: readonly Visit[]): Visit {
   return {
@@ -155,7 +172,7 @@ function toScale({ shift }: Profile, cov: Cov): Scaled {
 }
 
 /** Wariancja z usuwania po jednym podejściu: (V − 1) / V · Σ (θ − średnia θ)². */
-function jackknifeVariance(values: readonly Scaled[]): number[] {
+function jackknifeVariance(values: readonly (readonly number[])[]): number[] {
   const count = values.length
   return values[0].map((_, i) => {
     const mean = values.reduce((sum, v) => sum + v[i], 0) / count
@@ -190,6 +207,35 @@ function withoutOneVisit(target: string, visits: readonly Visit[], full: Profile
     out.push({ shift: fit.profile.shift, cov: fit.profile.cov })
   }
   return out
+}
+
+const circleOf = ([xx, , yy]: Cov) => 3 * Math.sqrt((xx + yy) / 2)
+
+/** Krąg jednej serii, jak series_circle w silniku. null, gdy nie da się policzyć jej rozrzutu. */
+export function seriesCircle(series: Series): Circle | null {
+  const { id, target, throws } = series
+  const visits = (visitsByTarget([series]).get(target) ?? []).filter(isInformative)
+  let fit: ReturnType<typeof fitTarget> = null
+  try {
+    fit = fitTarget(target, pool(visits))
+  } catch {
+    // Szacowanie się nie zbiegło. Wykres pominie tę serię, a profil i mapa nie muszą na tym ucierpieć.
+  }
+  if (!fit?.profile.cov) return null
+  const value = circleOf(fit.profile.cov)
+  const circle = { id, target, time: throws[0].time, value, ci: null }
+  const reduced =
+    visits.length >= 2 && hasSpread(fit.profile.cov) ? withoutOneVisit(target, visits, fit.profile) : null
+  if (!reduced) return circle
+  const error = Math.sqrt(jackknifeVariance(reduced.map(({ cov }) => [Math.log(circleOf(cov))]))[0])
+  if (error < SMALLEST_ERROR) return circle
+  const factor = Math.exp(studentQuantile(visits.length - 1) * error)
+  return { ...circle, ci: { low: value / factor, high: value * factor } }
+}
+
+function seriesCircles(series: readonly Series[]): Circle[] {
+  const enough = ({ throws }: Series) => throws.filter(({ segment }) => segment !== 'X').length >= MIN_CIRCLE_DARTS
+  return series.filter(enough).sort(compareSeries).flatMap((one) => seriesCircle(one) ?? [])
 }
 
 /** Profil wspólny, profile celów i przedziały ufności 95%. Czego nie da się policzyć, jest null. */
@@ -241,8 +287,7 @@ export function estimateProfile(series: readonly Series[]): Estimate {
     const missing: string[] = []
     let dof = 0
     for (const [target, { n, profile }] of inputs) {
-      // Podejście z samymi odbitymi nic nie mówi o rozrzucie.
-      const units = visits.get(target)!.filter(({ points, censored }) => points.length + censored > 0)
+      const units = visits.get(target)!.filter(isInformative)
       const reduced = units.length >= 2 && hasSpread(profile.cov) ? withoutOneVisit(target, units, profile) : null
       const own = reduced && jackknifeVariance(reduced.map((one) => toScale(one, one.cov)))
       const ci = own && toInterval(profile, profile.cov!, own, units.length - 1)
@@ -265,7 +310,7 @@ export function estimateProfile(series: readonly Series[]): Estimate {
     else if (missing.length) warnings.push({ code: 'intervalWithout', targets: missing })
   }
   const cautious = shared && cautiousProfile(shared.shift, shared.cov, n, inputs.size)
-  return { targets, n, thrown, censored, bounced, bouncedShare, shared, sharedCi, cautious, warnings }
+  return { targets, n, thrown, censored, bounced, bouncedShare, shared, sharedCi, cautious, circles: seriesCircles(series), warnings }
 }
 
 /** Cele, które wchodzą do profilu w punkcie celowania. */

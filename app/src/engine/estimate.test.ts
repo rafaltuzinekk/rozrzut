@@ -10,7 +10,7 @@ import {
   SERIES_CASES,
   seriesOf,
 } from '../profileCases'
-import { type Estimate, estimateProfile, type ProfileCI } from './estimate'
+import { type Circle, type Estimate, estimateProfile, type ProfileCI, seriesCircle } from './estimate'
 import { type Profile, spreadOf } from './profile'
 import { parseThrows } from './throws'
 
@@ -59,6 +59,50 @@ function expectEngine(found: Estimate, expected: ExpectedProfile): void {
 
 const codes = (list: readonly { code: string }[]) => list.map(({ code }) => code)
 const named = (name: string) => estimateProfile(SERIES_CASES.find((item) => item.name === name)!.series)
+
+const circleNumbers = (circle: Circle | null) =>
+  circle && [circle.value, ...(circle.ci ? [circle.ci.low, circle.ci.high] : [])]
+
+describe('krąg serii', () => {
+  it.each(CONTROL_CASES)('zgadza się z wartościami kontrolnymi: $name', ({ series, tolerance, expected }) => {
+    for (const one of series) {
+      const { value, ci } = seriesCircle(one)!
+      const wanted = expected.targets[one.target].circle
+      expect(Math.abs(value - wanted.value), one.target).toBeLessThan(tolerance)
+      expect(Math.abs(ci!.low - wanted.low), one.target).toBeLessThan(tolerance)
+      expect(Math.abs(ci!.high - wanted.high), one.target).toBeLessThan(tolerance)
+    }
+  })
+
+  it.each(SERIES_CASES)('zgadza się z silnikiem: $name', ({ series, circles }) => {
+    for (const one of series) {
+      expectClose(circleNumbers(seriesCircle(one)), circles[one.target], INTERVAL_TOLERANCE, one.target)
+    }
+  })
+
+  it('ma go każda seria autora, w kolejności rzutów', () => {
+    const { circles } = estimateProfile(parseThrows(authorCsv))
+    expect(circles.map(({ id }) => id)).toEqual(Object.keys(AUTHOR.circles))
+    for (const one of circles) expectClose(circleNumbers(one), AUTHOR.circles[one.id], INTERVAL_TOLERANCE, one.id)
+    expect(circles.map(({ target }) => target)).toEqual(['T20', 'T19', 'BULL', 'D20', 'D16'])
+    expect(circles[0].time).toMatch(/^2026-12-22/)
+  })
+
+  it('liczy go od 15 lotek bez odbitych, osobno dla każdej serii w ten sam cel', () => {
+    const line = (n: number): Dart[] => Array.from({ length: n }, (_, i) => [(i * 7) % 11, (i * 5) % 13])
+    const at = (id: string, day: string, darts: Dart[]) => {
+      const one = seriesOf('BULL', darts)
+      return { ...one, id, throws: one.throws.map((thrown) => ({ ...thrown, time: `2026-12-${day}` })) }
+    }
+    const found = estimateProfile([
+      at('nowsza', '24', line(15)),
+      at('za krótka', '23', [...line(14), 'X', 'X']),
+      at('same pudła', '23', Array.from({ length: 15 }, () => '0')),
+      at('starsza', '22', [...line(14), '0']),
+    ])
+    expect(found.circles.map(({ id }) => id)).toEqual(['starsza', 'nowsza'])
+  })
+})
 
 describe('profil z serii', () => {
   it.each(CONTROL_CASES)('zgadza się z wartościami kontrolnymi: $name', ({ series, tolerance, expected }) => {
