@@ -39,7 +39,7 @@ const MIN_GRID_SD_MM = 2 * Math.sqrt(1 - 0.9)
 const DART_SCORES = [...new Set(SEGMENTS.map(segmentScore))].sort((a, b) => a - b)
 const COLUMNS = DART_SCORES.length // 44, podzielne przez 4
 const FINISHES = SEGMENTS.filter((name) => name.startsWith('D'))
-const WIDTH = COLUMNS + FINISHES.length
+export const WIDTH = COLUMNS + FINISHES.length
 const SCORE_COLUMN = SEGMENTS.map((name) => DART_SCORES.indexOf(segmentScore(name)))
 const FINISH_COLUMN = SEGMENTS.map((name) => (name.startsWith('D') ? COLUMNS + FINISHES.indexOf(name) : -1))
 
@@ -55,13 +55,15 @@ export interface GridOptions extends Options {
   fewAims?: number
 }
 
-/** Same dane, bez funkcji, żeby Worker mógł je przekazać stronie. Cel dla stanu podaje aimAt. */
+/** Same dane. Cel dla stanu podaje aimAt, a wartość pierwszej lotki w dowolnym punkcie firstDart. */
 export interface Solution {
   /** Oczekiwane podejścia i lotki do zera; indeks to wynik, dla 0 i 1 jest NaN. */
   visits: Float64Array
   darts: Float64Array
   /** Cele [x0, y0, x1, y1, …] w mm. */
   points: Float64Array
+  /** Prawdopodobieństwa celów z points: WIDTH liczb na cel, jak w groupedProbabilities. */
+  grouped: Float64Array
   /** Numer celu dla stanu, −1 gdy do stanu nie da się dojść. */
   index: Int32Array
   /** Czas obu części obliczeń w ms. */
@@ -124,12 +126,12 @@ function sortedAims(points: Float64Array): Float64Array {
 }
 
 /** Prawdopodobieństwa celu: kolumny DART_SCORES, potem FINISHES. */
-function groupedProbabilities(
+export function groupedProbabilities(
   points: Float64Array,
   shared: Profile,
   targets: Targets,
-  k: number,
-  h: number,
+  k = K_DEFAULT,
+  h = H_DEFAULT_MM,
 ): Float64Array {
   const probabilities = segmentProbabilities(points, profilesAt(points, shared, targets, k, h))
   const count = points.length / 2
@@ -399,6 +401,77 @@ export function aimAt({ visits, points, index }: Solution, visitStart: number, r
   return [points[2 * row], points[2 * row + 1]]
 }
 
+/** Wartość każdego wyniku lotki: [liczba punktów] i osobno wygrana, w układzie kolumn grouped. */
+export interface DartValues {
+  scores: Float64Array
+  /** Kolumna podwójnej, która kończy lega, i poprawka do jej wartości; −1, gdy takiej nie ma. */
+  finish: number
+  correction: number
+}
+
+/** Oczekiwane punkty jednej lotki jako DartValues. */
+export const POINTS: DartValues = { scores: Float64Array.from(DART_SCORES), finish: -1, correction: 0 }
+
+/** Σ p · wartość dla każdego wiersza grouped. */
+export function dartExpectation(grouped: Float64Array, { scores, finish, correction }: DartValues): Float64Array {
+  const out = new Float64Array(grouped.length / WIDTH)
+  for (let i = 0, row = 0; i < out.length; i++, row += WIDTH) {
+    // Cztery niezależne sumy, jak w program.
+    let [a, b, c, d] = [0, 0, 0, 0]
+    for (let j = 0; j < COLUMNS; j += 4) {
+      a += grouped[row + j] * scores[j]
+      b += grouped[row + j + 1] * scores[j + 1]
+      c += grouped[row + j + 2] * scores[j + 2]
+      d += grouped[row + j + 3] * scores[j + 3]
+    }
+    out[i] = a + b + (c + d) + (finish < 0 ? 0 : grouped[row + finish] * correction)
+  }
+  return out
+}
+
+/**
+ * Podejścia do zera po pierwszej lotce od score, gdy każda następna idzie w swój najlepszy cel.
+ *
+ * Dla punktu celowania ich średnia, dartExpectation, plus 1 to wartość mapy dla wyniku. W najlepszym
+ * celu to dokładnie visits[score].
+ */
+export function firstDart({ visits, index, grouped }: Solution, score: number): DartValues {
+  const size = visits.length
+  if (!(Number.isInteger(score) && score >= MIN_SCORE && score < size)) throw new Error(`wynik poza strategią: ${score}`)
+  const bust = visits[score]
+  const after = (remaining: number, from: Float64Array): DartValues => ({
+    scores: Float64Array.from(DART_SCORES, (points) => (remaining - points >= MIN_SCORE ? from[remaining - points] : bust)),
+    finish: finishColumn(remaining),
+    correction: -bust,
+  })
+  let from = visits
+  for (const [i, scores] of reachable(score).entries()) {
+    const next = new Float64Array(size)
+    for (const remaining of scores) {
+      const row = index[stateNumber(size, score, remaining, i + 1)] * WIDTH
+      next[remaining] = dartExpectation(grouped.subarray(row, row + WIDTH), after(remaining, from))[0]
+    }
+    from = next
+  }
+  return after(score, from)
+}
+
+/** Prosta zasada z shared/control/leg.json: środek pola na pierwszą lotkę. */
+export function simpleAim(score: number): Point {
+  const aims = namedAims()
+  if (score > 60) return aims.T20
+  if (score > 40) return aims[`S${score - 40}`]
+  if (score % 2 === 0) return aims[`D${score / 2}`]
+  return aims[`S${score - [32, 16, 8, 4, 2].find((left) => left < score && score - left <= 20)!}`]
+}
+
+/** Najmniejszy rozrzut w dowolnym kierunku na siatce celów. */
+export const smallestSpread = (shared: Profile, targets: Targets, k = K_DEFAULT, h = H_DEFAULT_MM) =>
+  smallestSd(profilesAt(gridAims(PHONE_STEPS_MM[0]), shared, targets, k, h))
+
+/** Czy rozrzut jest za mały na strategię i mapę. */
+export const isTooNarrow = (smallest: number) => smallest < MIN_GRID_SD_MM * (1 - 1e-9)
+
 const EVERY: Candidates = () => null
 
 /** Najlepsza strategia, gdy celować wolno tylko w punkty aims: [x0, y0, x1, y1, …]. */
@@ -411,7 +484,7 @@ export function solve(aims: Float64Array, shared: Profile, targets: Targets, opt
   const middle = performance.now()
   const table = program(all, maxScore, EVERY)
   const milliseconds = { probabilities: middle - begin, programming: performance.now() - middle }
-  return { ...table, points, milliseconds }
+  return { ...table, points, grouped: all.grouped, milliseconds }
 }
 
 interface Refined {
@@ -476,7 +549,7 @@ export function bestStrategy(shared: Profile, targets: Targets, options: GridOpt
   const grouped = (points: Float64Array) => groupedProbabilities(points, shared, targets, k, h)
 
   const points = sortedAims(gridAims(steps[0]))
-  if (smallestSd(profilesAt(points, shared, targets, k, h)) < MIN_GRID_SD_MM * (1 - 1e-9)) {
+  if (isTooNarrow(smallestSd(profilesAt(points, shared, targets, k, h)))) {
     throw new Error('strategię na siatce liczymy od rozrzutu 0,63 mm w każdym kierunku')
   }
   let aims: Aims = { points, grouped: grouped(points) }
@@ -492,5 +565,5 @@ export function bestStrategy(shared: Profile, targets: Targets, options: GridOpt
     table = program(aims, maxScore, few ? EVERY : (state) => refined.around[previous[state]], table.visits)
     lap('programming')
   }
-  return { ...table, points: aims.points, milliseconds }
+  return { ...table, points: aims.points, grouped: aims.grouped, milliseconds }
 }
