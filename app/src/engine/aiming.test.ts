@@ -143,6 +143,21 @@ describe('obliczenia na żądanie ekranu', () => {
     expect(workers[1].sent).toHaveLength(1)
   })
 
+  it('wyjście z ekranu zaraz po zmianie wyniku zostawia gotowy profil i mapę', () => {
+    const aiming = create()
+    aiming.request(first, 501)
+    workers[0].finish()
+    aiming.setScore(40)
+    aiming.stop()
+    expect(workers[0].terminated).toBe(false)
+    // Powrót przed odpowiedzią: czekamy na tę samą zmianę, bez liczenia od nowa.
+    aiming.request(first, 40)
+    expect(workers).toHaveLength(1)
+    expect(workers[0].sent.map(({ type }) => type)).toEqual(['series', 'score'])
+    workers[0].finish()
+    expect(shownScore()).toBe(40)
+  })
+
   it('podaje stan bez mapy, a zmiana wyniku nic wtedy nie liczy', () => {
     const aiming = create()
     aiming.request(first, 501)

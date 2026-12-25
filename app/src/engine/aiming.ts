@@ -136,7 +136,8 @@ export function createAiming(onState: (state: AimingState) => void, start = star
       })
     },
     stop() {
-      if (waiting) dropWorker()
+      // Zmiana wyniku trwa milisekundy, a przerwanie jej skasowałoby gotowy profil i mapę.
+      if (waiting === 'series') dropWorker()
     },
     dispose: dropWorker,
   }
