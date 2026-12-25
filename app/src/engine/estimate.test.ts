@@ -1,7 +1,15 @@
 import { describe, expect, it } from 'vitest'
 import authorCsv from '../../../data/public/rzuty.csv?raw'
 import control from '../../../shared/control/profile.json'
-import { AUTHOR, CONTROL_CASES, type ControlValues, type ExpectedProfile, SERIES_CASES, seriesOf } from '../profileCases'
+import {
+  AUTHOR,
+  CONTROL_CASES,
+  type ControlValues,
+  type Dart,
+  type ExpectedProfile,
+  SERIES_CASES,
+  seriesOf,
+} from '../profileCases'
 import { type Estimate, estimateProfile, type ProfileCI } from './estimate'
 import { type Profile, spreadOf } from './profile'
 import { parseThrows } from './throws'
@@ -119,6 +127,25 @@ describe('profil z serii', () => {
     const found = estimateProfile(parts).targets.D16
     expect(found.visits).toBe(Math.ceil(5 / 3) + Math.ceil((darts.length - 5) / 3))
     expectClose(numbers(found.profile), numbers(estimateProfile([seriesOf('D16', darts)]).targets.D16.profile), 1e-9)
+  })
+
+  it('cel z korelacją na ograniczeniu ma przedział jak w silniku', () => {
+    // Bez jednego podejścia szukanie z wyniku na pełnych danych czasem się nie zbiega. W T19 zależy to
+    // od zaokrągleń na danym komputerze.
+    const t19: Dart[] = [
+      [-25.6, -91], [4.2, -144.2], '0', [-95, 45.2], [37.3, -194.4], [-49.5, -49.9], [-2.6, -121.4], [-94.6, 41.5],
+      [-38.8, -55.3], [-25.6, -93.7], [-19.2, -79], [-117.7, 84.9], [-69.7, -15.2], [-5.8, -104.4], '0',
+    ]
+    expect(estimateProfile([seriesOf('T19', t19)]).targets.T19.ci).not.toBeNull()
+
+    const t20: Dart[] = [
+      [137.8, -53], [71, 30.5], [-49.9, 162.8], '0', [128.9, -43.7], [-83.9, 190.3], [7.2, 99.6], [51.2, 35.9],
+      [181.2, -89.3],
+    ]
+    const engine = [
+      [-68.25908, 189.71717], [-211.10298, 78.33692], [62.85624, 101.82405], [71.32524, 108.4659], [-0.9999965, 0.9987251],
+    ]
+    expectClose(interval(estimateProfile([seriesOf('T20', t20)]).targets.T20.ci), engine, INTERVAL_TOLERANCE)
   })
 
   it('bez żadnego przedziału zostaje profil wspólny z ostrzeżeniem', () => {

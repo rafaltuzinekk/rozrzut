@@ -330,7 +330,8 @@ export interface CensoredFit {
  * Czysta największa wiarygodność, bez poprawki n / (n − 1).
  *
  * Starty: momenty lotek z pozycją i te same przesunięcia z rozrzutem 60 mm, bo przy ciasnej grupie
- * szansa pudła jest równa 0 i pierwszy start nie widzi pudeł. Podany start zastępuje oba.
+ * szansa pudła jest równa 0 i pierwszy start nie widzi pudeł. Podany start zastępuje oba, a gdy
+ * szukanie się z niego nie zbiegnie, wracamy do tych dwóch.
  */
 export function censoredFit(
   center: Point,
@@ -354,6 +355,7 @@ export function censoredFit(
     ]
   }
   const found = starts.map((one) => minimize(f, one)).filter((one) => one !== null)
+  if (!found.length && start) return censoredFit(center, points, misses)
   if (!found.length) throw new Error('szacowanie największej wiarygodności nie zbiegło się')
   const { at } = found.reduce((best, one) => (one.value < best.value ? one : best))
   const near = (v: number, limit: number) => Math.abs(v - limit) <= 1e-4 * Math.max(1, Math.abs(limit))
