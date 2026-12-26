@@ -1,4 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
+import { type MapModel, valueAt } from '../src/engine/aimMap'
+import type { Point } from '../src/engine/board'
+import { estimateProfile, mapTargets } from '../src/engine/estimate'
 import {
   button,
   checkLayout,
@@ -209,6 +212,34 @@ test('przesuwanie palca pokazuje wartości, puszczenie dokładną, a zmiana wyni
   await button(page, '40').click()
   await expect(other(page)).toHaveText(/^Środek D20/)
   await expect(map(page).locator('.place')).toHaveCount(0)
+})
+
+test('po puszczeniu palca jest dokładna wartość, a nie ta z najbliższego milimetra', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  // Przy małym rozrzucie punkty obok T20 szybko maleją, więc pół milimetra zmienia liczbę na ekranie.
+  const tight = [seriesWith('a', 'T20', patterned('T20', 40, [0, 0, 8, 8], DAY))]
+  await store(page, tight, '#gdzie-celowac')
+  await mapReady(page)
+  const box = (await map(page).boundingBox())!
+  const [middleX, middleY] = [box.x + box.width / 2, box.y + box.height / 2]
+  // Całe piksele, bo ułamki przeglądarka może zaokrąglić. To miejsce ok. (3,5; 110,5) mm.
+  const [x, y] = [Math.round(middleX + 3), Math.round(middleY - 95)]
+  const scale = (0.86 * box.width) / 390
+  const point: Point = [(x - middleX) / scale, (middleY - y) / scale]
+
+  const estimate = estimateProfile(tight)
+  // Od 171 wartość zależy tylko od profilu, więc strategii tu nie liczymy.
+  const model = { shared: estimate.cautious!, targets: mapTargets(estimate) } as MapModel
+  const shown = (at: Point) => valueAt(model, 501, at).toFixed(1).replace('.', ',')
+  const exact = shown(point)
+  const nearest = shown([Math.round(point[0]), Math.round(point[1])])
+  expect(exact, 'w tym miejscu obie liczby są różne').not.toBe(nearest)
+
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await expect(other(page)).toHaveText(`Tutaj, S20${nearest}`)
+  await page.mouse.up()
+  await expect(other(page)).toHaveText(`Tutaj, S20${exact}`)
 })
 
 test('lotka z drugiej karty usuwa dotknięte miejsce, a sam odczyt tych samych rzutów nie', async ({ page, context }) => {

@@ -1,4 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
+import { segmentAt, targetCenter } from '../src/engine/board'
 import { formatThrows } from '../src/engine/throws'
 import { csvFile } from './files.js'
 import {
@@ -103,6 +104,47 @@ test('trafienia celu leżą na tarczy tam, gdzie w serii', async ({ page }) => {
   expect(ellipse.width / 2 / 1.3).toBeGreaterThan(14)
   expect(ellipse.width / 2 / 1.3).toBeLessThan(18)
 })
+
+/** Lotki znoszone o 20 mm w prawo i 15 w górę, rozrzucone wzdłuż skosu od lewego dołu do prawej góry. */
+const slanted = (target: string) => {
+  const [cx, cy] = targetCenter(target)
+  return Array.from({ length: 32 }, (_, i) => {
+    const along = i % 2 ? 18 : -18
+    const across = i % 4 < 2 ? 5 : -5
+    const [x, y] = [cx + 20 + along + across, cy + 15 + along - across].map((value) => Math.round(value * 10) / 10)
+    return { x, y, segment: segmentAt(x, y), time: DAY }
+  })
+}
+
+for (const name of ['Razem', 'T20']) {
+  test(`${name}: trafienia i elipsa leżą po właściwej stronie krzyżyka, a elipsa pochyla się w dobrą stronę`, async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await store(page, ['T20', 'D16'].map((target) => seriesWith(target, target, slanted(target))), '#profil')
+    const middle = async (selector: string) => {
+      const box = (await marks(page).locator(selector).boundingBox())!
+      return { x: box.x + box.width / 2, y: box.y + box.height / 2, width: box.width, height: box.height }
+    }
+    await button(page, name).click()
+    await expect(button(page, name)).toHaveAttribute('aria-pressed', 'true')
+    await expect(marks(page).locator('.spread')).toBeVisible()
+    const cross = await middle('.cross')
+    const hits = await middle('.hits-marks')
+    const ellipse = await middle('.spread-outline')
+    for (const [what, at] of [['trafienia', hits], ['środek elipsy', ellipse]] as const) {
+      expect(at.x - cross.x, `${what} po prawej`).toBeGreaterThan(15)
+      expect(cross.y - at.y, `${what} nad krzyżykiem`).toBeGreaterThan(12)
+    }
+    expect(Math.hypot(hits.x - ellipse.x, hits.y - ellipse.y), 'elipsa jest wokół trafień').toBeLessThan(3)
+    // Punkt na skosie w prawo i w górę leży w elipsie, a jego odbicie w pionie już nie.
+    const covers = (side: number) =>
+      page.evaluate(
+        ([x, y]) => document.elementsFromPoint(x, y).some((element) => element.matches('.spread-outline')),
+        [ellipse.x + 0.3 * ellipse.width, ellipse.y + side * 0.3 * ellipse.height],
+      )
+    expect(await covers(-1), 'elipsa sięga w prawo i w górę').toBe(true)
+    expect(await covers(1), 'elipsa nie sięga w prawo i w dół').toBe(false)
+  })
+}
 
 test('wykres powyżej 7 serii zaczyna od najnowszej', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
