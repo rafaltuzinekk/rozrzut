@@ -119,49 +119,15 @@ test('uchwyt da się przeciągnąć, a podpisy leżą pod jego położeniami', a
   }
 })
 
-test('przykład pokazuje profil autora, a „wstecz” wraca do ustawionego suwaka', async ({ page }) => {
-  await page.goto('./')
-  await slider(page).press('End')
-  await page.getByRole('link', { name: 'Zobacz przykład' }).click()
-  await expect(page).toHaveURL(/#przyklad$/)
-  await expect(page.getByText('Profil autora, 495 lotek')).toBeVisible()
-  await expect(score(page, 'Najlepszy cel')).toHaveText('44,0')
-  await expect(score(page, 'Środek T20')).toHaveText('41,7')
-  await expect(page.locator('.profile')).toHaveText(
-    'Rozrzut w poziomie26 mmRozrzut w pionie36 mmZnoszenie9 mm w lewo, 4 mm w górę',
-  )
-  await expect(
-    page.getByText(
-      'To przewidywanie modelu. W serii z 23 grudnia, której model nie widział, autor zdobył w T20 50,2 punktu z trzech lotek. Sprawdzamy, skąd ta różnica.',
-    ),
-  ).toBeVisible()
-  await page.goBack()
-  await expect(slider(page)).toHaveAttribute('aria-valuetext', '180 mm')
-})
-
-for (const screen of SCREENS) {
-  test(`przykład otwiera się z linku na ekranie ${screen.width} × ${screen.height}`, async ({ page }) => {
-    await page.setViewportSize(screen)
-    await page.goto('./#przyklad')
-    await expect(page.getByText('Profil autora, 495 lotek')).toBeVisible()
-    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(screen.width)
-    expect(await smallestTouch(page)).toBeGreaterThanOrEqual(44)
-    await page.getByRole('link', { name: 'Wróć do suwaka' }).click()
-    await expect(slider(page)).toBeVisible()
-  })
-}
-
 const YELLOW = 'rgb(255, 216, 74)'
 
 test('„Zmierz siebie” jest głównym przyciskiem i prowadzi do wyboru celu', async ({ page }) => {
-  for (const address of ['./', './#przyklad']) {
-    await page.goto(address)
-    await expect(page.locator('.actions a').first()).toHaveText('Zmierz siebie')
-    await expect(page.locator('.actions a').first()).toHaveCSS('background-color', YELLOW)
-    await expect(page.locator('.actions a').nth(1)).not.toHaveCSS('background-color', YELLOW)
-    await link(page, 'Zmierz siebie').click()
-    await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
-  }
+  await page.goto('./')
+  await expect(page.locator('.actions a').first()).toHaveText('Zmierz siebie')
+  await expect(page.locator('.actions a').first()).toHaveCSS('background-color', YELLOW)
+  await expect(page.locator('.actions a').nth(1)).not.toHaveCSS('background-color', YELLOW)
+  await link(page, 'Zmierz siebie').click()
+  await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
 })
 
 test('start wraca do niedokończonej serii, a po pełnej znów ma „Zmierz siebie”', async ({ page }) => {

@@ -24,11 +24,13 @@ interface AimScreenProps {
   score: number
   onScore: (score: number) => void
   profileLink: string
+  /** Zdanie pod mapą punktów, czyli od 171. */
+  pointsNote?: string
   onRetry: () => void
 }
 
 /** Najlepszy cel i mapa dla wyniku od 2 do 501. */
-export function AimScreen({ title, series, state, score, onScore, profileLink, onRetry }: AimScreenProps) {
+export function AimScreen({ title, series, state, score, onScore, profileLink, pointsNote, onRetry }: AimScreenProps) {
   const [place, setPlace] = useState<Aim | null>(null)
   const thrown = series.reduce((sum, { throws }) => sum + throws.length, 0)
   const missing = STAGES.initial - profileDarts(series)
@@ -68,7 +70,12 @@ export function AimScreen({ title, series, state, score, onScore, profileLink, o
         <MapBoard advice={advice} place={advice && place && place.point} onHold={hold} onPoint={release} />
       </div>
       <div className="view-rest">
-        {advice ? <Values advice={advice} place={place} /> : <p className="note-text">{noMapWords(state, thrown, missing)}</p>}
+        {advice ? (
+          <Values advice={advice} place={place} />
+        ) : (
+          <p className="note-text">{noMapWords(state, thrown, missing)}</p>
+        )}
+        {advice?.kind === 'points' && pointsNote && <p className="unit unit-more">{pointsNote}</p>}
       </div>
       {advice || waiting ? null : missing <= 0 && state.status === 'error' ? (
         <div className="view-bottom">

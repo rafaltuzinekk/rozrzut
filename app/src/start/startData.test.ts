@@ -2,16 +2,15 @@ import { describe, expect, it } from 'vitest'
 import scoring from '../../../shared/control/scoring.json'
 import { type Point, SEGMENTS, segmentAt, segmentScore, targetCenter } from '../engine/board'
 import { segmentProbabilities } from '../engine/fields'
-import { type Profile, profilesAt, type Targets } from '../engine/profile'
-import { CASES } from '../phoneCases'
-import { EXAMPLE, MAX_SD, MIN_SD, rowFor } from './startData'
+import { type Profile, profilesAt } from '../engine/profile'
+import { MAX_SD, MIN_SD, rowFor } from './startData'
 
 const SCORES = SEGMENTS.map(segmentScore)
 
 /** Oczekiwane punkty z trzech lotek w punkcie, policzone w TypeScripcie. */
-function threeDarts(aim: Point, shared: Profile, targets: Targets = {}): number {
+function threeDarts(aim: Point, profile: Profile): number {
   const points = Float64Array.of(...aim)
-  const probabilities = segmentProbabilities(points, profilesAt(points, shared, targets))
+  const probabilities = segmentProbabilities(points, profilesAt(points, profile, {}))
   return 3 * SCORES.reduce((sum, score, i) => sum + score * probabilities[i], 0)
 }
 
@@ -35,13 +34,4 @@ describe('suwak celności', () => {
   it('między 16 a 17 mm przeskakuje z T20 do T19', () => {
     expect([16, 17].map((sd) => segmentAt(...rowFor(sd).aim))).toEqual(['T20', 'T19'])
   })
-})
-
-it('przykład to profil autora z tych samych rzutów co przypadki dla telefonu', () => {
-  const author = CASES.find(({ name }) => name === 'author')!
-  const { shift, cov } = author.shared
-  expect(Math.hypot(EXAMPLE.shift[0] - shift[0], EXAMPLE.shift[1] - shift[1])).toBeLessThan(0.001)
-  EXAMPLE.cov.forEach((value, i) => expect(Math.abs(value - cov![i])).toBeLessThan(0.001))
-  expect(Math.abs(EXAMPLE.best - threeDarts(EXAMPLE.aim, author.shared, author.targets))).toBeLessThan(0.001)
-  expect(Math.abs(EXAMPLE.t20 - threeDarts(targetCenter('T20'), author.shared, author.targets))).toBeLessThan(0.001)
 })

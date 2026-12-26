@@ -11,10 +11,6 @@
   margin: 0 auto;
 }
 
-.start-example {
-  --around: 456px;
-}
-
 .start-board {
   height: max(
     220px,
@@ -29,11 +25,6 @@
 
 .title h1 {
   font: 800 48px/1 var(--numbers);
-}
-
-.title .back {
-  float: left;
-  margin-right: 12px;
 }
 
 .title p {
@@ -77,10 +68,6 @@
   padding: 8px 20px 0;
   color: var(--soft);
   font-size: 15px;
-}
-
-.note + .note {
-  padding-top: 4px;
 }
 
 .spread-slider {
@@ -188,24 +175,6 @@
   left: calc(50% - 1px);
 }
 
-.profile {
-  padding: 8px 20px 0;
-}
-
-.profile div {
-  display: flex;
-  justify-content: space-between;
-  padding: 3px 0;
-}
-
-.profile dt {
-  color: var(--soft);
-}
-
-.profile dd {
-  font-weight: 600;
-}
-
 .actions {
   display: grid;
   flex: 1;
@@ -223,10 +192,6 @@
 /* Wiersz z niedokończoną serią zabiera miejsce tarczy, a nie przyciskom. */
 .start:has(.resume) {
   --around: 464px;
-}
-
-.start-example:has(.resume) {
-  --around: 490px;
 }
 
 .button {

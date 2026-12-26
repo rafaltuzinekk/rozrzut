@@ -46,14 +46,19 @@ test.afterEach(async () => {
 })
 
 test('po pierwszym otwarciu aplikacja działa bez serwera', async ({ page }) => {
+  test.setTimeout(90_000)
   await server!.close()
   server = undefined
   await expect(fetch(address())).rejects.toThrow()
 
   await page.goto(address('#przyklad'))
   await page.reload()
-  await expect(page.getByText('Profil autora, 495 lotek')).toBeVisible()
-  await page.getByRole('link', { name: 'Wróć do suwaka' }).click()
+  await expect(page.locator('.count')).toHaveText('495lotek w 5 celówprofil dokładny')
+  // Strona ma podstawiony zegar, a obliczenia w Workerze idą zwykłym.
+  await page.getByRole('link', { name: 'Gdzie celować' }).click()
+  await expect(page.locator('.aim-best')).toHaveText('T19najlepszy cel44,0', { timeout: 40_000 })
+  await page.getByRole('button', { name: 'Wstecz' }).click()
+  await page.getByRole('button', { name: 'Wstecz' }).click()
   await page.getByRole('slider').press('End')
   await expect(page.locator('.score-best dd')).toHaveText('37,3')
   const fonts = await page.evaluate(async () => {
@@ -76,6 +81,24 @@ test('seria zapisuje się bez serwera i zostaje po ponownym otwarciu', async ({ 
   await expect(page.locator('.count b')).toHaveText('1')
   await page.goto(address())
   await expect(page.getByRole('link', { name: 'Wróć do serii' })).toBeVisible()
+})
+
+test('mapa gracza działa bez serwera', async ({ page }) => {
+  test.setTimeout(90_000)
+  await server!.close()
+  server = undefined
+  await page.goto(address('#cel'))
+  await page.reload()
+  await page.getByRole('button', { name: 'D16' }).first().click()
+  const board = (await page.getByRole('img', { name: /^Tarcza/ }).boundingBox())!
+  for (let i = 0; i < 15; i++) {
+    const [x, y] = [(i % 5) * 9 - 18, (i % 3) * 14 - 14]
+    await page.mouse.click(board.x + board.width / 2 + x, board.y + board.height / 2 + y)
+    await expect(page.locator('.count b')).toHaveText(String(i + 1))
+  }
+  await page.goto(address('#gdzie-celowac'))
+  await expect(page.locator('.top')).toContainText('Twój profil, 15 lotek')
+  await expect(page.locator('.aim-best')).toBeVisible({ timeout: 40_000 })
 })
 
 test('nowa wersja czeka na przycisk „Odśwież”', async ({ page }) => {

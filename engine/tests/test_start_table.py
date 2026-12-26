@@ -1,10 +1,7 @@
 """Cele i punkty ekranu startowego (shared/start.json) pasują do silnika."""
 
 import json
-from pathlib import Path
 
-import build_phone_cases as phone_cases
-import build_profile_results as profile_results
 import build_start_table as start_table
 import numpy as np
 import pytest
@@ -19,21 +16,17 @@ TOL_POINTS = 0.001
 QUICK_SDS = (10, 16, 17, 30)
 
 
-def _read(path: Path) -> dict:
-    return json.loads(path.read_text(encoding="utf-8"))
-
-
 @pytest.fixture(scope="module")
 def saved() -> dict:
-    return _read(start_table.START_FILE)
+    return json.loads(start_table.START_FILE.read_text(encoding="utf-8"))
 
 
 def _profile(sd: float) -> Profile:
     return Profile.from_sd((0.0, 0.0), (sd, sd), 0.0)
 
 
-def _three_darts(points: list, profile: Profile, targets: dict | None = None) -> np.ndarray:
-    return 3 * expected_points(points, profile, targets or {})
+def _three_darts(points: list, profile: Profile) -> np.ndarray:
+    return 3 * expected_points(points, profile, {})
 
 
 def test_slider_covers_5_to_60_mm(saved: dict) -> None:
@@ -70,27 +63,3 @@ def test_best_aim_matches_full_map(saved: dict, sd: int) -> None:
     best = aim_map(_profile(sd), {}).best
     assert row[:3] == [sd, *best.point]
     assert row[3] == pytest.approx(3 * best.expected, abs=TOL_POINTS)
-
-
-def test_example_is_the_author_profile(saved: dict) -> None:
-    example, cases = saved["example"], _read(phone_cases.CASES_FILE)
-    shared, targets = phone_cases.saved_profile(cases["cases"]["author"])
-    assert saved["data_sha256"] == cases["data_sha256"]
-    assert example["profile"] == pytest.approx([*shared.shift, *shared.cov], abs=0.01)
-    now = _three_darts([example["aim"], target_center("T20")], shared, targets)
-    assert [example["best"], example["t20"]] == pytest.approx(now, abs=0.01)
-
-
-def test_example_matches_notebook(saved: dict) -> None:
-    results = _read(profile_results.RESULTS_FILE)
-    example, notebook = saved["example"], results["with_misses"]
-    assert saved["data_sha256"] == results["data_sha256"]
-    assert example["aim"] == notebook["aim"]["best"]["point"]
-    assert example["best"] == pytest.approx(
-        notebook["aim"]["best"]["three_darts"], abs=profile_results.TOL_POINTS
-    )
-    assert example["t20"] == pytest.approx(
-        notebook["aim"]["targets"]["T20"], abs=profile_results.TOL_POINTS
-    )
-    counted = sum(row["n"] + row["n_bounced"] for row in notebook["targets"].values())
-    assert example["throws"] == counted

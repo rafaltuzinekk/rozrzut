@@ -1,5 +1,3 @@
-// Części wspólne ekranu startowego i przykładu.
-
 import type { ReactNode } from 'react'
 import { Board, WHOLE_BOARD } from '../board/Board'
 import { type Point, segmentAt } from '../engine/board'
@@ -13,10 +11,9 @@ import { points } from './words'
 
 const BOARD_SIZE = { width: 390, height: 386 }
 
-export function Title({ back, children }: { back?: ReactNode; children: ReactNode }) {
+export function Title({ children }: { children: ReactNode }) {
   return (
     <header className="title">
-      {back}
       <h1>Rozrzut</h1>
       <p>{children}</p>
     </header>
@@ -37,7 +34,7 @@ export function StartBoard({ aim, shift, cov }: { aim: Point; shift: Point; cov:
   )
 }
 
-export function Scores({ best, t20, children }: Pick<Aim, 'best' | 't20'> & { children?: ReactNode }) {
+export function Scores({ best, t20 }: Pick<Aim, 'best' | 't20'>) {
   return (
     <section className="scores">
       <dl aria-live="polite">
@@ -51,7 +48,6 @@ export function Scores({ best, t20, children }: Pick<Aim, 'best' | 't20'> & { ch
         </div>
       </dl>
       <p className="note">Punkty z trzech lotek</p>
-      {children}
     </section>
   )
 }

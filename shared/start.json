@@ -1,8 +1,6 @@
 {
  "note": "Cele i punkty ekranu startowego, policzone w silniku. Kolumny opisuje skrypt.",
  "command": "uv run python scripts/build_start_table.py",
- "data_file": "rzuty.csv",
- "data_sha256": "ee5910448620648a3fbbb395712ec42cb9e9be0981bdd0040871413ed7bd7766",
  "slider": [
   [5, 0.0, 103.0, 129.033, 129.033],
   [6, 0.0, 103.0, 118.695, 118.695],
@@ -60,12 +58,5 @@
   [58, -40.0, -22.0, 37.569, 31.258],
   [59, -39.0, -20.0, 37.429, 31.006],
   [60, -37.0, -19.0, 37.289, 30.756]
- ],
- "example": {
-  "throws": 495,
-  "aim": [-38.0, -95.0],
-  "best": 44.018,
-  "t20": 41.741,
-  "profile": [-8.924761, 3.949578, 682.554274, -29.63022, 1269.251389]
- }
+ ]
 }

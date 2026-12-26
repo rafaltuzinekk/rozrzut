@@ -484,6 +484,10 @@
   font-size: 16px;
 }
 
+.unit-more {
+  padding-top: 0;
+}
+
 /* Przy 360 px „może być 0” i „10 mm w prawo” nie mieszczą się obok nazwy wiersza. */
 @media (max-width: 379px) {
   .measure strong {

@@ -3,7 +3,9 @@
 import { TARGETS } from './engine/board'
 
 export type Route =
-  | { screen: 'start' | 'example' | 'list' | 'profile' | 'aim' }
+  | { screen: 'start' | 'list' }
+  /** Profil i mapa: gracza albo autora z przykładu. */
+  | { screen: 'profile' | 'aim'; example: boolean }
   /** Wybór celu. forceNew: zawsze nowa seria, nawet gdy dzisiejsza jest niedokończona. */
   | { screen: 'target'; forceNew: boolean }
   /** Seria. draft to cel serii, która nie ma jeszcze żadnej lotki, więc nie ma jej w bazie. */
@@ -13,9 +15,10 @@ export const seriesLink = (id: string) => `#seria/${encodeURIComponent(id)}`
 export const draftLink = (id: string, target: string) => `#seria/nowa/${target}/${encodeURIComponent(id)}`
 
 export function parseRoute(hash: string): Route {
-  if (hash === '#przyklad') return { screen: 'example' }
-  if (hash === '#profil') return { screen: 'profile' }
-  if (hash === '#gdzie-celowac') return { screen: 'aim' }
+  if (hash === '#przyklad') return { screen: 'profile', example: true }
+  if (hash === '#przyklad/gdzie-celowac') return { screen: 'aim', example: true }
+  if (hash === '#profil') return { screen: 'profile', example: false }
+  if (hash === '#gdzie-celowac') return { screen: 'aim', example: false }
   if (hash === '#serie') return { screen: 'list' }
   if (hash === '#cel' || hash === '#nowa-seria') return { screen: 'target', forceNew: hash === '#nowa-seria' }
   try {
