@@ -36,8 +36,7 @@ test('plik z rzutami daje profil celu z przedziałami', async ({ page }) => {
   await expect(page.getByText('Nie ma tu jeszcze żadnej serii.')).toBeVisible()
   await page.getByLabel('Plik z rzutami').setInputFiles(csvFile('rzuty.csv', formatThrows([series])))
   await expect(page.locator('.row')).toHaveCount(1)
-  await page.goto('./#profil')
-
+  await link(page, 'Twój profil').click()
   await expect(page.getByRole('heading', { name: 'Twój profil' })).toBeVisible()
   await expect(strip(page)).toHaveText('40lotek w T20profil podstawowy')
   const { xs, ys } = { xs: series.throws.map(({ x }) => x!), ys: series.throws.map(({ y }) => y! - 103) }

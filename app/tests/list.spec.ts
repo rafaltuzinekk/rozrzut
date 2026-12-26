@@ -50,6 +50,7 @@ test('wczytany plik dodaje serie, nowsza wersja zastępuje starszą, a zapis odd
   await page.goto('./#serie')
   await expect(page.getByText('Nie ma tu jeszcze żadnej serii.')).toBeVisible()
   await expect(button(page, 'Zapisz plik')).toBeDisabled()
+  await expect(page.locator('.list-new a')).toHaveText(['Nowa seria'])
   await load(page, dataFile('export_b.csv'))
   await expect(status(page)).toHaveText('Dodano 3 serie.')
   await load(page, dataFile('export_a.csv'))
@@ -208,6 +209,8 @@ for (const screen of SCREENS) {
     await button(page, 'Usuń').click()
     await checkLayout(page)
     const main = (await link(page, 'Nowa seria').boundingBox())!
+    const profile = (await link(page, 'Twój profil').boundingBox())!
+    expect([profile.y, profile.width], '„Twój profil” stoi obok').toEqual([main.y, main.width])
     expect(main.y + main.height, '„Nowa seria” zostaje na ekranie').toBeLessThanOrEqual(screen.height)
   })
 }

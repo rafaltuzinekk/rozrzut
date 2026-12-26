@@ -10,11 +10,7 @@ export function StartScreen({ sd, onChange }: { sd: number; onChange: (sd: numbe
       <StartBoard aim={aim} shift={[0, 0]} cov={[sd * sd, 0, sd * sd]} />
       <Scores best={best} t20={t20} />
       <SpreadSlider sd={sd} onChange={onChange} />
-      <Actions>
-        <a href="#przyklad" className="button">
-          Zobacz przykład
-        </a>
-      </Actions>
+      <Actions />
     </main>
   )
 }

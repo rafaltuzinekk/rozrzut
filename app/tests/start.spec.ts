@@ -150,6 +150,25 @@ test('start wraca do niedokończonej serii, a po pełnej znów ma „Zmierz sieb
   await expect(page.locator('.resume')).toHaveCount(0)
 })
 
+test('od 15 lotek start prowadzi do profilu i mapy, a wcześniej do przykładu', async ({ page }) => {
+  const time = '2026-12-20T10:00:00.000Z'
+  const links = page.locator('.actions a')
+  const bounced = { x: null, y: null, segment: 'X', time }
+  await page.goto('./')
+  await expect(links).toHaveText(['Zmierz siebie', 'Zobacz przykład'])
+  await store(page, [{ id: 'a', target: 'T20', updated: time, throws: [...darts(14, time), bounced] }], '')
+  await expect(links).toHaveText(['Wróć do serii', 'Zobacz przykład', 'Twoje serie'])
+  await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(15, time) }], '')
+  await expect(links).toHaveText(['Wróć do serii', 'Twój profil', 'Gdzie celować', 'Twoje serie'])
+  await expect(links.first()).toHaveCSS('background-color', YELLOW)
+  for (const [name, heading] of [['Twój profil', 'Twój profil'], ['Gdzie celować', 'Gdzie celować'], ['Twoje serie', 'Twoje serie']]) {
+    await link(page, name).click()
+    await expect(page.getByRole('heading', { name: heading })).toBeVisible()
+    await button(page, 'Wstecz').click()
+  }
+  await expect(slider(page)).toBeVisible()
+})
+
 for (const screen of SCREENS) {
   test(`start z niedokończoną serią mieści się na ekranie ${screen.width} × ${screen.height}`, async ({ page }) => {
     await page.setViewportSize(screen)
@@ -162,6 +181,9 @@ for (const screen of SCREENS) {
     if (screen.height >= 740) {
       const main = (await link(page, 'Wróć do serii').boundingBox())!
       expect(main.y + main.height).toBeLessThanOrEqual(screen.height)
+      const more = (await link(page, 'Twoje serie').boundingBox())!
+      expect(more.y).toBeGreaterThan(main.y + main.height)
+      expect(more.y + more.height, 'także rząd pod głównym przyciskiem').toBeLessThanOrEqual(screen.height)
     }
   })
 }
@@ -196,6 +218,18 @@ for (const [phone, userAgent] of Object.entries(PHONES)) {
     })
   })
 }
+
+test('kto ma plik z rzutami, trafia z wyboru celu do wczytania', async ({ page }) => {
+  await page.goto('./#cel')
+  await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
+  await checkLayout(page)
+  await link(page, 'Masz plik z rzutami? Wczytaj go').click()
+  await expect(button(page, 'Wczytaj plik')).toBeVisible()
+  const time = '2026-12-20T10:00:00.000Z'
+  await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(1, time) }], '#cel')
+  await expect(button(page, 'T20').first()).toBeEnabled()
+  await expect(page.getByText('Masz plik z rzutami?')).toHaveCount(0)
+})
 
 test('nowa seria prosi przeglądarkę o trwały zapis, a odmowa nie przeszkadza', async ({ page }) => {
   await page.addInitScript(() => {

@@ -111,6 +111,11 @@ export function ListScreen() {
         </div>
       </section>
       <div className="list-new">
+        {series.length > 0 && (
+          <a href="#profil" className="button">
+            Twój profil
+          </a>
+        )}
         <a href="#nowa-seria" className="button button-main">
           Nowa seria
         </a>

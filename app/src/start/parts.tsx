@@ -1,6 +1,7 @@
-import type { ReactNode } from 'react'
+import { type ReactNode, useMemo } from 'react'
 import { Board, WHOLE_BOARD } from '../board/Board'
 import { type Point, segmentAt } from '../engine/board'
+import { profileDarts, STAGES } from '../engine/estimate'
 import type { Cov } from '../engine/profile'
 import { seriesLink } from '../routes'
 import { FULL_SERIES, seriesToResume } from '../series/series'
@@ -52,27 +53,41 @@ export function Scores({ best, t20 }: Pick<Aim, 'best' | 't20'>) {
   )
 }
 
-/** Główny przycisk prowadzi do niedokończonej serii albo zaczyna nową. */
-export function Actions({ children }: { children: ReactNode }) {
+/** Główny przycisk prowadzi do niedokończonej serii albo zaczyna nową, a pod nim są ekrany gracza. */
+export function Actions() {
   const { all, error } = useSeries()
   const series = seriesToResume(all ?? [])
-  // Zanim baza odpowie, nie wiadomo, dokąd prowadzi przycisk, więc tylko trzyma miejsce.
+  const thrown = all?.some(({ throws }) => throws.length > 0) ?? false
+  const hasProfile = useMemo(() => profileDarts(all ?? []) >= STAGES.initial, [all])
+  // Zanim baza odpowie, nie wiadomo, dokąd prowadzą przyciski, więc tylko trzymają miejsce.
   const waiting = all === null && error === null
   return (
-    <div className="actions">
+    <div className={thrown ? 'actions actions-player' : 'actions'} style={waiting ? { visibility: 'hidden' } : undefined}>
       {series && (
         <p className="resume">
           {targetName(series.target)}, {series.throws.length} z {FULL_SERIES} lotek
         </p>
       )}
-      <a
-        href={series ? seriesLink(series.id) : '#cel'}
-        className="button button-main"
-        style={waiting ? { visibility: 'hidden' } : undefined}
-      >
+      <a href={series ? seriesLink(series.id) : '#cel'} className="button button-main">
         {series ? 'Wróć do serii' : 'Zmierz siebie'}
       </a>
-      {children}
+      {thrown ? (
+        <nav>
+          {hasProfile ? (
+            <>
+              <a href="#profil">Twój profil</a>
+              <a href="#gdzie-celowac">Gdzie celować</a>
+            </>
+          ) : (
+            <a href="#przyklad">Zobacz przykład</a>
+          )}
+          <a href="#serie">Twoje serie</a>
+        </nav>
+      ) : (
+        <a href="#przyklad" className="button">
+          Zobacz przykład
+        </a>
+      )}
     </div>
   )
 }

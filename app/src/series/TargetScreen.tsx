@@ -57,6 +57,11 @@ export function TargetScreen({ forceNew }: { forceNew: boolean }) {
           <div className="target-grid">{buttons(targets)}</div>
         </section>
       ))}
+      {first && (
+        <a href="#serie" className="target-file">
+          Masz plik z rzutami? Wczytaj go
+        </a>
+      )}
     </main>
   )
 }

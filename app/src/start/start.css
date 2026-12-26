@@ -1,9 +1,10 @@
 /* Kolejność i wymiary jak we wzorze 390 × 844. --around to wysokość wszystkiego poza tarczą,
-   a --above-buttons bez przycisków. Na niższym ekranie najpierw maleje tarcza, do 300 px, a potem pod
+   a --above-buttons bez przycisków. Na niższym ekranie najpierw maleje tarcza, do --smallest, a potem pod
    krawędź schodzą przyciski, żeby tarcza i suwak były widoczne razem. */
 .start {
   --around: 430px;
   --above-buttons: 356px;
+  --smallest: 300px;
   display: flex;
   flex-direction: column;
   max-width: 480px;
@@ -15,7 +16,7 @@
   height: max(
     220px,
     min(386px, 100svh - var(--around) - var(--notice)),
-    min(300px, 100svh - var(--above-buttons) - var(--notice))
+    min(var(--smallest), 100svh - var(--above-buttons) - var(--notice))
   );
 }
 
@@ -184,6 +185,36 @@
   padding: 10px 20px 16px;
 }
 
+/* Kto ma już rzuty, ma pod głównym przyciskiem rząd swoich ekranów, a miejsce oddaje tarcza. */
+.actions-player {
+  grid-template-columns: 1fr;
+}
+
+.actions nav {
+  display: grid;
+  grid-auto-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  gap: 8px;
+}
+
+.actions nav a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  height: 46px;
+  background: var(--deep);
+  color: var(--cream);
+  font-size: 17px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.start:has(.actions-player) {
+  --around: 486px;
+  --smallest: 220px;
+}
+
 .resume {
   grid-column: 1 / -1;
   font-weight: 600;
@@ -191,7 +222,7 @@
 
 /* Wiersz z niedokończoną serią zabiera miejsce tarczy, a nie przyciskom. */
 .start:has(.resume) {
-  --around: 464px;
+  --around: 520px;
 }
 
 .button {
