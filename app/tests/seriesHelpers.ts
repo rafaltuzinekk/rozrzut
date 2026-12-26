@@ -1,4 +1,5 @@
 import { expect, type Page } from '@playwright/test'
+import { segmentAt } from '../src/engine/board'
 
 export const SCREENS = [
   { width: 360, height: 740 },
@@ -104,3 +105,26 @@ export async function checkLayout(page: Page): Promise<void> {
     expect(cut, `${name}: ucięty napis`).toBe(false)
   }
 }
+
+const CENTERS: Record<string, [number, number]> = { BULL: [0, 0], T20: [0, 103], T19: [-31.8, -98], D20: [0, 166], D16: [-134.3, -97.6] }
+
+/** Lotki o znanym profilu: przesunięcie (dx, dy) i odchylenie sx, sy przy dzielniku n, bez korelacji. */
+export function patterned(target: string, n: number, [dx, dy, sx, sy]: number[], time: string): Dart[] {
+  const [cx, cy] = CENTERS[target]
+  return Array.from({ length: n }, (_, i) => {
+    // Co druga lotka z lewej, a w pionie co druga para, z małą zmianą, żeby podejścia się różniły.
+    const side = i % 2 ? 1 : -1
+    const up = i % 4 < 2 ? 1 : -1
+    const wave = 1 + 0.2 * Math.sin(i)
+    const at = [cx + dx + side * sx * wave, cy + dy + up * sy * wave].map((value) => Math.round(value * 10) / 10)
+    return { x: at[0], y: at[1], segment: segmentAt(at[0], at[1]), time }
+  })
+}
+
+/** Zapisana seria z podanymi lotkami. */
+export const seriesWith = (id: string, target: string, throws: Dart[]): Saved => ({
+  id,
+  target,
+  updated: '2026-12-24T12:00:00.000Z',
+  throws,
+})

@@ -8,9 +8,8 @@ import { askToKeepData } from './keepData'
 import { Problem, storageProblem } from './Problem'
 import { unfinishedToday } from './series'
 import { useSeries } from './useSeries'
-import { targetName } from './words'
+import { FAVOURITES, targetName } from './words'
 
-const FAVOURITES = ['BULL', 'T20', 'T19', 'D20', 'D16']
 const GROUPS = [
   { name: 'Potrójne', targets: TARGETS.filter((target) => target.startsWith('T')) },
   { name: 'Podwójne', targets: TARGETS.filter((target) => target.startsWith('D')) },

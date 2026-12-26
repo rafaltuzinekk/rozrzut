@@ -3,7 +3,7 @@
 import { TARGETS } from './engine/board'
 
 export type Route =
-  | { screen: 'start' | 'example' | 'list' }
+  | { screen: 'start' | 'example' | 'list' | 'profile' }
   /** Wybór celu. forceNew: zawsze nowa seria, nawet gdy dzisiejsza jest niedokończona. */
   | { screen: 'target'; forceNew: boolean }
   /** Seria. draft to cel serii, która nie ma jeszcze żadnej lotki, więc nie ma jej w bazie. */
@@ -14,6 +14,7 @@ export const draftLink = (id: string, target: string) => `#seria/nowa/${target}/
 
 export function parseRoute(hash: string): Route {
   if (hash === '#przyklad') return { screen: 'example' }
+  if (hash === '#profil') return { screen: 'profile' }
   if (hash === '#serie') return { screen: 'list' }
   if (hash === '#cel' || hash === '#nowa-seria') return { screen: 'target', forceNew: hash === '#nowa-seria' }
   try {

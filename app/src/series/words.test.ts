@@ -18,6 +18,8 @@ it('podaje dzień, a rok tylko wtedy, gdy jest inny', () => {
   const noon = new Date(2026, 11, 23, 12).toISOString()
   expect(dayOf(noon, new Date(2026, 11, 31))).toBe('23 grudnia')
   expect(dayOf(noon, new Date(2027, 0, 1))).toMatch(/^23 grudnia 2026/)
+  // Dane publiczne mają samą datę. W Ameryce północ UTC to jeszcze poprzedni dzień.
+  expect(dayOf('2026-12-22', new Date(2026, 11, 31))).toBe('22 grudnia')
 })
 
 it('mówi, ile zostało do pełnej serii', () => {

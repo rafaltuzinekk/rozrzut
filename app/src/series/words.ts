@@ -13,12 +13,20 @@ export function counted(count: number, one: string, few: string, many: string): 
 
 export const darts = (count: number) => counted(count, 'lotka', 'lotki', 'lotek')
 
+/** Cele, w które rzuca się najczęściej, w kolejności na ekranach. */
+export const FAVOURITES = ['BULL', 'T20', 'T19', 'D20', 'D16']
+
 /** Nazwa celu na ekranie. W pliku środek to BULL. */
 export const targetName = (target: string) => (target === 'BULL' ? 'Środek' : target)
 
-/** Data według zegara telefonu, np. „23 grudnia”. Rok tylko wtedy, gdy nie jest bieżący. */
-export function dayOf(time: string, now: Date): string {
-  const date = new Date(time)
+/**
+ * Data według zegara telefonu, np. „23 grudnia”. Rok tylko wtedy, gdy nie jest bieżący. Skrócona to „23.12”.
+ *
+ * Dane publiczne mają samą datę. Jest już dniem rzutów, więc jej nie przeliczamy na strefę telefonu.
+ */
+export function dayOf(time: string, now: Date, length: 'full' | 'short' = 'full'): string {
+  const date = new Date(time.length === 10 ? `${time}T00:00` : time)
+  if (length === 'short') return new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: '2-digit' }).format(date)
   const year = date.getFullYear() === now.getFullYear() ? undefined : 'numeric'
   return new Intl.DateTimeFormat('pl-PL', { day: 'numeric', month: 'long', year }).format(date)
 }

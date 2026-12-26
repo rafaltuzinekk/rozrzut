@@ -8,6 +8,8 @@ interface Entry {
   depth: number
   /** Poprzedni ekran, część adresu po #. */
   from: string | null
+  /** Co było wybrane na tym ekranie. */
+  choice?: string
 }
 
 const entry = (): Entry => (history.state as Entry | null) ?? { depth: 0, from: null }
@@ -46,13 +48,18 @@ export const useHash = () =>
 /** Gdzie był przewinięty ten ekran, gdy gracz z niego wychodził. */
 export const savedScroll = () => scrolls[depth] ?? 0
 
+/** Wybór na tym ekranie, do którego gracz wróci razem z ekranem. */
+export const savedChoice = () => entry().choice
+export const saveChoice = (choice: string) => history.replaceState({ ...entry(), choice } satisfies Entry, '')
+
 /** Adres ekranu, na który prowadzi strzałka, albo null, gdy nie ma go w historii. */
 export const previousHash = () => (entry().depth > 0 ? entry().from : null)
 
 /** Otwiera ekran w miejsce obecnego, bez nowego wpisu w historii. */
 export function openInstead(link: string): void {
+  const { from } = entry()
   // Nie location.replace, bo ono czyści stan wpisu.
-  history.replaceState(entry(), '', link)
+  history.replaceState({ depth, from } satisfies Entry, '', link)
   // Wpis zostaje ten sam, ale przewinięcie poprzedniego ekranu nic nie znaczy dla nowego.
   scrolls[depth] = 0
   notify()

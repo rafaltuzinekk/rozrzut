@@ -1,0 +1,343 @@
+/* „Twój profil” i „Gdzie celować”. Wymiary jak we wzorach 390 × 844. */
+.view {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+}
+
+.view-rest {
+  flex: 1;
+}
+
+/* Zostaje pod ręką przy każdym przewinięciu, jak „Nowa seria” na liście. */
+.view-bottom {
+  position: sticky;
+  bottom: 0;
+  padding: 12px 20px 16px;
+  background: var(--wall);
+}
+
+.note-text {
+  padding: 16px 20px 6px;
+  color: var(--soft);
+  font-size: 17px;
+  line-height: 1.35;
+}
+
+.note-text + .note-text {
+  padding-top: 6px;
+}
+
+.picks {
+  display: grid;
+  gap: 3px;
+}
+
+.picks button {
+  height: 44px;
+  padding: 0;
+  border: 0;
+  background: var(--deep);
+  color: var(--cream);
+  font: 700 24px/1 var(--numbers);
+  cursor: pointer;
+}
+
+.picks button[aria-pressed='true'] {
+  background: var(--cream);
+  color: var(--deep);
+}
+
+.picks button:focus-visible {
+  position: relative;
+  z-index: 1;
+}
+
+/* Trafienia */
+.hits {
+  display: block;
+  width: 100%;
+  background: var(--pit);
+}
+
+.hits path,
+.hits .rings {
+  fill: none;
+}
+
+.hits .face path.cream {
+  fill: var(--cream);
+}
+
+.hits .face path.red {
+  fill: #c92f3a;
+}
+
+.hits .face path.green {
+  fill: #1c7a4c;
+}
+
+.hits .rings {
+  stroke: var(--row);
+}
+
+.hits-rim,
+.hits-marks {
+  stroke: var(--pit);
+  stroke-linecap: round;
+}
+
+.hits-marks {
+  stroke: var(--soft);
+}
+
+.hits-cloud {
+  stroke-opacity: 0.75;
+}
+
+.ring-names {
+  fill: var(--cream);
+  stroke: var(--pit);
+  font-family: var(--text);
+  font-weight: 600;
+  paint-order: stroke;
+  text-anchor: middle;
+}
+
+.hits .spread ellipse {
+  fill: none;
+  stroke: var(--mark);
+}
+
+.hits .spread .spread-outline {
+  fill: var(--mark);
+  fill-opacity: 0.14;
+  stroke: var(--pit);
+}
+
+.hits .cross {
+  stroke: var(--mark);
+}
+
+.hits .cross-outline {
+  stroke: var(--pit);
+}
+
+/* Liczby */
+.section-top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding: 18px 20px 10px;
+}
+
+.section-top h2 {
+  margin: 0;
+  font: 700 20px/1.2 var(--text);
+}
+
+.section-top p {
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.measure {
+  height: 74px;
+  margin-bottom: 3px;
+  padding: 6px 20px 0;
+  background: var(--row);
+  white-space: nowrap;
+}
+
+.measure-text {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 36px;
+  font-weight: 600;
+}
+
+.measure-value {
+  display: flex;
+  gap: 10px;
+  align-items: baseline;
+}
+
+.measure .range {
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.measure strong {
+  font: 800 34px/1 var(--numbers);
+}
+
+.measure svg {
+  display: block;
+  width: 100%;
+  height: 26px;
+}
+
+.measure path {
+  fill: none;
+  stroke: var(--edge);
+  vector-effect: non-scaling-stroke;
+}
+
+.measure .measure-bar {
+  stroke: #c98f8a;
+  stroke-width: 10;
+}
+
+.measure .measure-mark {
+  stroke: #fff;
+  stroke-width: 3.5;
+}
+
+.axis {
+  position: relative;
+  height: 24px;
+  margin: 0 20px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 24px;
+}
+
+.axis span {
+  position: absolute;
+  transform: translateX(-50%);
+}
+
+.axis span:last-child {
+  right: -6px;
+  left: auto !important;
+  transform: none;
+}
+
+/* Seria po serii */
+.chart {
+  position: relative;
+  height: 208px;
+}
+
+.chart-lines i {
+  position: absolute;
+  right: 20px;
+  left: 20px;
+  border-top: 1px solid var(--line);
+}
+
+/* Podpisy osi stoją w miejscu, a serie przesuwają się pod nimi. */
+.chart-axis span {
+  position: absolute;
+  left: 20px;
+  color: var(--soft);
+  font-size: 15px;
+  line-height: 20px;
+  text-shadow:
+    0 0 3px var(--wall),
+    0 0 3px var(--wall),
+    0 0 3px var(--wall);
+  transform: translateY(-20px);
+}
+
+.chart-axis {
+  pointer-events: none;
+}
+
+.chart-scroll {
+  position: relative;
+  overflow: auto hidden;
+  scrollbar-width: none;
+}
+
+.chart-scroll svg {
+  display: block;
+}
+
+.chart-scroll circle {
+  fill: var(--cream);
+  stroke: var(--wall);
+  stroke-width: 2.5;
+}
+
+.chart-bar {
+  stroke: var(--soft);
+  stroke-width: 6;
+}
+
+.chart-target {
+  fill: var(--cream);
+  font: 700 22px var(--numbers);
+  text-anchor: middle;
+}
+
+.chart-date {
+  fill: var(--soft);
+  font-size: 15px;
+}
+
+.chart-day {
+  stroke: var(--line);
+  stroke-dasharray: 3 4;
+}
+
+.tallies {
+  padding: 14px 0 9px;
+}
+
+.tally {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  height: 42px;
+  margin-bottom: 3px;
+  padding: 0 20px;
+  background: var(--row);
+  font-weight: 600;
+}
+
+.tally strong {
+  font: 800 30px/1 var(--numbers);
+}
+
+/* Przy 360 px „może być 0” i „10 mm w prawo” nie mieszczą się obok nazwy wiersza. */
+@media (max-width: 379px) {
+  .measure strong {
+    font-size: 30px;
+  }
+}
+
+/* Laptop: tarcza po lewej zostaje na ekranie, a reszta przewija się po prawej. */
+@media (min-width: 900px) {
+  .view {
+    display: grid;
+    grid-template-rows: auto 1fr auto;
+    grid-template-columns: minmax(0, 680px) 440px;
+    column-gap: clamp(32px, 5vw, 72px);
+    justify-content: center;
+    max-width: none;
+    padding: 0 24px;
+  }
+
+  .view > * {
+    grid-column: 2;
+  }
+
+  .view > .view-board {
+    position: sticky;
+    top: 24px;
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: start;
+    margin: 24px 0;
+  }
+
+  .hits {
+    max-height: calc(100svh - 48px - var(--notice));
+  }
+}
