@@ -207,7 +207,7 @@ Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii 
 - Poniżej 15 lotek ekran profilu pokazuje trafienia i liczbę brakujących lotek, bez rozrzutu i znoszenia. Od 15 do 98 lotek ma zdanie o tym, że cel liczymy ostrożnie.
 - Na mapie przykładu, przy wyniku od 171, czyli tam, gdzie mapa podaje punkty, jest zdanie, że w serii z 23 grudnia, której model nie widział, autor zdobywał w T20 średnio 50,2 punktu z trzech lotek, więc więcej, niż przewiduje mapa.
 - Pole „Zostało” przyjmuje liczby od 2 do 501. Przy innej liczbie mapa zostaje bez zmian, a pod polem jest podpowiedź. Przy pustym polu i samej „1” pojawia się dopiero po wyjściu z pola, bo to może być początek dobrej liczby. Przyciski − i + zatrzymują się na 2 i 501.
-- W czasie przesuwania palca po mapie widać wartość z mapy, a po puszczeniu dokładną. Zmiana wyniku usuwa dotknięte miejsce. Mapa sięga 190 mm od środka, a punkt pod palcem, który wyjdzie dalej, zatrzymuje się na jej brzegu.
+- W czasie przesuwania palca po mapie widać wartość z mapy, a po puszczeniu dokładną. Zmiana wyniku albo rzutów, np. w drugiej karcie, usuwa dotknięte miejsce. Mapa sięga 190 mm od środka, a punkt pod palcem, który wyjdzie dalej, zatrzymuje się na jej brzegu.
 - Mapa przykładu zaczyna od 501, a mapa gracza od ostatnio wybranego wyniku, także po zamknięciu aplikacji. Za pierwszym razem jest to 501.
 
 ## Przechodzenie między ekranami

@@ -3,7 +3,7 @@ import type { Held } from '../board/Board'
 import type { AimingState } from '../engine/aiming'
 import type { Advice, Aim } from '../engine/aimMap'
 import type { Point } from '../engine/board'
-import { profileDarts, STAGES } from '../engine/estimate'
+import { type Estimate, profileDarts, STAGES } from '../engine/estimate'
 import { placeName } from '../engine/mapGrid'
 import type { Series } from '../engine/throws'
 import { Header } from '../Header'
@@ -31,28 +31,33 @@ interface AimScreenProps {
 
 /** Najlepszy cel i mapa dla wyniku od 2 do 501. */
 export function AimScreen({ title, series, state, score, onScore, profileLink, pointsNote, onRetry }: AimScreenProps) {
-  const [place, setPlace] = useState<Aim | null>(null)
+  /** Dotknięte miejsce i profil, z którego jest jego wartość. */
+  const [touched, setTouched] = useState<{ place: Aim; estimate: Estimate } | null>(null)
   const thrown = series.reduce((sum, { throws }) => sum + throws.length, 0)
   const missing = STAGES.initial - profileDarts(series)
   const advice = missing <= 0 && state.status === 'ready' ? state.advice : null
   const waiting = missing <= 0 && state.status === 'computing'
+  // Po zmianie rzutów profil jest nowy, więc wartość ze starego już się nie liczy.
+  const place = touched && state.status === 'ready' && touched.estimate === state.estimate ? touched.place : null
 
   const change = (next: number) => {
     if (next === score) return
-    setPlace(null)
+    setTouched(null)
     onScore(next)
   }
   const hold = (held: Held | null) => {
     // Zaraz po zmianie wyniku mapa jest jeszcze poprzednia.
-    if (!held || advice?.score !== score) return
+    if (!held || state.status !== 'ready' || advice?.score !== score) return
     const point = toMap(held.point)
-    setPlace({ point, name: placeName(point), value: mapValue(advice.map, point) })
+    const value = mapValue(advice.map, point)
+    setTouched({ place: { point, name: placeName(point), value }, estimate: state.estimate })
   }
   const release = async (from: Point) => {
     const point = toMap(from)
     const exact = await placeAt(point)
     // Gracz mógł już dotknąć gdzie indziej albo zmienić wynik.
-    if (exact) setPlace((now) => (now && now.point[0] === point[0] && now.point[1] === point[1] ? exact : now))
+    const same = (now: Aim) => now.point[0] === point[0] && now.point[1] === point[1]
+    if (exact) setTouched((now) => (now && same(now.place) ? { ...now, place: exact } : now))
   }
 
   return (

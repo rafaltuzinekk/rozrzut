@@ -211,6 +211,24 @@ test('przesuwanie palca pokazuje wartości, puszczenie dokładną, a zmiana wyni
   await expect(map(page).locator('.place')).toHaveCount(0)
 })
 
+test('lotka z drugiej karty usuwa dotknięte miejsce, a sam odczyt tych samych rzutów nie', async ({ page, context }) => {
+  await openMap(page)
+  await page.mouse.click(...(await screenAt(page, -120, -40)))
+  await expect(other(page)).toHaveText(/^Tutaj, S8/)
+  // Powrót do aplikacji czyta bazę od nowa.
+  await page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')))
+  await page.waitForTimeout(300)
+  await expect(other(page)).toHaveText(/^Tutaj, S8/)
+
+  const second = await context.newPage()
+  await second.goto('./#seria/a')
+  await throwAt(second, 0, 103)
+  await expect(page.locator('.top')).toContainText('Twój profil, 61 lotek')
+  await mapReady(page)
+  await expect(other(page)).toHaveText(/^Środek T20/)
+  await expect(map(page).locator('.place')).toHaveCount(0)
+})
+
 test('przejścia między ekranami liczą serie tylko raz, a nowa lotka zwalnia pamięć', async ({ page }) => {
   await countWorkers(page)
   await store(page, player, '#profil')
