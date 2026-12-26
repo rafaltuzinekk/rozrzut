@@ -1,8 +1,9 @@
 // Obliczenia ekranów profilu i mapy, w kolejności: profil, strategia, mapa. Działa w Web Workerze
 // (aiming.worker.ts), a stroną głównego wątku jest aiming.ts.
 
-import { type Advice, type Aim, adviceFor, type MapModel, placeName, prepareMap, valueAt } from './aimMap'
+import { type Advice, type Aim, adviceFor, type MapModel, prepareMap, valueAt } from './aimMap'
 import type { Point } from './board'
+import { placeName } from './mapGrid'
 import { type Estimate, estimateProfile, mapTargets, type Stage, stageOf, STAGES } from './estimate'
 import { bestStrategy, isTooNarrow, smallestSpread } from './strategy'
 import type { Series } from './throws'

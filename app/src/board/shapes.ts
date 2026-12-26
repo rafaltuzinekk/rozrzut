@@ -11,8 +11,7 @@ import {
 import { type Cov, sdRange } from '../engine/profile'
 
 const SECTOR_DEG = 360 / SECTORS.length
-const NUMBER_RADIUS = 189
-// Przesuwa środek cyfr o wysokości 28 mm na promień NUMBER_RADIUS.
+// Przesuwa środek cyfr o wysokości 28 mm na ich promień.
 const NUMBER_DROP = 10
 /** Elipsa o takich półosiach obejmuje dwie trzecie lotek. */
 const ELLIPSE_SDS = 1.5
@@ -57,10 +56,15 @@ export const SECTOR_WIRES = SECTORS.map((_, sector) => {
 }).join('')
 export const RING_WIRES = [R_SINGLE_BULL, R_TREBLE_INNER, R_TREBLE_OUTER, R_DOUBLE_INNER, R_DOUBLE_OUTER]
 
-export const NUMBERS = SECTORS.map((number, sector) => {
-  const [x, y] = polar(NUMBER_RADIUS, sector * SECTOR_DEG)
-  return { number, x, y: y + NUMBER_DROP }
-})
+/** Numery sektorów na podanym promieniu. */
+const numbersAt = (radius: number) =>
+  SECTORS.map((number, sector) => {
+    const [x, y] = polar(radius, sector * SECTOR_DEG)
+    return { number, x, y: y + NUMBER_DROP }
+  })
+export const NUMBERS = numbersAt(189)
+/** Na mapie celowania, która sięga 190 mm, numery stoją dalej. */
+export const MAP_NUMBERS = numbersAt(208)
 
 /** Półosie w mm i obrót rysunku elipsy, która obejmuje dwie trzecie lotek. */
 export function spreadEllipse([xx, xy, yy]: Cov): { rx: number; ry: number; degrees: number } {

@@ -29,7 +29,7 @@ export function App() {
   if (route.screen === 'series') screen = <SeriesScreen key={route.id} id={route.id} draft={route.draft} />
   else if (route.screen === 'target') screen = <TargetScreen forceNew={route.forceNew} />
   else if (route.screen === 'list') screen = <ListScreen />
-  else if (route.screen === 'profile') screen = <ProfileScreens />
+  else if (route.screen === 'profile' || route.screen === 'aim') screen = <ProfileScreens screen={route.screen} />
   else if (route.screen === 'example') screen = <ExampleScreen />
   else screen = <StartScreen sd={sd} onChange={setSd} />
   return (

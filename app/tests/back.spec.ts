@@ -1,5 +1,16 @@
 import { expect, type Page, test } from '@playwright/test'
-import { button, checkLayout, count, darts, link, type Saved, startSeries, store, throwAt } from './seriesHelpers'
+import {
+  button,
+  checkLayout,
+  count,
+  darts,
+  link,
+  patterned,
+  type Saved,
+  startSeries,
+  store,
+  throwAt,
+} from './seriesHelpers'
 
 const back = (page: Page) => button(page, 'Wstecz')
 const heading = (page: Page, name: string) => page.getByRole('heading', { name, exact: true })
@@ -146,12 +157,43 @@ test('strzałka działa na zmianę z „wstecz” i „dalej” przeglądarki', 
   await expect(slider(fresh)).toBeVisible()
 })
 
+test('profil wraca do wybranego celu i miejsca, a otwarty od nowa zaczyna od „Razem” i od góry', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  const throws = (target: string, id: string): Saved => ({ ...series(id, target, 0), throws: patterned(target, 40, [5, 5, 25, 30], LONG_AGO) })
+  await store(page, [throws('T20', 'a'), throws('D16', 'b')], '')
+  await page.goto('./#profil')
+  await button(page, 'D16').click()
+  await expect(page.locator('.measure').first()).toBeVisible()
+  await page.evaluate(() => scrollTo(0, 300))
+  await link(page, 'Gdzie celować').click()
+  await expect(heading(page, 'Gdzie celować')).toBeVisible()
+  expect(await scrolled(page)).toBe(0)
+  await back(page).click()
+  await expect(button(page, 'D16')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => scrolled(page)).toBe(300)
+
+  // Zmiana rzutów w międzyczasie: profil liczy się od nowa, a przewinięcie wraca razem z wierszami.
+  await page.goto('./#seria/a')
+  await throwAt(page, 0, 103)
+  await back(page).click()
+  await expect(button(page, 'D16')).toHaveAttribute('aria-pressed', 'true')
+  await expect.poll(() => scrolled(page)).toBe(300)
+
+  await back(page).click()
+  await expect(slider(page)).toBeVisible()
+  await page.goto('./#profil')
+  await expect(button(page, 'Razem')).toHaveAttribute('aria-pressed', 'true')
+  expect(await scrolled(page)).toBe(0)
+})
+
 test('każdy ekran poza startem otwarty z linku ma strzałkę na ekran nadrzędny', async ({ page }) => {
   for (const [hash, parent] of [
     ['#cel', /\/#?$/],
     ['#nowa-seria', /\/#?$/],
     ['#serie', /\/#?$/],
     ['#przyklad', /\/#?$/],
+    ['#profil', /\/#?$/],
+    ['#gdzie-celowac', /#profil$/],
     ['#seria/nowa/T20/x', /#serie$/],
     ['#seria/nie-ma', /#serie$/],
   ] as const) {

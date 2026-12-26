@@ -1,6 +1,6 @@
 import { memo } from 'react'
 import { R_BOARD_EDGE, R_DOUBLE_BULL, R_DOUBLE_OUTER, R_SINGLE_BULL } from '../engine/board'
-import { CREAM_BEDS, GREEN_BEDS, NUMBERS, RED_BEDS, RING_WIRES, SECTOR_WIRES } from './shapes'
+import { CREAM_BEDS, GREEN_BEDS, MAP_NUMBERS, NUMBERS, RED_BEDS, RING_WIRES, SECTOR_WIRES } from './shapes'
 
 // Promień ciemnego obrzeża na ekranie startowym. Tarcza kończy się dalej, na R_BOARD_EDGE.
 const R_NUMBERS = 209
@@ -25,21 +25,38 @@ export const Face = memo(function Face({ rim, numbers = true }: { rim: Rim; numb
       <path d={GREEN_BEDS} className="green" />
       <circle r={R_SINGLE_BULL} className="green" />
       <circle r={R_DOUBLE_BULL} className="red" />
-      <g className="wires">
-        <path d={SECTOR_WIRES} />
-        {RING_WIRES.map((r) => (
-          <circle key={r} r={r} />
-        ))}
-      </g>
-      {numbers && (
-        <g className="numbers">
-          {NUMBERS.map(({ number, x, y }) => (
-            <text key={number} x={x} y={y}>
-              {number}
-            </text>
-          ))}
-        </g>
-      )}
+      <Wires />
+      {numbers && <Numbers at={NUMBERS} />}
     </g>
   )
 })
+
+/** Tarcza mapy celowania: same druty i numery, bo kolory są pod spodem. */
+export const MapFace = memo(function MapFace() {
+  return (
+    <g className="face face-map">
+      <circle r={R_DOUBLE_BULL} className="wires" />
+      <Wires />
+      <Numbers at={MAP_NUMBERS} />
+    </g>
+  )
+})
+
+const Wires = () => (
+  <g className="wires">
+    <path d={SECTOR_WIRES} />
+    {RING_WIRES.map((r) => (
+      <circle key={r} r={r} />
+    ))}
+  </g>
+)
+
+const Numbers = ({ at }: { at: typeof NUMBERS }) => (
+  <g className="numbers">
+    {at.map(({ number, x, y }) => (
+      <text key={number} x={x} y={y}>
+        {number}
+      </text>
+    ))}
+  </g>
+)

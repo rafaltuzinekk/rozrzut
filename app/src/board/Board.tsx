@@ -1,4 +1,4 @@
-import { type PointerEvent, useRef } from 'react'
+import { type PointerEvent, type ReactNode, useRef } from 'react'
 import type { Point } from '../engine/board'
 import type { Cov } from '../engine/profile'
 import './board.css'
@@ -30,6 +30,8 @@ interface BoardProps {
   size: Size
   camera?: Camera
   rim?: Rim
+  /** Własny rysunek tarczy zamiast pól. */
+  face?: ReactNode
   /** Punkt celowania w mm. */
   aim?: Point
   /** Rozrzut wokół punktu celowania: przesunięcie w mm i kowariancja w mm². */
@@ -44,6 +46,8 @@ interface BoardProps {
    * Puszczenie woła potem onPoint z ostatnim pokazanym punktem, a przerwanie gestu nie.
    */
   onHold?: (held: Held | null) => void
+  /** Dodatkowe znaczniki w milimetrach, z y w dół. */
+  children?: ReactNode
 }
 
 export function Board({
@@ -51,12 +55,14 @@ export function Board({
   size,
   camera = WHOLE_BOARD,
   rim = 'numbers',
+  face = <Face rim={rim} />,
   aim,
   spread,
   hits = [],
   olderHits,
   onPoint,
   onHold,
+  children,
 }: BoardProps) {
   const group = useRef<SVGGElement>(null)
   const pressed = useRef<number | null>(null)
@@ -114,7 +120,7 @@ export function Board({
       onContextMenu={onHold && ((event) => event.preventDefault())}
     >
       <g ref={group} className="board-camera" style={{ transform: cameraTransform(camera, size) }}>
-        <Face rim={rim} />
+        {face}
         {aim && spread && <Spread aim={aim} {...spread} marks={marks} />}
         {aim && <Cross at={aim} marks={marks} />}
         {olderHits?.map(([x, y], i) => (
@@ -123,6 +129,7 @@ export function Board({
         {hits.map(([x, y], i) => (
           <circle key={i} className="hit" cx={x} cy={-y} {...(olderHits ? CURRENT_HIT : HIT)} />
         ))}
+        {children}
       </g>
     </svg>
   )

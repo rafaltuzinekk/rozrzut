@@ -305,6 +305,185 @@
   font: 800 30px/1 var(--numbers);
 }
 
+/* Gdzie celować. --around to wysokość wszystkiego poza mapą: na niskim ekranie maleje mapa. */
+.view-aim {
+  --around: 403px;
+}
+
+.top-titles h1 {
+  font-size: 44px;
+}
+
+.top-titles p {
+  color: var(--soft);
+  font-size: 16px;
+  line-height: 1.2;
+}
+
+.score-field {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  height: 78px;
+  padding: 0 20px;
+  background: var(--cream);
+  color: var(--deep);
+}
+
+.score-field label {
+  margin-right: auto;
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.score-field button {
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  border: 2px solid var(--edge);
+  background: transparent;
+  color: var(--deep);
+  font: 600 30px/1 var(--text);
+  cursor: pointer;
+}
+
+.score-field input {
+  width: 116px;
+  height: 64px;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: var(--deep);
+  font: 800 66px/1 var(--numbers);
+  text-align: center;
+}
+
+/* Żółta ramka nie odcina się od kremowego pasa. */
+.score-field :focus-visible {
+  outline-color: var(--deep);
+}
+
+.score-field input:focus-visible {
+  outline-offset: -4px;
+}
+
+.score-picks {
+  grid-template-columns: repeat(7, minmax(0, 1fr));
+}
+
+.score-picks button[aria-pressed='true'] {
+  background: var(--line);
+  color: var(--cream);
+}
+
+/* Zajmuje miejsce skrótów, więc mapa się nie przesuwa. */
+.score-hint {
+  height: 44px;
+  padding: 0 20px;
+  background: var(--deep);
+  font-weight: 600;
+  line-height: 44px;
+}
+
+.map-board {
+  position: relative;
+  height: clamp(300px, 100svh - var(--around) - var(--notice), min(396px, 100vw * 396 / 390));
+  margin: 0 auto;
+  aspect-ratio: 390 / 396;
+}
+
+/* Położenia z rysunku 390 × 396 przy 0,86 px na mm: tarcza ma promień 225,5 mm, a mapa 190,5 mm. */
+.map-board::before {
+  position: absolute;
+  top: 1.03%;
+  left: 0.27%;
+  width: 99.46%;
+  height: 97.94%;
+  border-radius: 50%;
+  background: var(--pit);
+  content: '';
+}
+
+.map-board canvas {
+  position: absolute;
+  top: 8.629%;
+  left: 7.992%;
+  width: 84.015%;
+  height: 82.742%;
+}
+
+.map-board .board {
+  position: relative;
+}
+
+.place circle {
+  fill: none;
+  stroke: #fff;
+}
+
+.place .place-outline {
+  stroke: var(--pit);
+}
+
+.scale {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  gap: 10px;
+  align-items: center;
+  height: 34px;
+  padding: 0 20px;
+  color: var(--soft);
+  font-size: 16px;
+}
+
+.scale i {
+  height: 10px;
+  background: linear-gradient(90deg, #1f050b, #5a1826, #a35a5c, #dcbcae, #f3e6c8);
+}
+
+.aim-best,
+.aim-other {
+  display: flex;
+  align-items: center;
+  padding: 0 20px;
+}
+
+.aim-best {
+  gap: 14px;
+  height: 62px;
+  background: var(--mark);
+  color: var(--deep);
+  font-weight: 700;
+}
+
+.aim-best b {
+  font: 800 46px/1 var(--numbers);
+}
+
+.aim-other {
+  height: 46px;
+  margin-top: 3px;
+  background: var(--row);
+  font-weight: 600;
+}
+
+.aim-best .value,
+.aim-other .value {
+  margin-left: auto;
+  font: 800 42px/1 var(--numbers);
+}
+
+.aim-other .value {
+  font-size: 32px;
+}
+
+.unit {
+  padding: 10px 20px;
+  color: var(--soft);
+  font-size: 16px;
+}
+
 /* Przy 360 px „może być 0” i „10 mm w prawo” nie mieszczą się obok nazwy wiersza. */
 @media (max-width: 379px) {
   .measure strong {
@@ -339,5 +518,28 @@
 
   .hits {
     max-height: calc(100svh - 48px - var(--notice));
+  }
+  /* Mapa jest niższa niż ekran, więc obie kolumny stoją na środku, jak na starcie. */
+  .view-aim {
+    grid-template-rows: 1fr auto auto 1fr;
+  }
+
+  .view-aim > .view-head {
+    align-self: end;
+  }
+
+  .view-aim > .view-board {
+    align-self: center;
+    margin: 0;
+  }
+
+  .map-board {
+    width: 100%;
+    height: auto;
+    max-width: calc((100svh - 48px - var(--notice)) * 390 / 396);
+  }
+
+  .view-aim > .view-bottom {
+    align-self: start;
   }
 }

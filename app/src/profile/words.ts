@@ -1,5 +1,6 @@
 // Napisy ekranów profilu i mapy.
 
+import type { Advice } from '../engine/aimMap'
 import type { BoundedParameter } from '../engine/censored'
 import { type Interval, type ProfileWarning, type Stage, stageOf, STAGES, type TargetWarning } from '../engine/estimate'
 import { counted, darts, targetName } from '../series/words'
@@ -23,8 +24,33 @@ export function stageWords(n: number): string {
   return stage ? STAGE_NAMES[stage] : `do profilu brakuje ${STAGES.initial - n}`
 }
 
+export const NO_SPREAD = 'Żeby policzyć rozrzut, potrzeba co najmniej 2 zaznaczonych trafień w jeden cel.'
+
 /** Ile brakuje, w dopełniaczu: „8 lotek”, „1 lotki”. */
 export const missingWords = (missing: number) => `${missing} ${missing === 1 ? 'lotki' : 'lotek'}`
+
+const MIN_SCORE = 2
+const MAX_SCORE = 501
+
+export const clampScore = (score: number) => Math.min(Math.max(score, MIN_SCORE), MAX_SCORE)
+
+/** Wynik z pola „Zostało” albo null, gdy to nie liczba od 2 do 501. */
+export function parseScore(text: string): number | null {
+  const score = Number(text)
+  return score >= MIN_SCORE && score <= MAX_SCORE ? score : null
+}
+
+/** Puste pole i „1” mogą być początkiem dobrej liczby. */
+export const isUnfinished = (text: string) => text === '' || text === '1'
+
+const decimals = (places: number) =>
+  new Intl.NumberFormat('pl-PL', { minimumFractionDigits: places, maximumFractionDigits: places })
+const VALUES = { points: decimals(1), visits: decimals(2) }
+
+export const aimValue = (value: number, kind: Advice['kind']) => VALUES[kind].format(value)
+
+/** Rozrzut za mały na mapę, zaokrąglony w dół, żeby nie wyglądał na wystarczający. */
+export const smallSpread = (value: number) => `${VALUES.points.format(Math.floor(value * 10) / 10)} mm`
 
 const whole = (value: number) => Math.round(Math.abs(value))
 

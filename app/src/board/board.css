@@ -55,6 +55,12 @@
   stroke-width: 1;
 }
 
+.face-map .wires {
+  stroke: var(--line);
+  stroke-opacity: 0.8;
+  stroke-width: 1.2;
+}
+
 .face .numbers {
   fill: var(--cream);
   font: 700 28px var(--numbers);

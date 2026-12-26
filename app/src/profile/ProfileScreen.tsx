@@ -10,7 +10,7 @@ import { HitsBoard } from './HitsBoard'
 import { Measures } from './Measures'
 import { NextThrows } from './NextThrows'
 import { SeriesChart } from './SeriesChart'
-import { cautiousNote, dartsWords, profileWarning, stageWords, targetWarning } from './words'
+import { cautiousNote, dartsWords, NO_SPREAD, profileWarning, stageWords, targetWarning } from './words'
 
 const TARGET_ORDER = [...FAVOURITES, ...TARGETS.filter((target) => !FAVOURITES.includes(target))]
 
@@ -117,8 +117,6 @@ export function ProfileScreen({ title, series, state, aimLink, onRetry }: Profil
     </main>
   )
 }
-
-export const NO_SPREAD = 'Żeby policzyć rozrzut, potrzeba co najmniej 2 zaznaczonych trafień w jeden cel.'
 
 interface NumbersProps {
   estimate: Estimate

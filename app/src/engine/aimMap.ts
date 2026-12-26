@@ -6,6 +6,7 @@
 
 import { type Point, R_BOARD_EDGE, R_DOUBLE_OUTER, SEGMENTS, segmentAt, segmentScore } from './board'
 import { segmentProbabilities } from './fields'
+import { doubleOf, MAP_RADIUS_MM, MAP_SIZE, mapIndex } from './mapGrid'
 import { H_DEFAULT_MM, type Profile, profilesAt, type Targets } from './profile'
 import {
   aimAt,
@@ -19,9 +20,6 @@ import {
   type Solution,
 } from './strategy'
 
-export const MAP_RADIUS_MM = 190
-/** Punktów co 1 mm w jednej osi mapy. */
-export const MAP_SIZE = 2 * MAP_RADIUS_MM + 1
 /** Od tego wyniku w dół mapa pokazuje podejścia do zera, a wyżej punkty z 3 lotek. */
 const TOP_FINISH = 170
 const START_SCORE = 501
@@ -53,7 +51,7 @@ export interface Advice {
   best: Aim
   /** Środek pola z prostej zasady: pierwsza lotka tam, a następne w najlepsze cele. */
   simple: Aim
-  /** Wartości co 1 mm: [(x + 190) · MAP_SIZE + y + 190], NaN dalej niż 190 mm od środka tarczy. */
+  /** Wartości co 1 mm, pod mapIndex. NaN dalej niż 190 mm od środka tarczy. */
   map: Float32Array
 }
 
@@ -69,8 +67,6 @@ export interface MapModel {
   /** Mapa punktów jest jedna dla wszystkich wyników od 171. */
   points: { best: Point; value: number; map: Float32Array }
 }
-
-const toIndex = (x: number, y: number) => (x + MAP_RADIUS_MM) * MAP_SIZE + y + MAP_RADIUS_MM
 
 /** Punkty mapy: [x0, y0, x1, y1, …] co 1 mm w kole. */
 const DISC = (() => {
@@ -149,7 +145,7 @@ const exact = (points: Float64Array, shared: Profile, targets: Targets, values: 
 
 function toMap(disc: Float64Array, convert: (value: number) => number): Float32Array {
   const map = new Float32Array(MAP_SIZE * MAP_SIZE).fill(NaN)
-  for (let i = 0; i < disc.length; i++) map[toIndex(DISC[2 * i], DISC[2 * i + 1])] = convert(disc[i])
+  for (let i = 0; i < disc.length; i++) map[mapIndex(DISC[2 * i], DISC[2 * i + 1])] = convert(disc[i])
   return map
 }
 
@@ -217,12 +213,6 @@ export function adviceFor(model: MapModel, score: number): Advice {
   return { score, kind: 'visits', best: best(aimAt(solution, score, score, DARTS), least), simple, map }
 }
 
-/** Podwójna z sektora, w którym leży punkt. */
-function doubleOf([x, y]: Point): string {
-  const scale = (R_DOUBLE_OUTER - 1) / Math.hypot(x, y)
-  return segmentAt(x * scale, y * scale)
-}
-
 const isBust = (segment: string, score: number) => {
   const left = score - segmentScore(segment)
   return left < 0 || left === 1 || (left === 0 && !segment.startsWith('D'))
@@ -244,10 +234,4 @@ export function aimName(point: Point, score: number, shared: Profile, targets: T
     if (!isBust(segment, score) && probabilities[i] > probabilities[SEGMENTS.indexOf(best)]) best = segment
   }
   return best
-}
-
-/** Nazwa dotkniętego miejsca: zwykłe pole, a za drutem podwójna ze swojego sektora. */
-export function placeName(point: Point): string {
-  const name = segmentAt(...point)
-  return name === '0' ? doubleOf(point) : name
 }

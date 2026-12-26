@@ -1,11 +1,14 @@
 import { expect, it } from 'vitest'
 import type { ProfileWarning, TargetWarning } from '../engine/estimate'
 import {
+  aimValue,
   cautiousNote,
   dartsWords,
   driftRange,
   driftWords,
+  isUnfinished,
   missingWords,
+  parseScore,
   profileWarning,
   spreadRange,
   stageWords,
@@ -56,6 +59,18 @@ it('zdanie o ostrożnym celu jest od 15 do 98 lotek', () => {
 
 it('mówi, ilu lotek brakuje do mapy', () => {
   expect([8, 1, 3].map(missingWords)).toEqual(['8 lotek', '1 lotki', '3 lotek'])
+})
+
+it('wynik to liczba od 2 do 501', () => {
+  expect(['2', '40', '501', '007'].map(parseScore)).toEqual([2, 40, 501, 7])
+  expect(['', '0', '1', '502', '999'].map(parseScore)).toEqual([null, null, null, null, null])
+  // Puste pole i „1” mogą być początkiem dobrej liczby, więc podpowiedź czeka na wyjście z pola.
+  expect(['', '1', '0', '502'].map(isUnfinished)).toEqual([true, true, false, false])
+})
+
+it('punkty mają jedno miejsce po przecinku, a podejścia dwa', () => {
+  expect(aimValue(44.066, 'points')).toBe('44,1')
+  expect(aimValue(7.4685, 'visits')).toBe('7,47')
 })
 
 it('każde ostrzeżenie profilu ma zdanie', () => {
