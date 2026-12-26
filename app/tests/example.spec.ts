@@ -71,6 +71,30 @@ test('mapa przykładu otwarta z linku wraca do profilu autora', async ({ page })
   await expect(page.getByRole('heading', { name: 'Profil autora' })).toBeVisible()
 })
 
+test('profil gracza z celem, którego nie ma w przykładzie, otwiera się zaraz po przykładzie', async ({ page }) => {
+  await store(page, [seriesWith('a', 'T18', patterned('BULL', 30, [0, 0, 20, 30], DAY))], '#przyklad')
+  await expect(page.locator('.measure strong').first()).toHaveText('26 mm')
+  await page.goto('./#profil')
+  await expect(page.getByRole('heading', { name: 'Twój profil' })).toBeVisible()
+  await expect(page.locator('.count')).toHaveText('30lotek w T18profil podstawowy')
+  await expect(page.locator('.measure')).toHaveCount(4)
+})
+
+test('powrót z przykładu do profilu gracza zachowuje cel i przewinięcie', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 664 })
+  const throws = patterned('BULL', 30, [0, 0, 20, 30], DAY)
+  await store(page, [seriesWith('a', 'T18', throws), seriesWith('b', 'T17', throws)], '#profil')
+  await button(page, 'T18').click()
+  await expect(page.locator('.measure')).toHaveCount(4)
+  await page.evaluate(() => scrollTo(0, 300))
+  await page.goto('./#przyklad')
+  await expect(page.locator('.measure strong').first()).toHaveText('26 mm')
+  await button(page, 'Wstecz').click()
+  await expect(button(page, 'T18')).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.locator('.measure')).toHaveCount(4)
+  await expect.poll(() => page.evaluate(() => Math.round(scrollY))).toBe(300)
+})
+
 test.describe('w Ameryce', () => {
   test.use({ timezoneId: 'America/Los_Angeles' })
 

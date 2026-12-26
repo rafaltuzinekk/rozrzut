@@ -49,6 +49,18 @@ it('po wyjściu z ekranów wynik zostaje, a powrót niczego nie liczy', async ()
   expect(FakeWorker.all.map(({ asked }) => asked)).toEqual([['series']])
 })
 
+it('stan należy tylko do rzutów, dla których powstał', async () => {
+  const { aimingStateFor, showAiming } = await load()
+  const others = [seriesOf('T18', [[0, 100]])]
+  showAiming(series, 501)
+  expect(aimingStateFor(structuredClone(series)).status).toBe('ready')
+  expect(aimingStateFor(others)).toEqual({ status: 'computing', estimate: null })
+  expect(aimingStateFor(null)).toEqual({ status: 'computing', estimate: null })
+  showAiming(others, 501)
+  expect(aimingStateFor(others).status).toBe('ready')
+  expect(aimingStateFor(series).status).toBe('computing')
+})
+
 it('wyjście w trakcie liczenia je przerywa', async () => {
   const { leaveAiming, showAiming } = await load()
   answering = false

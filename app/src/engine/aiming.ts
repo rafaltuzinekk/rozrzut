@@ -35,7 +35,7 @@ const startWorker = (): AimingWorker =>
   new Worker(new URL('./aiming.worker.ts', import.meta.url), { type: 'module' })
 
 /** Zmienia się po każdej zmianie serii, a nie po samym odczycie z bazy. */
-const contentKey = (series: readonly Series[]) =>
+export const contentKey = (series: readonly Series[]) =>
   JSON.stringify(series.map(({ id, target, updated, throws }) => [id, target, updated, throws.length]))
 
 export function createAiming(onState: (state: AimingState) => void, start = startWorker): Aiming {
