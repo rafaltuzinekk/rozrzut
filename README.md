@@ -6,9 +6,9 @@
 
 Większość graczy celuje w T20, choć nie każdemu się to opłaca. Według naszego modelu przy rozrzucie 30 mm celowanie w T20 daje średnio 40,9 punktu z trzech lotek, a w okolice T19 już 44,1.
 
-Docelowo aplikacja z kilkudziesięciu rzutów zaznaczonych na tarczy oszacuje rozrzut gracza, wskaże najlepszy cel dla każdego wyniku w 501 i po każdej lotce poda szansę na wygraną, także z zawodowcem.
+Aplikacja z kilkudziesięciu rzutów zaznaczonych na tarczy szacuje rozrzut gracza i wskazuje najlepszy cel dla każdego wyniku od 2 do 501. Docelowo po każdej lotce poda też szansę na wygraną, także z zawodowcem.
 
-> Projekt w budowie. Działa silnik, ekran startowy z suwakiem i przykładem oraz zapis serii rzutów z kopią w pliku CSV. Po pierwszym otwarciu aplikacja nie potrzebuje internetu, a rzuty zostają na telefonie. Następny jest profil gracza, a po nim gra 501.
+> Projekt w budowie. Działa silnik, ekran startowy z suwakiem, zapis serii rzutów z kopią w pliku CSV, profil gracza i mapa celów. Przykład pokazuje te same ekrany na rzutach autora. Po pierwszym otwarciu aplikacja nie potrzebuje internetu, a rzuty zostają na telefonie. Następna jest szansa na wygranie lega, a po niej gra 501.
 
 ## Jak to działa
 1. **Profil.** Punkty trafień dają rozrzut poziomy i pionowy oraz przesunięcie względem celu, z przedziałem niepewności.

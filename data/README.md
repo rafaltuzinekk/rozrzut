@@ -14,7 +14,7 @@ Eksport z aplikacji, jedna lotka w wierszu. Plików w `raw/` nie edytujemy i nie
 | `session_updated_iso` | ostatnia zmiana serii (UTC), służy do łączenia plików; w wersji publicznej jej nie ma |
 
 ## `public/rzuty.csv`
-Wersja do repozytorium z `engine/scripts/publish_data.py`: `time_iso` skrócone do daty UTC, `session_id` zamienione na `s1`, `s2`… w kolejności rozpoczęcia, bez `session_updated_iso`. Zawiera pięć serii po 99 lotek z 22 grudnia 2026.
+Wersja do repozytorium z `engine/scripts/publish_data.py`: `time_iso` skrócone do daty UTC, `session_id` zamienione na `s1`, `s2`… w kolejności rozpoczęcia, bez `session_updated_iso`. Zawiera pięć serii po 99 lotek z 22 grudnia 2026. Ten plik jest wbudowany w aplikację jako przykład, więc jego zmiana od razu zmienia przykład.
 
 ```
 cd engine
@@ -72,7 +72,7 @@ uv run python scripts/build_csv_cases.py
 ```
 
 ## Cele na ekran startowy
-`shared/start.json` ma najlepszy cel i punkty z 3 lotek dla każdego ustawienia suwaka celności oraz przykład z profilem autora. Po zmianie `rzuty.csv` albo metody trzeba je policzyć od nowa (ok. minuty):
+`shared/start.json` ma najlepszy cel i punkty z 3 lotek dla każdego ustawienia suwaka celności. Nie zależy od rzutów. Po zmianie metody trzeba je policzyć od nowa (ok. minuty):
 
 ```
 cd engine

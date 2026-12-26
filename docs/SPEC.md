@@ -197,14 +197,18 @@ Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii 
 - Na iPhonie aplikacja z ekranu głównego ma osobne dane niż Safari, więc podpowiedź o ekranie głównym pojawia się przed pierwszą serią. Według zgłoszeń błędów WebKit pobieranie pliku potrafi tam zawieść bez komunikatu, dlatego kopię zapisuje się przez udostępnianie.
 
 ## Ekrany profilu i mapy
-- „Twój profil” i „Gdzie celować” działają na wszystkich seriach z telefonu. Przykład to te same dwa ekrany z rzutami autora z `data/public/rzuty.csv`, wbudowanymi w aplikację. Tytuł „Profil autora” zamiast „Twój profil” i podtytuł mapy, na przykład „Profil autora, 495 lotek”, mówią, czyje to dane.
-- Liczenie startuje po otwarciu ekranu. Profil pojawia się od razu, a mapa ok. sekundy później. Przejście między profilem a mapą ani powrót na nie nie liczy niczego od nowa, dopóki nie zmienią się rzuty.
+- „Twój profil” i „Gdzie celować” działają na wszystkich seriach z telefonu. Przykład to te same dwa ekrany z rzutami autora z `data/public/rzuty.csv`, wbudowanymi w aplikację. Tytuł „Profil autora” zamiast „Twój profil” i podtytuł mapy, na przykład „Profil autora, 495 lotek”, mówią, czyje to dane. Dane publiczne mają samą datę UTC, więc pokazujemy ją bez przeliczania na strefę telefonu.
+- Liczenie startuje po otwarciu ekranu. Profil pojawia się od razu, a mapa ok. sekundy później. Przejście między profilem a mapą ani powrót na nie nie liczy niczego od nowa, dopóki nie zmienią się rzuty. Błąd mapy nie zabiera policzonego profilu.
 - Etapy (15, 30 i 99) dotyczą lotek całego profilu, bez odbitych. Dopóki jest ich mniej niż 99, w serii obok licznika widać następny etap: „od 15 profil wstępny”, „od 30 profil podstawowy”, „do dokładnego: 41”. Potem zostaje sam postęp serii. Znaczniki 15 i 30 pod paskiem serii są tylko wtedy, gdy cały profil to ta jedna seria.
+- Duża liczba na profilu i w podtytule mapy to wszystkie rzucone lotki, także odbite. Etap i brakujące lotki liczymy bez odbitych i bez celów z samymi pudłami. Gdy przez to rzuconych jest już 15, a do profilu nadal brakuje, wyjaśnia to jedno zdanie.
+- „Odbite” i „Poza tarczą” zawsze dotyczą wszystkich lotek, także po wybraniu jednego celu. Wiersz jest wtedy, gdy liczba jest większa od zera.
+- Wykres „Seria po serii” jest od dwóch serii z kręgiem, bo jedna nie pokazuje zmiany.
+- Osie rozrzutu (do 60 mm) i znoszenia (±30 mm) rosną dwukrotnie, gdy nie mieści się sam wynik. Przedział, który się nie mieści, kończy się na krawędzi. Krok osi wykresu to 5, 10, 20, 50 albo 100 mm.
 - Poniżej 15 lotek ekran profilu pokazuje trafienia i liczbę brakujących lotek, bez rozrzutu i znoszenia. Od 15 do 98 lotek ma zdanie o tym, że cel liczymy ostrożnie.
-- Na mapie przykładu, przy wyniku od 171, jest zdanie, że w serii z 23 grudnia, której model nie widział, autor zdobywał w T20 średnio 50,2 punktu z trzech lotek, więc więcej, niż przewiduje mapa.
-- Pole „Zostało” przyjmuje liczby od 2 do 501. Przy innej liczbie mapa zostaje bez zmian, a pod polem jest podpowiedź. Przyciski − i + zatrzymują się na 2 i 501.
-- W czasie przesuwania palca po mapie widać wartość z mapy, a po puszczeniu dokładną. Zmiana wyniku usuwa dotknięte miejsce.
-- Mapa przykładu zaczyna od 501, a mapa gracza od ostatnio wybranego wyniku.
+- Na mapie przykładu, przy wyniku od 171, czyli tam, gdzie mapa podaje punkty, jest zdanie, że w serii z 23 grudnia, której model nie widział, autor zdobywał w T20 średnio 50,2 punktu z trzech lotek, więc więcej, niż przewiduje mapa.
+- Pole „Zostało” przyjmuje liczby od 2 do 501. Przy innej liczbie mapa zostaje bez zmian, a pod polem jest podpowiedź. Przy pustym polu i samej „1” pojawia się dopiero po wyjściu z pola, bo to może być początek dobrej liczby. Przyciski − i + zatrzymują się na 2 i 501.
+- W czasie przesuwania palca po mapie widać wartość z mapy, a po puszczeniu dokładną. Zmiana wyniku usuwa dotknięte miejsce. Mapa sięga 190 mm od środka, a punkt pod palcem, który wyjdzie dalej, zatrzymuje się na jej brzegu.
+- Mapa przykładu zaczyna od 501, a mapa gracza od ostatnio wybranego wyniku, także po zamknięciu aplikacji. Za pierwszym razem jest to 501.
 
 ## Przechodzenie między ekranami
 - Każdy ekran poza startem ma w lewym górnym rogu strzałkę „Wstecz”, bo aplikacja otwarta z ekranu głównego iPhone’a nie ma przycisków przeglądarki.
