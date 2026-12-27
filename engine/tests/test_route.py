@@ -8,6 +8,7 @@ import numpy as np
 import pytest
 
 from rozrzut.board import segment_at, single_center, target_center
+from rozrzut.fields import SEGMENT_ORDER
 from rozrzut.leg_chance import LegPlayer, leg_player
 from rozrzut.profile import Profile
 from rozrzut.route import Route, find_route, name_aim
@@ -118,6 +119,22 @@ def test_tie_takes_the_field_with_more_points() -> None:
 def test_deliberate_bust_keeps_the_real_field(sd: float, expected: tuple[str, bool]) -> None:
     point = single_center(8, "outer")
     found = name_aim(point, 3, aim_probabilities(np.array([point]), round_profile(sd), {})[0])
+    assert (found.name, found.bust) == expected
+
+
+@pytest.mark.parametrize(
+    ("sd", "low", "high", "expected"),
+    [(24.0, 0.90, 0.93, ("S8", True)), (28.0, 0.87, 0.90, ("S1", False))],
+)
+def test_deliberate_bust_starts_at_90_percent(
+    sd: float, low: float, high: float, expected: tuple[str, bool]
+) -> None:
+    point = single_center(8, "outer")
+    probabilities = aim_probabilities(np.array([point]), round_profile(sd), {})[0]
+    # Przy 3 „bust” daje wszystko poza S1 i pudłem.
+    chance = 1 - probabilities[SEGMENT_ORDER.index("S1")] - probabilities[SEGMENT_ORDER.index("0")]
+    assert low < chance < high
+    found = name_aim(point, 3, probabilities)
     assert (found.name, found.bust) == expected
 
 

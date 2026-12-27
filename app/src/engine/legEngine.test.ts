@@ -84,6 +84,14 @@ describe('przygotowanie', () => {
     expect(chances[1]).toBeCloseTo(0.528, 3)
   })
 
+  it('ten sam profil wspólny z innym profilem celu to dwa przygotowania', () => {
+    const { ask } = start()
+    const [name, { n, profile }] = Object.entries(author.targets)[0]
+    const [x, y] = profile.shift
+    const other = { shared: author.shared, targets: { ...author.targets, [name]: { n, profile: { ...profile, shift: [x + 5, y] as const } } } }
+    expect(ask({ type: 'prepare', players: [author, other] })).toMatchObject({ type: 'prepared', milliseconds: [{}, {}] })
+  })
+
   it('serie zamienia na profil ostrożny', () => {
     const { series } = SERIES_CASES.find(({ name }) => name === 'dwa cele z pudłami i odbitymi')!
     const estimate = estimateProfile(series)

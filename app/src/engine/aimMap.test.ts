@@ -4,8 +4,9 @@ import { CASES, H_MM, K } from '../phoneCases'
 import { AUTHOR, MAP_POINTS, MAPS } from '../profileCases'
 import { adviceFor, aimName, nameAim, prepareMap, valueAt } from './aimMap'
 import { MAP_RADIUS_MM, MAP_SIZE, placeName } from './mapGrid'
-import { namedAims, type Point, segmentAt, targetCenter } from './board'
-import type { Profile, Targets } from './profile'
+import { namedAims, type Point, segmentAt, SEGMENTS, targetCenter } from './board'
+import { segmentProbabilities } from './fields'
+import { type Profile, profilesAt, type Targets } from './profile'
 import {
   aimAt,
   bestStrategy,
@@ -166,6 +167,20 @@ describe('nazwa celu', () => {
     // Przy większym rozrzucie „bust” ma mniej niż 90%, więc to nie jest celowy „bust”.
     expect(nameAim(S8, 3, round(60), targets)).toEqual({ name: 'S1', bust: false })
     expect(nameAim(S8, 40, round(10), targets)).toEqual({ name: 'S8', bust: false })
+  })
+
+  it.each([
+    [24, 0.9, 0.93, 'S8', true],
+    [28, 0.87, 0.9, 'S1', false],
+  ])('próg celowego „bust” to 0,9: rozrzut %i mm, szansa od %f do %f', (sd, low, high, name, bust) => {
+    const { S8 } = namedAims()
+    const at = Float64Array.from(S8)
+    const probabilities = segmentProbabilities(at, profilesAt(at, round(sd), targets))
+    // Przy 3 „bust” daje wszystko poza S1 i pudłem.
+    const chance = 1 - probabilities[SEGMENTS.indexOf('S1')] - probabilities[SEGMENTS.indexOf('0')]
+    expect(chance).toBeGreaterThan(low)
+    expect(chance).toBeLessThan(high)
+    expect(nameAim(S8, 3, round(sd), targets)).toEqual({ name, bust })
   })
 
   it('dotknięte miejsce to zwykłe pole, a za drutem podwójna', () => {
