@@ -11,9 +11,11 @@ interface Saving {
   slow: boolean
   /** Ostatni nieudany zapis, dopóki gracz go nie zamknie albo nie uda się następna próba. */
   problem: string | null
+  /** Ponawia ten zapis. null, gdy gracz robi to sam, np. zaznacza lotkę jeszcze raz. */
+  retry: (() => void) | null
 }
 
-let state: Saving = { slow: false, problem: null }
+let state: Saving = { slow: false, problem: null, retry: null }
 let slowCount = 0
 let failures = 0
 const listeners = new Set<() => void>()
@@ -28,11 +30,12 @@ function subscribe(listener: () => void): () => void {
   return () => listeners.delete(listener)
 }
 
-export const useSaving = () => useSyncExternalStore(subscribe, () => state)
-export const closeProblem = () => publish({ problem: null })
+export const savingState = () => state
+export const useSaving = () => useSyncExternalStore(subscribe, savingState)
+export const closeProblem = () => publish({ problem: null, retry: null })
 
 /** Wykonuje zapis i pilnuje komunikatów o nim. Zwraca, czy się udał. */
-export async function save(action: () => Promise<unknown>, failed: string): Promise<boolean> {
+export async function save(action: () => Promise<unknown>, failed: string, retry?: () => void): Promise<boolean> {
   const failuresBefore = failures
   let slow = false
   const timer = setTimeout(() => {
@@ -47,7 +50,7 @@ export async function save(action: () => Promise<unknown>, failed: string): Prom
     return true
   } catch (cause) {
     failures += 1
-    publish({ problem: `${failed} ${storageProblem(cause)}` })
+    publish({ problem: `${failed} ${storageProblem(cause)}`, retry: retry ?? null })
     return false
   } finally {
     clearTimeout(timer)

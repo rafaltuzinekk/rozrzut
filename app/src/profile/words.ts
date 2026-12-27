@@ -80,7 +80,7 @@ export function cautiousNote(n: number): string | null {
 
 const PERCENT = new Intl.NumberFormat('pl-PL', { style: 'percent', minimumFractionDigits: 1, maximumFractionDigits: 1 })
 // Intl wstawia przed % twardą spację, a w aplikacji procent stoi przy liczbie.
-const percent = (share: number) => PERCENT.format(share).replace(/\s/g, '')
+export const percent = (share: number) => PERCENT.format(share).replace(/\s/g, '')
 
 /** „T19”, „T19 i D16”, „T19, D16 i D20”. */
 function listed(names: readonly string[]): string {

@@ -3,6 +3,7 @@ import { createLeg, createLegs } from '../engine/leg'
 import type { LegState, Players } from '../engine/legEngine'
 import { PLAYERS } from '../legCases'
 import { SERIES_CASES } from '../profileCases'
+import { exampleLeg } from './exampleLeg'
 import { EngineWorker, MemoryStore, play, savedLeg, seen, settled, thrown } from './fakes'
 import { createGame, type Game } from './game'
 import { levelProfile } from './simulate'
@@ -55,6 +56,13 @@ async function expected(leg = savedLeg()) {
   store.legs.clear()
   return { before: seen(game), all }
 }
+
+it('leg do testów wykresów to prawdziwy leg z tym ziarnem', async () => {
+  const { all } = await expected(GHOST_LEG)
+  const { darts } = exampleLeg()
+  expect(all.map(({ segment }) => segment)).toEqual(darts.map(({ segment }) => segment))
+  for (const [i, { chance }] of all.entries()) expect(Math.abs(chance - darts[i].chance)).toBeLessThan(0.00051)
+})
 
 it('inna para po skończonym legu nie zmienia szansy po cofnięciu', async () => {
   const { before } = await expected(GHOST_LEG)

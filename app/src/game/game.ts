@@ -5,12 +5,12 @@
 // utrata niczego nie zabiera.
 
 import { createLeg, type Leg } from '../engine/leg'
-import type { LegState, LegView, PlayerInput, PlayerProfile } from '../engine/legEngine'
+import type { LegState, LegView, PlayerProfile } from '../engine/legEngine'
 import type { Series } from '../engine/throws'
 import type { Mark } from '../series/marks'
 import { courseOf, legDart, type Rival, type StoredLeg } from './legs'
 import { type Course, lastPlayerDart, type Side } from './rules'
-import { levelProfile, simulateDart } from './simulate'
+import { levelProfile, playersOf, simulateDart } from './simulate'
 import * as database from './store'
 
 export type GameStore = Pick<typeof database, 'readLeg' | 'startLeg' | 'saveDart' | 'undoDart' | 'watchLegs'>
@@ -262,10 +262,8 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
       const mine = begin()
       state = IDLE
       publish({ status: 'preparing' })
-      const player: PlayerInput = { series }
       try {
-        // Ten sam obiekt, żeby profil ducha nie liczył się drugi raz.
-        const done = await worker.prepare([player, rival.kind === 'ghost' ? player : levelProfile(rival.sd)])
+        const done = await worker.prepare(playersOf(series, rival))
         if (!done || mine !== session) return false
         const start = now().toISOString()
         const play = { seed: newSeed(), profile: done.profiles[0] }
