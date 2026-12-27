@@ -1,18 +1,36 @@
-// Strona pomiarowa: czas od żądania ekranu do profilu i mapy, czas zmiany wyniku i to, czy strona w tym
-// czasie reaguje na dotyk. Limity są w docs/SPEC.md, punkty „Gdzie celować” i „Strategia 501”.
+// Strona pomiarowa: czas od żądania ekranu do profilu i mapy, czas zmiany wyniku, czas przygotowania
+// gracza do lega i szansy po lotce oraz to, czy strona w tym czasie reaguje na dotyk. Limity są
+// w docs/SPEC.md, punkty „Gdzie celować”, „Strategia 501” i „Szansa na lega”.
 
 import authorCsv from '../../data/public/rzuty.csv?raw'
 import { type AimingState, createAiming } from './engine/aiming'
 import type { Timing } from './engine/aimingEngine'
 import { R_BOARD_EDGE, segmentAt, targetCenter } from './engine/board'
+import { createLeg } from './engine/leg'
+import type { LegState, PlayerTiming } from './engine/legEngine'
 import { parseThrows, type Series, type Throw } from './engine/throws'
 
 const REPEATS = 5
 const LIMIT_MS = 3000
 const LIMIT_SCORE_MS = 100
+const LIMIT_PLAYER_MS = 3000
+const LIMIT_DART_MS = 50
 const LIMIT_FRAME_MS = 100
 // Po mapie dla 501. Pierwsza zmiana jest najwolniejsza, bo kod nie jest jeszcze skompilowany.
 const SCORES = [170, 100, 40, 32, 2, 501]
+// Stany po kolejnych lotkach, od początku lega do końca, na zmianę u obu graczy.
+const LEG_STATES: LegState[] = [
+  { thrower: 0, scores: [501, 501], remaining: 501, darts: 3 },
+  { thrower: 0, scores: [501, 501], remaining: 441, darts: 2 },
+  { thrower: 0, scores: [501, 501], remaining: 381, darts: 1 },
+  { thrower: 1, scores: [181, 170], remaining: 170, darts: 3 },
+  { thrower: 1, scores: [181, 170], remaining: 110, darts: 2 },
+  { thrower: 0, scores: [181, 121], remaining: 121, darts: 2 },
+  { thrower: 0, scores: [181, 121], remaining: 61, darts: 1 },
+  { thrower: 0, scores: [48, 121], remaining: 48, darts: 3 },
+  { thrower: 0, scores: [48, 121], remaining: 32, darts: 2 },
+  { thrower: 1, scores: [16, 2], remaining: 2, darts: 3 },
+]
 
 /** Zawsze te same liczby losowe od 0 do 1 (mulberry32). */
 function randomNumbers(seed: number): () => number {
@@ -139,6 +157,33 @@ function run(series: readonly Series[]): Promise<Run> {
   })
 }
 
+interface LegRun extends PlayerTiming {
+  /** Od żądania do gotowego gracza, razem z profilem i startem Workera. */
+  total: number
+  /** Od pytania do szansy, drogi i planu B, dla LEG_STATES. */
+  darts: number[]
+}
+
+/** Przygotowanie w nowym Workerze, tak jak przed legiem. Rywal ma ten sam profil, więc liczy się raz. */
+async function runLeg(series: readonly Series[]): Promise<LegRun> {
+  const leg = createLeg()
+  try {
+    const begin = performance.now()
+    const timings = await leg.prepare([{ series }, { series }])
+    const total = performance.now() - begin
+    if (timings?.length !== 1) throw new Error('przygotowanie nie policzyło jednego gracza')
+    const darts: number[] = []
+    for (const state of LEG_STATES) {
+      const asked = performance.now()
+      await leg.view(state)
+      darts.push(performance.now() - asked)
+    }
+    return { ...timings[0], total, darts }
+  } finally {
+    leg.dispose()
+  }
+}
+
 const whole = (values: number[]) => values.map((value) => Math.round(value)).join(' ')
 const verdict = (ok: boolean) => (ok ? 'mieści się' : 'NIE MIEŚCI SIĘ')
 
@@ -151,16 +196,24 @@ async function measure(probe: number): Promise<string> {
   ]
   let slowest = 0
   let slowestScore = 0
+  let slowestPlayer = 0
+  let slowestDart = 0
   for (const { label, series } of CASES) {
     const runs: Run[] = []
+    const legs: LegRun[] = []
     for (let i = 1; i <= REPEATS; i++) {
       status.textContent = `Liczę: ${label}, ${i} z ${REPEATS}`
       runs.push(await run(series))
+      legs.push(await runLeg(series))
     }
     const each = (pick: (one: Run) => number) => whole(runs.map(pick))
     const longest = (one: Run) => Math.max(...one.scores)
+    const eachLeg = (pick: (one: LegRun) => number) => whole(legs.map(pick))
+    const longestDart = (one: LegRun) => Math.max(...one.darts)
     slowest = Math.max(slowest, ...runs.map(({ total }) => total))
     slowestScore = Math.max(slowestScore, ...runs.map(longest))
+    slowestPlayer = Math.max(slowestPlayer, ...legs.map(({ total }) => total))
+    slowestDart = Math.max(slowestDart, ...legs.map(longestDart))
     lines.push(
       '',
       label,
@@ -169,12 +222,16 @@ async function measure(probe: number): Promise<string> {
       `  mapa: ${each(({ map }) => map)}`,
       `  od żądania do mapy: ${each(({ total }) => total)}`,
       `  zmiana wyniku, najdłuższa: ${each(longest)}`,
+      `  gracz do lega: ${eachLeg(({ total }) => total)}, w tym rozkład podejść: ${eachLeg(({ visits }) => visits)}`,
+      `  szansa po lotce, najdłuższa: ${eachLeg(longestDart)}`,
     )
   }
   lines.push(
     '',
     `Do mapy najwolniej: ${Math.round(slowest)} ms, limit ${LIMIT_MS}: ${verdict(slowest <= LIMIT_MS)}`,
     `Zmiana wyniku: ${Math.round(slowestScore)} ms, limit ${LIMIT_SCORE_MS}: ${verdict(slowestScore <= LIMIT_SCORE_MS)}`,
+    `Przygotowanie gracza: ${Math.round(slowestPlayer)} ms, limit ${LIMIT_PLAYER_MS}: ${verdict(slowestPlayer <= LIMIT_PLAYER_MS)}`,
+    `Szansa po lotce: ${Math.round(slowestDart)} ms, limit ${LIMIT_DART_MS}: ${verdict(slowestDart <= LIMIT_DART_MS)}`,
     `Przerwa między klatkami: ${Math.round(slowestFrame)} ms, limit ${LIMIT_FRAME_MS}: ${verdict(slowestFrame <= LIMIT_FRAME_MS)}`,
     `Dotknięcia: ${taps}, największe opóźnienie: ${Math.round(slowestTap)} ms`,
   )
