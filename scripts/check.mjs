@@ -1,4 +1,4 @@
-// Runs every check that exists so far. With --hook it stays quiet when engine/, app/ and shared/ are unchanged
+// Runs every check that exists so far, or only one part: node scripts/check.mjs engine (or app). With --hook it stays quiet when engine/, app/ and shared/ are unchanged
 // and reports failure with exit code 2. It also skips the browser tests, which run in the full check and in CI.
 // In CI, failed browser tests also become GitHub annotations, and the output of a failed step is not cut.
 import { spawnSync } from 'node:child_process'
@@ -9,6 +9,14 @@ import { fileURLToPath } from 'node:url'
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const hook = process.argv.includes('--hook')
 const ci = Boolean(process.env.CI)
+const PARTS = ['engine', 'app']
+const parts = process.argv.slice(2).filter((arg) => arg !== '--hook')
+const unknown = parts.filter((part) => !PARTS.includes(part))
+if (unknown.length) {
+  // Otherwise a typo would pass without checking anything.
+  console.error(`Nieznana część: ${unknown.join(', ')}. Do wyboru: ${PARTS.join(', ')}.`)
+  process.exit(1)
+}
 const run = (cmd, cwd = root) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8' })
 
 if (hook) {
@@ -24,6 +32,7 @@ if (!checks.length && !hook) console.log('Brak engine/ i app/, nie ma jeszcze cz
 
 let failed = false
 for (const [dir, cmd] of checks) {
+  if (parts.length && !parts.includes(dir)) continue
   const r = run(cmd, join(root, dir))
   const ok = r.status === 0
   if (!hook) console.log(`${ok ? 'OK  ' : 'BŁĄD'} ${dir}: ${cmd}`)

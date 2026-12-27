@@ -10,16 +10,32 @@ concurrency:
 permissions:
   contents: read
 
+# Razem to samo co lokalne node scripts/check.mjs, w dwóch równoległych zadaniach.
+env:
+  UV_LOCKED: "1"
+
 jobs:
-  check:
+  engine:
     runs-on: ubuntu-latest
-    env:
-      UV_LOCKED: "1"
     steps:
       - uses: actions/checkout@v7
       - uses: actions/setup-node@v7
         with:
           node-version: 24
+      - uses: astral-sh/setup-uv@v10.4.2
+        with:
+          version: "0.14.0"
+      - name: Kontrole silnika
+        run: node scripts/check.mjs engine
+
+  app:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+      # Test eksportu sprawdza plik z aplikacji w Pythonie.
       - uses: astral-sh/setup-uv@v10.4.2
         with:
           version: "0.14.0"
@@ -29,8 +45,8 @@ jobs:
       - name: Przeglądarki do testów
         run: npx playwright install --with-deps --only-shell chromium webkit
         working-directory: app
-      - name: Te same kontrole co lokalnie
-        run: node scripts/check.mjs
+      - name: Kontrole aplikacji
+        run: node scripts/check.mjs app
       # Katalog dist zbudowały testy w przeglądarce, więc wdrażamy dokładnie to, co przeszło kontrole.
       - name: Strona do wdrożenia
         if: github.ref == 'refs/heads/main'
@@ -39,7 +55,7 @@ jobs:
           path: app/dist
 
   deploy:
-    needs: check
+    needs: [engine, app]
     if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     permissions:
