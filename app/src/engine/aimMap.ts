@@ -35,6 +35,10 @@ const SPLINE_SLACK = 0.02
 const TIE_POINTS = 1e-6
 // Od tylu mm punkt w polu pojedynczym nazywamy podwójną, jeśli ona kończy lega.
 const DOUBLE_NAME_MM = 150
+// Od tej szansy na „bust” w punkcie celowania „bust” jest celowy.
+const DELIBERATE_BUST = 0.9
+/** Różnica prawdopodobieństw, którą uznajemy za remis: tyle wynosi błąd całki. */
+export const TIE_PROBABILITY = 1e-9
 
 export interface Aim {
   /** Punkt celowania w mm. */
@@ -213,25 +217,39 @@ export function adviceFor(model: MapModel, score: number): Advice {
   return { score, kind: 'visits', best: best(aimAt(solution, score, score, DARTS), least), simple, map }
 }
 
-const isBust = (segment: string, score: number) => {
+/** Czy pole daje „bust” przy tym wyniku. */
+export const isBust = (segment: string, score: number) => {
   const left = score - segmentScore(segment)
   return left < 0 || left === 1 || (left === 0 && !segment.startsWith('D'))
 }
 
-/** Nazwa celu według SPEC, punkt „Droga i plan B”. */
-export function aimName(point: Point, score: number, shared: Profile, targets: Targets): string {
+export interface AimName {
+  name: string
+  /** Celowy „bust”: nazwa to prawdziwe pole, a droga na nim się kończy. */
+  bust: boolean
+}
+
+/** Nazwa celu i celowy „bust” według SPEC, punkt „Droga i plan B”. */
+export function nameAim(point: Point, score: number, shared: Profile, targets: Targets): AimName {
   let name = segmentAt(...point)
   if (name === 'DB' || name === 'SB') name = score === 50 ? 'DB' : 'SB'
   else if (Math.hypot(...point) > DOUBLE_NAME_MM) {
     const double = doubleOf(point)
     if (name === '0' || segmentScore(double) === score) name = double
   }
-  if (!isBust(name, score)) return name
+  if (!isBust(name, score)) return { name, bust: false }
   const at = Float64Array.from(point)
   const probabilities = segmentProbabilities(at, profilesAt(at, shared, targets))
-  let best = '0'
-  for (const [i, segment] of SEGMENTS.entries()) {
-    if (!isBust(segment, score) && probabilities[i] > probabilities[SEGMENTS.indexOf(best)]) best = segment
-  }
-  return best
+  const fields = SEGMENTS.map((segment, i) => ({ segment, p: probabilities[i], bust: isBust(segment, score) }))
+  if (fields.reduce((sum, { p, bust }) => sum + (bust ? p : 0), 0) >= DELIBERATE_BUST) return { name, bust: true }
+  const allowed = fields.filter(({ segment, bust }) => !bust && segment !== '0')
+  const most = Math.max(...allowed.map(({ p }) => p))
+  const best = allowed
+    .filter(({ p }) => p >= most - TIE_PROBABILITY)
+    .reduce((a, b) => (segmentScore(b.segment) > segmentScore(a.segment) ? b : a))
+  return { name: best.segment, bust: false }
 }
+
+/** Sama nazwa celu. */
+export const aimName = (point: Point, score: number, shared: Profile, targets: Targets): string =>
+  nameAim(point, score, shared, targets).name

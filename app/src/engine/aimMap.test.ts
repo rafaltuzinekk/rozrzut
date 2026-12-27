@@ -2,11 +2,12 @@ import { describe, expect, it } from 'vitest'
 import scoring from '../../../shared/control/scoring.json'
 import { CASES, H_MM, K } from '../phoneCases'
 import { AUTHOR, MAP_POINTS, MAPS } from '../profileCases'
-import { adviceFor, aimName, prepareMap, valueAt } from './aimMap'
+import { adviceFor, aimName, nameAim, prepareMap, valueAt } from './aimMap'
 import { MAP_RADIUS_MM, MAP_SIZE, placeName } from './mapGrid'
 import { namedAims, type Point, segmentAt, targetCenter } from './board'
 import type { Profile, Targets } from './profile'
 import {
+  aimAt,
   bestStrategy,
   dartExpectation,
   firstDart,
@@ -147,8 +148,24 @@ describe('nazwa celu', () => {
     expect(segmentAt(x, y)).toBe('T1')
     expect(name([x, y], 4)).toBe('S1')
     expect(name([x, y], 5)).toBe('T1')
-    // Przy 2 „bust” daje wszystko poza D1, pojedynczą 1 zostawiającą 1 też, więc zostaje pudło.
-    expect(name([0, 160], 2, 25)).toBe('0')
+  })
+
+  it('„0” nie jest nazwą, nawet gdy pudło jest najbardziej prawdopodobnym polem bez „bust”', () => {
+    // Przy 2 „bust” daje wszystko poza D1 i pudłem.
+    expect(name([0, 160], 2, 25)).toBe('D1')
+  })
+
+  it('przy remisie bierze pole za więcej punktów', () => {
+    // Przy 21 pojedyncza i potrójna 20 dają „bust”, a S1 i S5 leżą symetrycznie.
+    expect(name([0, 103], 21, 15)).toBe('S5')
+  })
+
+  it('celowy „bust” zachowuje nazwę prawdziwego pola', () => {
+    const { S8 } = namedAims()
+    expect(nameAim(S8, 3, round(10), targets)).toEqual({ name: 'S8', bust: true })
+    // Przy większym rozrzucie „bust” ma mniej niż 90%, więc to nie jest celowy „bust”.
+    expect(nameAim(S8, 3, round(60), targets)).toEqual({ name: 'S1', bust: false })
+    expect(nameAim(S8, 40, round(10), targets)).toEqual({ name: 'S8', bust: false })
   })
 
   it('dotknięte miejsce to zwykłe pole, a za drutem podwójna', () => {
@@ -158,13 +175,48 @@ describe('nazwa celu', () => {
   })
 })
 
-it('cel autora z profilem ostrożnym zgadza się z silnikiem', () => {
+describe('autor z profilem ostrożnym', () => {
   const toProfile = ([x, y, xx, xy, yy]: number[]): Profile => ({ shift: [x, y], cov: [xx, xy, yy] })
   const targets: Targets = Object.fromEntries(
     Object.entries(AUTHOR.targets).map(([name, { n, profile }]) => [name, { n, profile: toProfile(profile!) }]),
   )
   const shared = toProfile(AUTHOR.cautious)
-  const { best } = adviceFor(prepareMap(shared, targets, solve(gridAims(20), shared, targets, { maxScore: 2 })), 501)
-  expect(best.point).toEqual(AUTHOR.best.point)
-  expect(Math.abs(best.value / 3 - AUTHOR.best.expected)).toBeLessThan(1e-6)
+  const solution = bestStrategy(shared, targets)
+  const nameOf = (start: number, remaining: number, darts: number) => {
+    const point = aimAt(solution, start, remaining, darts)
+    return { field: segmentAt(...point), ...nameAim(point, remaining, shared, targets) }
+  }
+
+  it('cel powyżej 170 zgadza się z silnikiem', () => {
+    const { best } = adviceFor(prepareMap(shared, targets, solution), 501)
+    expect(best.point).toEqual(AUTHOR.best.point)
+    expect(Math.abs(best.value / 3 - AUTHOR.best.expected)).toBeLessThan(1e-6)
+  })
+
+  it.each([
+    [93, 3, 'S1', 'S1', false],
+    [113, 3, 'T1', 'S1', false],
+    [16, 3, 'S8', 'S8', true],
+  ])('start %i, zostało %i, ostatnia lotka: pole %s, nazwa %s', (start, remaining, field, name, bust) => {
+    expect(nameOf(start, remaining, 1)).toEqual({ field, name, bust })
+  })
+
+  it('przy wyniku 2 ostatnia lotka idzie w D1', () => {
+    expect(nameOf(4, 2, 1)).toMatchObject({ name: 'D1', bust: false })
+  })
+
+  it('żaden stan strategii nie ma nazwy „0”', () => {
+    const size = solution.visits.length
+    const seen = new Set<string>()
+    solution.index.forEach((row, state) => {
+      if (row < 0) return
+      const remaining = Math.floor(state / 4) % size
+      const key = `${row} ${remaining}`
+      if (remaining > 170 || seen.has(key)) return
+      seen.add(key)
+      const point: Point = [solution.points[2 * row], solution.points[2 * row + 1]]
+      if (aimName(point, remaining, shared, targets) === '0') throw new Error(`„0” przy wyniku ${remaining}, cel ${point}`)
+    })
+    expect(seen.size).toBeGreaterThan(200)
+  })
 })
