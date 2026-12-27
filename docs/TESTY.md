@@ -5,7 +5,7 @@
 | Jednostkowe | błąd w jednej funkcji | pytest, Vitest | przy każdej zmianie |
 | Własności | przypadki, o których nie pomyśleliśmy | hypothesis | przy każdej zmianie |
 | Kontrolne | zgodny ze sobą, ale błędny model | `shared/control/` | przy każdej zmianie |
-| Symulacyjne | złe szacowanie rozrzutu | pytest ze stałym ziarnem | krótka wersja przy każdej zmianie, pełna (`slow`) w CI |
+| Symulacyjne | złe szacowanie rozrzutu, złe lotki rywala albo zła szansa na lega | pytest i Vitest ze stałym ziarnem | krótka wersja przy każdej zmianie, pełna (`slow`) w CI |
 | Zgodności | różnica między Pythonem a TypeScriptem | `shared/control/`, `shared/*.json` | przy każdej zmianie |
 | W przeglądarce | ekran, który nie działa mimo zielonych testów | Playwright | od etapu 4 |
 | Modelu | poprawny kod, ale model niepasujący do gracza | przewidywania zapisane przed rzutami, kalibracja | etapy 5 i 6 |
@@ -18,6 +18,11 @@
 - Wynik łączenia plików CSV nie zależy od ich kolejności.
 - Aplikacja przyjmuje i odrzuca te same pliki CSV co silnik.
 - Mała zmiana punktu celowania daje małą zmianę profilu.
+- Lotki losowane z ziarna są niezależne: w podejściu, między podejściami, między stronami i między ziarnami.
+- Liczba podejść w 20 000 legów i odsetek wygranych w 1000 legów zgadzają się z rozkładem podejść i szansą na lega.
+- „Cofnij” z każdego miejsca lega daje dokładnie poprzedni stan, a rywal rzuca potem to samo.
+- Leg przerwany po dowolnej lotce i wznowiony kończy się tak samo jak nieprzerwany.
+- Leg zapisany do pliku i wczytany jest taki sam.
 
 ## Zasady
 1. Wartości w `shared/control/` policzono niezależnie od kodu projektu. Zmieniamy je tylko z uzasadnieniem w opisie commita.
