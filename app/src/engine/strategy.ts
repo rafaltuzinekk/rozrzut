@@ -12,8 +12,10 @@ import { H_DEFAULT_MM, K_DEFAULT, type Profile, profilesAt, smallestSd, type Tar
 export const MAX_SCORE = 181
 export const PHONE_STEPS_MM: readonly number[] = [8, 4, 2]
 
-const START_SCORE = 501
-const MIN_SCORE = 2
+export const START_SCORE = 501
+/** Od tego wyniku w dół gracz celuje według strategii, a wyżej w maksimum punktów. */
+export const TOP_FINISH = 170
+export const MIN_SCORE = 2
 const MAX_DART = 60
 // Od tego wyniku jedna lotka nie daje „bust”.
 const NO_BUST = MAX_DART + MIN_SCORE
@@ -36,8 +38,8 @@ const MIN_GRID_SD_MM = 2 * Math.sqrt(1 - 0.9)
 
 // Pola o tej samej liczbie punktów dają ten sam wynik, więc łączymy je w jedną kolumnę. Podwójne
 // i DB są w niej razem z innymi, a osobno tylko dla lotki, która kończy lega.
-const DART_SCORES = [...new Set(SEGMENTS.map(segmentScore))].sort((a, b) => a - b)
-const COLUMNS = DART_SCORES.length // 44, podzielne przez 4
+export const DART_SCORES: readonly number[] = [...new Set(SEGMENTS.map(segmentScore))].sort((a, b) => a - b)
+export const COLUMNS = DART_SCORES.length // 44, podzielne przez 4
 const FINISHES = SEGMENTS.filter((name) => name.startsWith('D'))
 export const WIDTH = COLUMNS + FINISHES.length
 const SCORE_COLUMN = SEGMENTS.map((name) => DART_SCORES.indexOf(segmentScore(name)))
@@ -95,7 +97,8 @@ interface SecondDart {
 
 type Table = Pick<Solution, 'visits' | 'darts' | 'index'>
 
-const stateNumber = (size: number, start: number, remaining: number, darts: number) =>
+/** Miejsce stanu w Solution.index; size to liczba wyników, od 0. */
+export const stateNumber = (size: number, start: number, remaining: number, darts: number) =>
   (start * size + remaining) * 4 + darts
 
 /** Punkty co step mm na całej tarczy i 81 środków pól: [x0, y0, x1, y1, …]. */
@@ -147,13 +150,13 @@ export function groupedProbabilities(
 }
 
 /** Kolumna FINISHES, która kończy lega z tego wyniku, albo −1. */
-function finishColumn(remaining: number): number {
+export function finishColumn(remaining: number): number {
   const finish = FINISHES.findIndex((name) => segmentScore(name) === remaining)
   return finish < 0 ? -1 : COLUMNS + finish
 }
 
 /** Wyniki, które można mieć w podejściu od start: [z 1 lotką, z 2 lotkami]. */
-function reachable(start: number): [number[], number[]] {
+export function reachable(start: number): [number[], number[]] {
   const next = (scores: number[]) =>
     [...new Set(scores.flatMap((r) => DART_SCORES.map((points) => r - points)))].filter((r) => r >= MIN_SCORE)
   const two = next([start])
@@ -161,7 +164,7 @@ function reachable(start: number): [number[], number[]] {
 }
 
 /** Czy w podejściu od start można mieć ten wynik z tyloma lotkami w ręce. */
-function canReach(start: number, remaining: number, darts: number): boolean {
+export function canReach(start: number, remaining: number, darts: number): boolean {
   return darts === 3 ? remaining === start : reachable(start)[darts - 1].includes(remaining)
 }
 

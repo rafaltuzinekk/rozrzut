@@ -18,11 +18,10 @@ import {
   simpleAim,
   smallestSpread,
   type Solution,
+  START_SCORE,
+  TOP_FINISH,
 } from './strategy'
 
-/** Od tego wyniku w dół mapa pokazuje podejścia do zera, a wyżej punkty z 3 lotek. */
-const TOP_FINISH = 170
-const START_SCORE = 501
 const DARTS = 3
 
 const MAX_STEP_MM = 5
