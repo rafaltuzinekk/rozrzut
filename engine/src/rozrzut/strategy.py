@@ -162,7 +162,11 @@ def _cannot_finish(start: int) -> ValueError:
 
 
 def aim_probabilities(
-    points: NDArray, shared: Profile, targets: TargetInput, k: float, h: float
+    points: NDArray,
+    shared: Profile,
+    targets: TargetInput,
+    k: float = K_DEFAULT,
+    h: float = H_DEFAULT_MM,
 ) -> NDArray[np.float64]:
     """Prawdopodobieństwa pól (n, 63) dla punktów celowania z profilem w każdym punkcie."""
     shifts, covs = profiles_at(points, shared, targets, k=k, h=h)
@@ -365,6 +369,16 @@ def tabulate(strategy: Strategy) -> StrategyTable:
     return StrategyTable(np.array(list(rows)), index)
 
 
+def complete_table(strategy: Strategy) -> StrategyTable:
+    """Strategia jako tablica z celem dla każdego osiągalnego stanu. Brak celu to błąd."""
+    table = strategy if isinstance(strategy, StrategyTable) else tabulate(strategy)
+    for start in range(MIN_SCORE, START_SCORE + 1):
+        for in_hand, scores in enumerate(reachable(start), start=1):
+            if np.any(table.index[start, scores, in_hand] < 0):
+                raise ValueError(f"w tablicy strategii brak celu dla wyniku {start}")
+    return table
+
+
 def evaluate(
     strategy: Strategy,
     shared: Profile,
@@ -377,15 +391,10 @@ def evaluate(
 
     Gdy tę samą strategię oceniamy dla wielu profili, szybciej podać wynik tabulate.
     """
-    table = strategy if isinstance(strategy, StrategyTable) else tabulate(strategy)
+    table = complete_table(strategy)
     probs = aim_probabilities(table.points, shared, targets, k, h)
     visits, darts = np.zeros(_SIZE), np.zeros(_SIZE)
     for start in range(MIN_SCORE, START_SCORE + 1):
-        if any(
-            np.any(table.index[start, scores, in_hand] < 0)
-            for in_hand, scores in enumerate(reachable(start), start=1)
-        ):
-            raise ValueError(f"w tablicy strategii brak celu dla wyniku {start}")
         alpha, alpha_darts, leave = _visit_lines(probs, table.index[start], start, visits, darts)
         if leave < _MIN_LEAVE:
             raise _cannot_finish(start)
