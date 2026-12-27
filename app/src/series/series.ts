@@ -9,12 +9,12 @@ export const FULL_SERIES = 99
 export type StoredSeries = Series & { updated: string }
 
 /**
- * Chwila zmiany serii, zawsze późniejsza niż poprzednia.
+ * Chwila zmiany serii albo lega, zawsze późniejsza niż poprzednia.
  *
  * Przy łączeniu plików wygrywa późniejsza wersja, więc cofnięty zegar telefonu nie może sprawić, że
  * starsza kopia wygra z nowszą.
  */
-function changedAt(previous: string | undefined, now: Date): string {
+export function changedAt(previous: string | undefined, now: Date): string {
   const after = previous === undefined ? 0 : Date.parse(`${previous.slice(0, 23)}Z`) + 1
   return new Date(Math.max(now.getTime(), after)).toISOString()
 }
@@ -52,9 +52,9 @@ export function unfinishedToday(all: readonly StoredSeries[], target: string, no
   return latest(all.filter((one) => one.target === target && today(one)))
 }
 
-export interface ImportPlan {
-  /** Serie do zapisania. */
-  changed: StoredSeries[]
+export interface ImportPlan<T = StoredSeries> {
+  /** Serie albo legi do zapisania. */
+  changed: T[]
   added: number
   updated: number
   unchanged: number

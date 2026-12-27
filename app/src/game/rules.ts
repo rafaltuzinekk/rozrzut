@@ -44,8 +44,8 @@ export function dartResult(start: number, remaining: number, segment: string): {
   return isBust(segment, remaining) ? { after: start, bust: true } : { after: remaining - segmentScore(segment), bust: false }
 }
 
-/** Przebieg lega z trafionych pól, od pierwszej lotki. */
-export function followLeg(starts: Side, segments: readonly string[]): Course {
+/** Przebieg lega z trafionych pól, od pierwszej lotki. Lotki po wygranej pomija. */
+export function followToWin(starts: Side, segments: readonly string[]): Course {
   const steps: Step[] = []
   const scores = { player: START_SCORE, rival: START_SCORE }
   const visits = { player: 1, rival: 1 }
@@ -54,7 +54,7 @@ export function followLeg(starts: Side, segments: readonly string[]): Course {
   let darts: number = 3
   let winner: Side | null = null
   for (const segment of segments) {
-    if (winner) throw new Error('lotka po wygranej')
+    if (winner) break
     const { after, bust } = dartResult(scores[side], remaining, segment)
     steps.push({ side, visit: visits[side], dart: 4 - darts, before: remaining, after, bust })
     remaining = after
@@ -70,6 +70,13 @@ export function followLeg(starts: Side, segments: readonly string[]): Course {
     } else darts -= 1
   }
   return { steps, side, visit: visits[side], darts: darts as DartsInHand, scores, remaining, winner }
+}
+
+/** To samo, ale lotka po wygranej to błąd. */
+export function followLeg(starts: Side, segments: readonly string[]): Course {
+  const course = followToWin(starts, segments)
+  if (course.steps.length < segments.length) throw new Error('lotka po wygranej')
+  return course
 }
 
 /** Numer lotki, od 0, do której sięga „Cofnij”: znika ona i wszystkie po niej. null, gdy gracz nie rzucał. */
