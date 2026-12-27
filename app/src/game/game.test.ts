@@ -468,6 +468,24 @@ describe('druga karta', () => {
     expect(thrown(mine)[3].chance).toBeCloseTo(view!.chances[0], 6)
   })
 
+  it('cofnięcie lega skończonego w drugiej karcie po awarii Workera pozwala ponowić', async () => {
+    const mine = await resumed()
+    const [worker] = workers
+    worker.held = []
+    await mine.mark(TOP)
+    worker.onerror!.call(worker as unknown as Worker, { message: 'awaria' } as ErrorEvent)
+    await settled(mine)
+    expect(mine.state().status).toBe('failed')
+    await play(await resumed(store.legs.get('leg')))
+    store.announce()
+    await expect.poll(() => mine.state().status).toBe('finished')
+    expect(await mine.undo()).toBe(true)
+    expect(mine.state()).toMatchObject({ status: 'failed', error: { message: 'awaria' } })
+    await mine.retry()
+    await settled(mine)
+    expect(mine.state()).toMatchObject({ status: 'playing', error: null })
+  })
+
   it('ta sama wiadomość bez zmiany nie czyści drogi', async () => {
     const game = await resumed()
     const before = game.state()

@@ -106,6 +106,8 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
   /** Rośnie przy każdym starcie, wznowieniu i zamknięciu. Odpowiedzi z poprzednich przepadają. */
   let session = 0
   let prepared = false
+  /** Worker zawiódł, a gracze nie są jeszcze przygotowani na nowo. Zostaje także pod wynikiem skończonego lega. */
+  let crashed = false
   let viewing: Promise<void> = Promise.resolve()
   /** Ostatnia akcja w kolejce. Nigdy nie kończy się błędem. */
   let queue: Promise<unknown> = Promise.resolve()
@@ -120,7 +122,7 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
 
   function begin(): number {
     session += 1
-    prepared = false
+    prepared = crashed = false
     stopWatching ??= store.watchLegs(() => void enqueue(refresh).catch(() => {}))
     return session
   }
@@ -129,7 +131,7 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
   function show(leg: StoredLeg): void {
     if (leg.updated === state.leg?.updated && leg.id === state.leg.id) return
     const position = courseOf(leg)
-    const waiting = state.status === 'failed' ? 'failed' : prepared ? 'playing' : 'preparing'
+    const waiting = crashed ? 'failed' : prepared ? 'playing' : 'preparing'
     publish({
       status: position.winner ? 'finished' : waiting,
       leg,
@@ -156,6 +158,7 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
 
   function fail(error: unknown): void {
     prepared = false
+    crashed = true
     publish({ status: 'failed', view: null, error })
   }
 
