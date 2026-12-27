@@ -28,7 +28,8 @@ const create = () =>
   })
 const players: [PlayerInput, PlayerInput] = [{ series: [] }, { series: [] }]
 const state = (remaining: number): LegState => ({ thrower: 0, scores: [40, 40], remaining, darts: 2 })
-const [prepared, view] = [{ type: 'prepared', milliseconds: [{ strategy: 1 }] }, (finish: number) => ({ type: 'view', view: { finish } })]
+const result = { profiles: ['a', 'b'], milliseconds: [{ strategy: 1 }] }
+const [prepared, view] = [{ type: 'prepared', ...result }, (finish: number) => ({ type: 'view', view: { finish } })]
 
 beforeEach(() => {
   workers = []
@@ -40,7 +41,7 @@ describe('przygotowanie lega', () => {
     expect(workers).toHaveLength(0)
     const ready = leg.prepare(players)
     workers[0].answer(0, prepared)
-    expect(await ready).toEqual([{ strategy: 1 }])
+    expect(await ready).toEqual(result)
     for (const [i, finish] of [0.3, 0.2].entries()) {
       const found = leg.view(state(40 - i))
       expect(workers[0].sent.at(-1)).toMatchObject({ type: 'view', state: state(40 - i) })
@@ -56,7 +57,7 @@ describe('przygotowanie lega', () => {
     const found = leg.view(state(40))
     workers[0].answer(0, prepared)
     workers[0].answer(1, view(0.3))
-    expect(await ready).toEqual([{ strategy: 1 }])
+    expect(await ready).toEqual(result)
     expect(await found).toEqual({ finish: 0.3 })
   })
 
@@ -71,7 +72,7 @@ describe('przygotowanie lega', () => {
     // Wiadomość, która była już w drodze.
     workers[0].answer(0, prepared, onmessage)
     workers[1].answer(0, prepared)
-    expect(await ready).toEqual([{ strategy: 1 }])
+    expect(await ready).toEqual(result)
     // Po skończonym przygotowaniu następne korzysta z tego samego Workera.
     void leg.prepare(players)
     expect(workers).toHaveLength(2)

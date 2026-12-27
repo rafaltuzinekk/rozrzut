@@ -169,7 +169,7 @@ async function runLeg(series: readonly Series[]): Promise<LegRun> {
   const leg = createLeg()
   try {
     const begin = performance.now()
-    const timings = await leg.prepare([{ series }, { series }])
+    const timings = (await leg.prepare([{ series }, { series }]))?.milliseconds
     const total = performance.now() - begin
     if (timings?.length !== 1) throw new Error('przygotowanie nie policzyło jednego gracza')
     const darts: number[] = []

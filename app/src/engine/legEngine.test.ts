@@ -39,6 +39,10 @@ describe('leg dwóch różnych graczy', () => {
     expect(prepared).toMatchObject({ type: 'prepared', milliseconds: [{}, {}] })
   })
 
+  it('oddaje profile, z których liczy, żeby leg mógł je zapamiętać', () => {
+    expect(prepared).toMatchObject({ profiles: [author, drift] })
+  })
+
   it.each<LegState>([
     { thrower: 0, scores: [48, 121], remaining: 32, darts: 2 },
     { thrower: 1, scores: [48, 121], remaining: 121, darts: 3 },
@@ -99,7 +103,7 @@ describe('przygotowanie', () => {
     const { ask } = start()
     const reply = ask({ type: 'prepare', players: [{ series }, fromProfile] })
     // Jedno przygotowanie znaczy, że oba profile są identyczne.
-    expect(reply).toMatchObject({ type: 'prepared', milliseconds: [{}] })
+    expect(reply).toMatchObject({ type: 'prepared', milliseconds: [{}], profiles: [fromProfile, fromProfile] })
   })
 
   it('serie bez profilu to błąd, a stary leg nie odpowiada za nowy', () => {

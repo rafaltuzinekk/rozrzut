@@ -7,7 +7,7 @@ test('prawdziwy Worker przygotowuje lega i odpowiada po każdej lotce', async ({
     const { createLeg } = await import(/* @vite-ignore */ path)
     const leg = createLeg()
     const round = (sd: number) => ({ shared: { shift: [0, 0], cov: [sd * sd, 0, sd * sd] }, targets: {} })
-    const timings = await leg.prepare([round(12), round(20)])
+    const { milliseconds } = await leg.prepare([round(12), round(20)])
     const start = await leg.view({ thrower: 0, scores: [501, 501], remaining: 501, darts: 3 })
     // Druga lotka zaraz po pierwszej: liczy się tylko ostatnie pytanie.
     const [late, last] = await Promise.all([
@@ -17,7 +17,7 @@ test('prawdziwy Worker przygotowuje lega i odpowiada po każdej lotce', async ({
     const wrong = await leg.view({ thrower: 1, scores: [40, 60], remaining: 61, darts: 2 }).catch((error: Error) => error.message)
     leg.dispose()
     return {
-      players: timings.length,
+      players: milliseconds.length,
       sum: Math.round(1e9 * (start.chances[0] + start.chances[1])),
       better: start.chances[0] > 0.6,
       leaves: start.leaves,

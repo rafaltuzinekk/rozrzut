@@ -1,13 +1,13 @@
 // Strona głównego wątku dla obliczeń lega. Worker jest osobny od mapy, bo tamten kończy się po
 // zmianie rzutów, a przygotowani gracze mają zostać do końca lega.
 
-import type { LegReply, LegRequest, LegState, LegView, Players, PlayerTiming } from './legEngine'
+import type { LegReply, LegRequest, LegState, LegView, Players, Prepared } from './legEngine'
 
 export type LegWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>
 
 export interface Leg {
   /** Przygotowuje obu graczy przed legiem. null, gdy zastąpiło je następne albo leg zamknięto. */
-  prepare(players: Players): Promise<PlayerTiming[] | null>
+  prepare(players: Players): Promise<Prepared | null>
   /** Szanse, droga i plan B dla stanu. null, gdy w międzyczasie padło następne pytanie. */
   view(state: LegState): Promise<LegView | null>
   /** Kończy Workera i zwalnia jego pamięć. */
@@ -25,7 +25,7 @@ const startWorker = (): LegWorker => new Worker(new URL('./leg.worker.ts', impor
 export function createLeg(start = startWorker): Leg {
   let worker: LegWorker | null = null
   let id = 0
-  let preparing: Pending<PlayerTiming[]> | null = null
+  let preparing: Pending<Prepared> | null = null
   let viewing: Pending<LegView> | null = null
 
   function dropWorker(): void {
@@ -49,7 +49,7 @@ export function createLeg(start = startWorker): Leg {
     if (preparing?.id === reply.id) {
       const { resolve, reject } = preparing
       preparing = null
-      if (reply.type === 'prepared') resolve(reply.milliseconds)
+      if (reply.type === 'prepared') resolve({ profiles: reply.profiles, milliseconds: reply.milliseconds })
       else if (reply.type === 'error') reject(new Error(reply.message))
     } else if (viewing?.id === reply.id) {
       const { resolve, reject } = viewing

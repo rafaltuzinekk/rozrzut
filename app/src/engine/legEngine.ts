@@ -38,11 +38,17 @@ export interface PlayerTiming {
   visits: number
 }
 
+/** Po przygotowaniu: użyte profile, żeby leg mógł je zapamiętać, i czas. */
+export interface Prepared {
+  profiles: readonly [PlayerProfile, PlayerProfile]
+  milliseconds: PlayerTiming[]
+}
+
 export type LegRequest = { type: 'prepare'; id: number; players: Players } | { type: 'view'; id: number; state: LegState }
 
 export type LegReply =
   /** Jeden czas, gdy obaj gracze mają ten sam profil, a w innym przypadku dwa. */
-  | { type: 'prepared'; id: number; milliseconds: PlayerTiming[] }
+  | ({ type: 'prepared'; id: number } & Prepared)
   | { type: 'view'; id: number; view: LegView }
   | { type: 'error'; id: number; message: string }
 
@@ -95,23 +101,26 @@ function viewFor(players: readonly [LegPlayer, LegPlayer], { thrower, scores, re
 export function createLegEngine(reply: (message: LegReply) => void): (request: LegRequest) => void {
   let players: readonly [LegPlayer, LegPlayer] | null = null
 
-  function prepare(inputs: Players): PlayerTiming[] {
+  function prepare(inputs: Players): Prepared {
     players = null
-    const [first, second] = inputs.map((input, i) => profileOf(input, i + 1))
+    const first = profileOf(inputs[0], 1)
+    // Ten sam obiekt u obu graczy to duch: jego profilu nie liczymy drugi raz.
+    const second = inputs[1] === inputs[0] ? first : profileOf(inputs[1], 2)
+    const profiles = [first, second] as const
     const one = preparePlayer(first)
     if (profileKey(first) === profileKey(second)) {
       players = [one.player, one.player]
-      return [one.timing]
+      return { profiles, milliseconds: [one.timing] }
     }
     const two = preparePlayer(second)
     players = [one.player, two.player]
-    return [one.timing, two.timing]
+    return { profiles, milliseconds: [one.timing, two.timing] }
   }
 
   return (request) => {
     const { id } = request
     try {
-      if (request.type === 'prepare') reply({ type: 'prepared', id, milliseconds: prepare(request.players) })
+      if (request.type === 'prepare') reply({ type: 'prepared', id, ...prepare(request.players) })
       else if (!players) throw new Error('leg nie jest przygotowany')
       else reply({ type: 'view', id, view: viewFor(players, request.state) })
     } catch (error) {
