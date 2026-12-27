@@ -222,6 +222,40 @@ Plik nie zapisuje serii pustych ani usuniętych, więc wczytanie starszej kopii 
 - Po powrocie ekran jest przewinięty tam, gdzie był, a profil pokazuje ten sam cel. Profil otwarty od nowa zaczyna od „Razem” i od góry.
 - Wybór celu nie zostaje w historii: z nowej serii strzałka prowadzi na ekran sprzed wyboru. Gdy gracz wybierze ten sam cel i wróci do tej samej serii, w historii nie przybywa wpisu.
 
+## Gra
+Leg 501: start bez podwójnej, koniec na podwójnej albo DB. Gracz rzuca do prawdziwej tarczy i zaznacza trafienia, a lotki rywala losuje telefon.
+- **Rywal.** Duch ma taki sam profil jak gracz. Poziom to rozrzut równy w obu osiach i bez przesunięcia, od 5 do 60 mm co 1 mm, jak na suwaku. Rywal gra własną najlepszą strategią.
+- **Profil na czas lega.** Do gry potrzeba profilu, czyli co najmniej 15 lotek. Leg zapamiętuje profil ostrożny z chwili startu i używa go do końca, także po przerwie. Serie rzucone w międzyczasie go nie zmieniają.
+- **Kto zaczyna.** Wybiera gracz. Podpowiadamy tego, kto nie zaczynał poprzedniego lega z tym samym rywalem tego samego dnia, a w pierwszym legu gracza.
+- **Lotka gracza.** Dotknięty punkt działa jak w serii: lupa, zaokrąglenie do 0,1 mm, anulowanie dalej niż 225,5 mm od środka. „Pudło” to lotka poza tarczą albo odbita: 0 punktów, bez pozycji.
+- **Lotka rywala.** Punkt celowania ze strategii plus przesunięcie i szum normalny 2D z profilu w tym punkcie, zaokrąglone do 0,1 mm. Dalej niż 225,5 mm to pudło bez pozycji. Lotek odbitych nie losujemy. Liczby losowe zależą tylko od ziarna lega, numeru podejścia i numeru lotki, a strategia nie patrzy na wynik gracza. Cofnięcie nie daje więc rywalowi nowych rzutów.
+- **Kolejka.** Podejście kończy się po trzeciej lotce, po „bust” albo po wygranej. Potem rzuca druga strona.
+- **„Cofnij”** usuwa ostatnią lotkę gracza i wszystkie lotki rywala po niej. Działa także w trakcie podejścia rywala i po zakończeniu lega.
+- **Zapis.** Każda lotka, także rywala, to osobna transakcja w IndexedDB, z tymi samymi zasadami co w serii. Przy lotce zapisujemy punkt i nazwę celu, trafienie, czas, szansę gracza na lega przed rzutem i szansę rzucającego na zejście przed rzutem. Szansa po rzucie to szansa przed następną lotką, a po ostatniej 1 albo 0.
+- **Przerwany leg.** Niedokończony leg jest najwyżej jeden. Po ponownym otwarciu aplikacji wraca w to samo miejsce, także w środku podejścia rywala. Rozpoczęcie nowego usuwa niedokończony, po potwierdzeniu.
+- **Bilans** to legi wygrane przez obie strony tego samego dnia z tym samym rywalem.
+- **Lotki z gry nie wchodzą do profilu.** Znamy podpowiedziany cel, ale nie wiemy, czy gracz naprawdę w niego celował.
+
+## Plik z legami
+Jeden wiersz to jedna lotka gracza albo rywala. Plik zawiera tylko zakończone legi. Postać liczb i dat, kodowanie, separator i zgłaszanie błędów są takie jak w pliku z rzutami.
+
+| Kolumna | Treść |
+|---|---|
+| `leg_id`, `leg_start_iso`, `leg_updated_iso` | identyfikator, początek i ostatnia zmiana lega |
+| `starts` | kto zaczynał: `player` albo `rival` |
+| `rival`, `rival_sd_mm` | `ghost` bez rozrzutu albo `level` z rozrzutem w mm |
+| `throw_no`, `thrower`, `visit`, `dart` | kolejna lotka lega, `player` albo `rival`, numer podejścia tej strony i lotka w podejściu |
+| `score_before`, `score_after` | wynik rzucającego przed lotką i po niej; po „bust” wraca wynik z początku podejścia |
+| `aim`, `aim_x_mm`, `aim_y_mm` | nazwa celu i punkt celowania |
+| `x_mm`, `y_mm`, `segment` | trafienie; pudło bez pozycji to `0` z pustymi współrzędnymi |
+| `chance_before`, `chance_after` | szansa gracza na lega, 6 cyfr po przecinku |
+| `finish_before` | szansa rzucającego na zejście w tym podejściu |
+| `time_iso` | chwila zapisania lotki |
+
+- Błąd to także leg niezgodny z zasadami 501: zła kolejność rzucających, wynik różny od wyliczonego z pól, lotka po „bust” albo po wygranej, leg bez zwycięzcy, a także szansa po lotce różna od szansy przed następną.
+- Pliki łączymy jak serie: dla każdego `leg_id` wygrywa najpóźniejszy `leg_updated_iso`, a ta sama chwila przy różnej treści to błąd.
+- Kopia zapasowa to dwa pliki, z rzutami i z legami, zapisywane jednym przyciskiem. Wczytać można jeden albo oba naraz, a rodzaj poznajemy po nagłówku. Gdy jeden jest błędny, nie zmienia się nic.
+
 ## Wartości kontrolne
 Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kierunkach, bez przesunięcia:
 

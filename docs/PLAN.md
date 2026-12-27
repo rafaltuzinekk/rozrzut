@@ -2,7 +2,7 @@
 
 Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scalenie do `main`. Następnego nie zaczynamy, dopóki warunek „Gotowe” nie jest spełniony. Rodzaje testów opisuje `TESTY.md`.
 
-**Bieżący etap: 4, część E**
+**Bieżący etap: 4, część E, krok 1**
 
 ## 0. Pomiar (poza kodem)
 **Robimy:** 99 lotek w środek i 99 w T20 w prototypie, eksport CSV do `data/raw/` (tylko lokalnie).
@@ -76,8 +76,11 @@ Przy małej liczbie lotek cel wynika z profilu ostrożnego i mówimy to wprost. 
 **Gotowe:** telefon podaje szansę po każdej lotce bez zauważalnego czekania.
 
 ### E. Gra
-**Robimy:** leg 501 z licznikiem, drogą, planem B, zbliżeniem na następny cel i wykresem szans. Rywal to duch z profilem gracza albo poziom z suwaka, a jego lotki losuje symulacja. Każda lotka zapisuje się z celem i szansą przed rzutem i po nim. Rozegrane legi mają własny eksport i import, więc kopia zapasowa obejmuje wszystko. Na życzenie telefon czyta wynik i drogę na głos.
-**Testy:** „bust”, cofnięcie także przez granicę podejścia, przerwany i wznowiony leg, eksport i import legów bez strat, w przeglądarce cały leg od 501 do zera.
+**Robimy:** w dwóch krokach, każdy na osobnej gałęzi. Zasady są w SPEC, sekcje „Gra” i „Plik z legami”.
+1. Zasady i zapis: przebieg lega, lotki rywala, cofanie, przerwany leg, zapis w IndexedDB i plik z legami. Bez ekranów.
+2. Ekrany: wybór rywala, leg z licznikiem, drogą, planem B, zbliżeniem na następny cel i wykresem szans, podejście rywala i koniec lega. Do tego pokaz lega autora dla kogoś bez tarczy, wspólna kopia zapasowa serii i legów, a na życzenie telefon czyta wynik i drogę na głos.
+
+**Testy:** „bust”, cofnięcie także przez granicę podejścia, przerwany i wznowiony leg, eksport i import legów bez strat. W legach granych przez symulację odsetek wygranych zgadza się z szansą sprzed pierwszej lotki. W przeglądarce cały leg od 501 do zera.
 **Gotowe:** rozgrywasz lega przy tarczy i wszystko, czego potrzebujesz, widzisz z linii rzutu.
 
 ### F. Po legu
@@ -104,7 +107,7 @@ Najważniejszy etap dla analizy danych: pytanie, przewidywanie, dane, test, wnio
 - Profile 16 graczy z trafień z 2019 roku i profile obecnych graczy z publicznych statystyk.
 - Sprawdzenie, jak źródła statystyk zawodowców liczą średnią z 3 lotek, i porównanie z definicją w SPEC.
 - „Ty kontra zawodowiec”: zawodowiec jako rywal w grze, szansa na leg i mecz oraz co najbardziej ją poprawi. Do tego drugi gracz przy tej samej tarczy.
-- Kalibracja szans na meczach nieużytych do dopasowania i na zapisanych legach autora.
+- Kalibracja szans na meczach nieużytych do dopasowania i na zapisanych legach autora. Silnik wczytuje w tym celu plik z legami.
 - README z wynikiem na górze, krótki raport z wnioskami, nagranie, opis metody i ograniczeń, źródła danych.
 
 **Testy:** symulowany zawodowiec odtwarza swoją skuteczność na T20, zamiana graczy miejscami daje symetryczny wynik, zbiory do dopasowania i oceny się nie pokrywają. Lighthouse, instalacja na Androidzie i iPhonie, sprawdzenie przez kogoś spoza projektu.
