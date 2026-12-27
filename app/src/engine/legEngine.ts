@@ -1,8 +1,8 @@
-// Obliczenia lega dla ekranu gry: najpierw przygotowanie obu graczy, potem odpowiedź po każdej lotce.
+// Obliczenia lega dla ekranu gry: najpierw przygotowanie graczy, potem odpowiedź po każdej lotce.
 // Działa w Web Workerze (leg.worker.ts), a stroną głównego wątku jest leg.ts.
 
 import { prepareMap } from './aimMap'
-import { estimateProfile, mapTargets, stageOf } from './estimate'
+import { playerProfile, stageOf } from './estimate'
 import { finishChance, legChance, type LegPlayer, legPlayer, strategyAims } from './legChance'
 import type { Profile, Targets } from './profile'
 import { findRoute, type Route } from './route'
@@ -38,17 +38,16 @@ export interface PlayerTiming {
   visits: number
 }
 
-/** Po przygotowaniu: użyte profile, żeby leg mógł je zapamiętać, i czas. */
-export interface Prepared {
-  profiles: readonly [PlayerProfile, PlayerProfile]
-  milliseconds: PlayerTiming[]
-}
-
-export type LegRequest = { type: 'prepare'; id: number; players: Players } | { type: 'view'; id: number; state: LegState }
+/** Gracze mają w Workerze numery, a każde pytanie o szansę mówi, o których dwóch chodzi. */
+export type LegRequest =
+  | { type: 'prepare'; id: number; player: PlayerInput }
+  | { type: 'view'; id: number; players: readonly [number, number]; state: LegState }
+  /** Tych graczy nikt już nie potrzebuje. Bez odpowiedzi. */
+  | { type: 'forget'; players: readonly number[] }
 
 export type LegReply =
-  /** Jeden czas, gdy obaj gracze mają ten sam profil, a w innym przypadku dwa. */
-  | ({ type: 'prepared'; id: number } & Prepared)
+  /** Ten sam profil to ten sam numer. Czasu nie ma, gdy gracz był już policzony. */
+  | { type: 'prepared'; id: number; player: number; profile: PlayerProfile; timing: PlayerTiming | null }
   | { type: 'view'; id: number; view: LegView }
   | { type: 'error'; id: number; message: string }
 
@@ -58,12 +57,12 @@ export interface PlayerProfile {
   targets: Targets
 }
 
-function profileOf(input: PlayerInput, number: number): PlayerProfile {
+function profileOf(input: PlayerInput): PlayerProfile {
   if (!('series' in input)) return input
-  const estimate = estimateProfile(input.series)
+  const { n, cautious, targets } = playerProfile(input.series)
   // Te same warunki co przy mapie: co najmniej 15 lotek i rozrzut.
-  if (!stageOf(estimate.n) || !estimate.cautious) throw new Error(`gracz ${number} nie ma jeszcze profilu do gry`)
-  return { shared: estimate.cautious, targets: mapTargets(estimate) }
+  if (!stageOf(n) || !cautious) throw new Error('gracz nie ma jeszcze profilu do gry')
+  return { shared: cautious, targets }
 }
 
 /** Ten sam napis dla tych samych liczb, bez względu na kolejność celów. */
@@ -97,32 +96,42 @@ function viewFor(players: readonly [LegPlayer, LegPlayer], { thrower, scores, re
   }
 }
 
-/** Odpowiada na wiadomości i trzyma obu przygotowanych graczy. */
+/** Odpowiada na wiadomości i trzyma przygotowanych graczy, dopóki nie każą mu ich zapomnieć. */
 export function createLegEngine(reply: (message: LegReply) => void): (request: LegRequest) => void {
-  let players: readonly [LegPlayer, LegPlayer] | null = null
+  const players = new Map<number, LegPlayer>()
+  /** Numery graczy według profilu. */
+  const numbers = new Map<string, number>()
+  let last = 0
 
-  function prepare(inputs: Players): Prepared {
-    players = null
-    const first = profileOf(inputs[0], 1)
-    // Ten sam obiekt u obu graczy to duch: jego profilu nie liczymy drugi raz.
-    const second = inputs[1] === inputs[0] ? first : profileOf(inputs[1], 2)
-    const profiles = [first, second] as const
-    const one = preparePlayer(first)
-    if (profileKey(first) === profileKey(second)) {
-      players = [one.player, one.player]
-      return { profiles, milliseconds: [one.timing] }
-    }
-    const two = preparePlayer(second)
-    players = [one.player, two.player]
-    return { profiles, milliseconds: [one.timing, two.timing] }
+  function prepare(id: number, input: PlayerInput): LegReply {
+    const profile = profileOf(input)
+    const key = profileKey(profile)
+    const known = numbers.get(key)
+    if (known !== undefined) return { type: 'prepared', id, player: known, profile, timing: null }
+    const { player, timing } = preparePlayer(profile)
+    last += 1
+    players.set(last, player)
+    numbers.set(key, last)
+    return { type: 'prepared', id, player: last, profile, timing }
+  }
+
+  function find(number: number): LegPlayer {
+    const player = players.get(number)
+    if (!player) throw new Error('gracz nie jest przygotowany')
+    return player
   }
 
   return (request) => {
+    if (request.type === 'forget') {
+      for (const number of request.players) players.delete(number)
+      for (const [key, number] of numbers) if (!players.has(number)) numbers.delete(key)
+      return
+    }
     const { id } = request
     try {
-      if (request.type === 'prepare') reply({ type: 'prepared', id, ...prepare(request.players) })
-      else if (!players) throw new Error('leg nie jest przygotowany')
-      else reply({ type: 'view', id, view: viewFor(players, request.state) })
+      if (request.type === 'prepare') return reply(prepare(id, request.player))
+      const [first, second] = request.players
+      reply({ type: 'view', id, view: viewFor([find(first), find(second)], request.state) })
     } catch (error) {
       reply({ type: 'error', id, message: error instanceof Error ? error.message : String(error) })
     }

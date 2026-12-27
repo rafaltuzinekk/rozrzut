@@ -1,13 +1,14 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { targetCenter } from '../engine/board'
-import { createLeg, type LegWorker } from '../engine/leg'
-import { createLegEngine, type LegReply, type LegRequest, type PlayerProfile } from '../engine/legEngine'
+import { createLeg } from '../engine/leg'
+import type { PlayerProfile } from '../engine/legEngine'
 import { PLAYERS } from '../legCases'
 import { SERIES_CASES } from '../profileCases'
 import { type Mark, markAt, OFF_BOARD } from '../series/marks'
-import { createGame, type Game, type GameStore, simulatedMark } from './game'
+import { EngineWorker, MemoryStore, play, savedLeg, seen, settled, step, thrown } from './fakes'
+import { createGame, type Game } from './game'
 import { formatLegs, parseLegs } from './legFile'
-import { courseOf, LegChangedError, type LegDart, type StoredLeg, withDart, withoutLastDart } from './legs'
+import { courseOf, LegChangedError, type LegDart, type StoredLeg } from './legs'
 import { sampleLeg } from './sampleLegs'
 import { levelProfile, simulateDart } from './simulate'
 import { LegGoneError, LegOpenError } from './store'
@@ -15,106 +16,8 @@ import { LegGoneError, LegOpenError } from './store'
 const TOP: Mark = { x: 0, y: 103, segment: 'T20' }
 const { series } = SERIES_CASES.find(({ name }) => name === 'dwa cele z pudłami i odbitymi')!
 
-/** Baza w pamięci z tymi samymi regułami. gate pozwala zatrzymać zapis, a fail go popsuć. */
-class MemoryStore implements GameStore {
-  legs = new Map<string, StoredLeg>()
-  fail: Error | null = null
-  gate: Promise<void> | null = null
-  writes = 0
-  private listeners = new Set<() => void>()
-
-  private open = () => [...this.legs.values()].find(({ open }) => open)
-  private async write<T>(work: () => T): Promise<T> {
-    this.writes += 1
-    await this.gate
-    if (this.fail) throw this.fail
-    return work()
-  }
-  private stored(id: string): StoredLeg {
-    const leg = this.legs.get(id)
-    if (!leg) throw new LegGoneError()
-    return leg
-  }
-  readLeg = async (id: string) => this.legs.get(id)
-  startLeg = (leg: StoredLeg, replaces: string | null) =>
-    this.write(() => {
-      const unfinished = this.open()
-      if (unfinished && unfinished.id !== replaces) throw new LegOpenError()
-      if (unfinished) this.legs.delete(unfinished.id)
-      this.legs.set(leg.id, leg)
-      return leg
-    })
-  saveDart = (id: string, index: number, dart: LegDart, seen: string) =>
-    this.write(() => {
-      const leg = withDart(this.stored(id), index, dart, seen)
-      this.legs.set(id, leg)
-      return leg
-    })
-  undoDart = (id: string, index: number, seen: LegDart) =>
-    this.write(() => {
-      const leg = withoutLastDart(this.stored(id), index, seen, new Date())
-      const unfinished = this.open()
-      if (unfinished && unfinished.id !== id) throw new LegOpenError()
-      this.legs.set(id, leg)
-      return leg
-    })
-  watchLegs = (listener: () => void) => {
-    this.listeners.add(listener)
-    return () => void this.listeners.delete(listener)
-  }
-  /** Zmiana z drugiej karty. */
-  announce = () => this.listeners.forEach((listener) => listener())
-  get watching() {
-    return this.listeners.size
-  }
-}
-
 /** Czy nowy Worker od początku zatrzymuje odpowiedzi. */
 let holdNew = false
-
-/** Prawdziwe obliczenia bez Workera. Ci sami gracze przygotowują się raz na cały plik. */
-const engines = new Map<string, { handle: (request: LegRequest) => void; replies: LegReply[]; prepared: LegReply }>()
-class EngineWorker implements LegWorker {
-  onmessage: LegWorker['onmessage'] = null
-  onerror: LegWorker['onerror'] = null
-  terminated = false
-  /** Odpowiedzi zatrzymane przez test. */
-  held: (() => void)[] | null = holdNew ? [] : null
-  asked: LegRequest[] = []
-  private engine: { handle: (request: LegRequest) => void; replies: LegReply[] } | null = null
-
-  postMessage(request: LegRequest) {
-    this.asked.push(request)
-    let reply: LegReply
-    if (request.type === 'prepare') {
-      const key = JSON.stringify([request.players, request.players[0] === request.players[1]])
-      if (!engines.has(key)) {
-        const replies: LegReply[] = []
-        const handle = createLegEngine((message) => replies.push(message))
-        handle(request)
-        engines.set(key, { handle, replies, prepared: replies.at(-1)! })
-      }
-      this.engine = engines.get(key)!
-      reply = { ...engines.get(key)!.prepared, id: request.id }
-    } else {
-      this.engine!.handle(request)
-      reply = this.engine!.replies.pop()!
-    }
-    const send = () => {
-      if (!this.terminated) this.onmessage?.call(this as unknown as Worker, { data: reply } as MessageEvent)
-    }
-    if (this.held) this.held.push(send)
-    else queueMicrotask(send)
-  }
-  terminate() {
-    this.terminated = true
-  }
-  release() {
-    const waiting = this.held ?? []
-    this.held = null
-    waiting.forEach((send) => send())
-  }
-}
 
 let store: MemoryStore
 let workers: EngineWorker[]
@@ -131,7 +34,7 @@ function newGame(): Game {
   return createGame({
     store,
     leg: createLeg(() => {
-      workers.push(new EngineWorker())
+      workers.push(new EngineWorker(holdNew))
       return workers.at(-1)!
     }),
     now: () => new Date((clock += 1000)),
@@ -140,48 +43,13 @@ function newGame(): Game {
   })
 }
 
-/** Leg autora na wskazanym etapie, tak jakby właśnie wrócił po ponownym otwarciu aplikacji. */
-const saved = (starts: StoredLeg['starts'] = 'player', profile: PlayerProfile = PLAYERS.author): StoredLeg => ({
-  id: 'leg', start: '2026-12-27T17:00:00.000Z', updated: '2026-12-27T17:00:00.000Z', starts,
-  rival: { kind: 'level', sd: 20 }, darts: [], play: { seed, profile }, open: 1,
-})
+const saved = (starts?: StoredLeg['starts'], profile?: PlayerProfile) => savedLeg({ starts, profile, seed })
 async function resumed(leg = saved()): Promise<Game> {
   store.legs.set(leg.id, leg)
   const game = newGame()
   await game.resume(leg)
   await settled(game)
   return game
-}
-
-/** Czeka, aż ekran ma komplet danych. */
-async function settled(game: Game): Promise<void> {
-  for (let i = 0; i < 1000; i++) {
-    const { status, view } = game.state()
-    if (status === 'finished' || status === 'failed' || status === 'gone' || view) return
-    await null
-  }
-  throw new Error('gra nie skończyła liczyć')
-}
-
-/** Jedna lotka tego, czyja jest kolej. Za gracza też rzuca symulacja, jak w pokazie. */
-async function step(game: Game): Promise<void> {
-  await settled(game)
-  const { leg, position, view } = game.state()
-  const done = position!.side === 'player' ? await game.mark(simulatedMark(leg!, position!, view!)) : await game.throwRival()
-  expect(done).toBe(true)
-}
-async function play(game: Game, until = Infinity): Promise<void> {
-  while (game.state().status !== 'finished' && game.state().leg!.darts.length < until) {
-    await step(game)
-    await settled(game)
-  }
-}
-/** Lotki bez chwili zapisu. */
-const thrown = (game: Game) => game.state().leg!.darts.map(({ time: _, ...dart }) => dart)
-/** Wszystko, co widać, bez chwil. */
-const seen = (game: Game) => {
-  const { status, position, view, canUndo } = game.state()
-  return { status, position, view, canUndo, darts: thrown(game) }
 }
 
 describe('nowy leg', () => {
@@ -475,7 +343,7 @@ describe('przerwany leg', () => {
     const [worker] = workers
     worker.held = []
     await game.mark(TOP)
-    worker.onerror!.call(worker as unknown as Worker, { message: 'awaria' } as ErrorEvent)
+    worker.crash()
     await settled(game)
     expect(game.state()).toMatchObject({ status: 'failed', position: { remaining: 441 } })
     let open = () => {}
@@ -548,7 +416,7 @@ describe('błędy', () => {
     const [worker] = workers
     worker.held = []
     await game.mark(TOP)
-    worker.onerror!.call(worker as unknown as Worker, { message: 'awaria' } as ErrorEvent)
+    worker.crash()
     await settled(game)
     expect(game.state()).toMatchObject({ status: 'failed', error: { message: 'awaria' }, canUndo: true })
     await expect(game.throwRival()).rejects.toThrow('awaria')
@@ -599,7 +467,7 @@ describe('druga karta', () => {
     const [worker] = workers
     worker.held = []
     await mine.mark(TOP)
-    worker.onerror!.call(worker as unknown as Worker, { message: 'awaria' } as ErrorEvent)
+    worker.crash()
     await settled(mine)
     expect(mine.state().status).toBe('failed')
     await play(await resumed(store.legs.get('leg')))

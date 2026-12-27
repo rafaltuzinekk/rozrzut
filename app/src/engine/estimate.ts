@@ -259,20 +259,37 @@ function seriesCircles(series: readonly Series[]): Circle[] {
   return series.filter(enough).sort(compareSeries).flatMap((one) => seriesCircle(one) ?? [])
 }
 
+/** Profile celów po kolei według nazwy i złożony z nich profil wspólny i ostrożny. */
+function fitTargets(series: readonly Series[]) {
+  const visits = visitsByTarget(series)
+  const inputs = new Map<string, Input>()
+  const fits = [...visits].sort(([a], [b]) => (a < b ? -1 : 1)).map(([target, list]) => {
+    const all = pool(list)
+    const fit = fitTarget(target, all)
+    if (fit) inputs.set(target, { n: all.points.length + all.censored, profile: fit.profile })
+    return { target, visits: list.length, all, fit }
+  })
+  const n = [...inputs.values()].reduce((total, one) => total + one.n, 0)
+  const shared = sharedProfile(inputs.values())
+  return { visits, fits, inputs, n, shared, cautious: shared && cautiousProfile(shared.shift, shared.cov, n, inputs.size) }
+}
+
+/** Profil do gry i do wyboru celu: to samo co z estimateProfile, ale bez przedziałów, więc dużo szybciej. */
+export function playerProfile(series: readonly Series[]): Pick<Estimate, 'n' | 'cautious'> & { targets: Targets } {
+  const { n, cautious, inputs } = fitTargets(series)
+  return { n, cautious, targets: Object.fromEntries(inputs) }
+}
+
 /** Profil wspólny, profile celów i przedziały ufności 95%. Czego nie da się policzyć, jest null. */
 export function estimateProfile(series: readonly Series[]): Estimate {
-  const visits = visitsByTarget(series)
+  const { visits, fits, inputs, n, shared, cautious } = fitTargets(series)
   const targets: Record<string, TargetEstimate> = {}
-  const inputs = new Map<string, Input>()
-  for (const [target, list] of [...visits].sort(([a], [b]) => (a < b ? -1 : 1))) {
-    const all = pool(list)
+  for (const { target, visits: count, all, fit } of fits) {
     const [positioned, n] = [all.points.length, all.points.length + all.censored]
     const share = all.bounced / (n + all.bounced)
-    const fit = fitTarget(target, all)
     const warnings: TargetWarning[] = []
     if (!fit) warnings.push({ code: 'noProfile' })
     else {
-      inputs.set(target, { n, profile: fit.profile })
       if (positioned === 1) warnings.push({ code: 'oneThrow' })
       if (positioned === 2) warnings.push({ code: 'twoThrows' })
       const { cov } = fit.profile
@@ -286,7 +303,7 @@ export function estimateProfile(series: readonly Series[]): Estimate {
       positioned,
       censored: all.censored,
       bounced: all.bounced,
-      visits: list.length,
+      visits: count,
       bouncedShare: share,
       profile: fit?.profile ?? null,
       ci: null,
@@ -297,11 +314,9 @@ export function estimateProfile(series: readonly Series[]): Estimate {
   const sum = (pick: (one: TargetEstimate) => number) => Object.values(targets).reduce((total, one) => total + pick(one), 0)
   const [censored, bounced] = [sum((one) => one.censored), sum((one) => one.bounced)]
   const thrown = sum((one) => one.n) + bounced
-  const n = [...inputs.values()].reduce((total, one) => total + one.n, 0)
   const bouncedShare = thrown ? bounced / thrown : 0
   const warnings: ProfileWarning[] = []
   if (bouncedShare > BOUNCED_WARNING_SHARE) warnings.push({ code: 'bounced', share: bouncedShare })
-  const shared = sharedProfile(inputs.values())
   let sharedCi: ProfileCI | null = null
   if (shared) {
     const total = [0, 0, 0, 0, 0]
@@ -330,7 +345,6 @@ export function estimateProfile(series: readonly Series[]): Estimate {
     if (!sharedCi) warnings.push({ code: 'noIntervals' })
     else if (missing.length) warnings.push({ code: 'intervalWithout', targets: missing })
   }
-  const cautious = shared && cautiousProfile(shared.shift, shared.cov, n, inputs.size)
   return { targets, n, thrown, censored, bounced, bouncedShare, shared, sharedCi, cautious, circles: seriesCircles(series), warnings }
 }
 

@@ -61,12 +61,13 @@ export interface Game {
   undo(): Promise<boolean>
   /** Po błędzie Workera przygotowuje graczy jeszcze raz. */
   retry(): Promise<void>
-  /** Wyjście z gry: kończy Workera. Leg zostaje w bazie. */
+  /** Wyjście z gry: zwalnia graczy w Workerze. Leg zostaje w bazie. */
   close(): void
 }
 
 interface Dependencies {
   store: GameStore
+  /** Dostęp do Workera. Ten sam Worker może w tym czasie liczyć szansę dla innego rywala. */
   leg: Leg
   now(): Date
   newId(): string
@@ -103,7 +104,9 @@ const defaults = (): Dependencies => ({
   newSeed: () => crypto.getRandomValues(new Uint32Array(1))[0],
 })
 
-export function createGame({ store, leg: worker, now, newId, newSeed }: Dependencies = defaults()): Game {
+/** Bez podanego dostępu gra ma własnego Workera. */
+export function createGame(given: Partial<Dependencies> = {}): Game {
+  const { store, leg: worker, now, newId, newSeed } = { ...defaults(), ...given }
   let state = IDLE
   const listeners = new Set<() => void>()
   /** Rośnie przy każdym starcie, wznowieniu i zamknięciu. Odpowiedzi z poprzednich przepadają. */

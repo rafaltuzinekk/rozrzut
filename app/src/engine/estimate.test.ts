@@ -10,7 +10,7 @@ import {
   SERIES_CASES,
   seriesOf,
 } from '../profileCases'
-import { type Circle, type Estimate, estimateProfile, profileDarts, type ProfileCI, seriesCircle } from './estimate'
+import { type Circle, type Estimate, estimateProfile, mapTargets, playerProfile, profileDarts, type ProfileCI, seriesCircle } from './estimate'
 import { type Profile, spreadOf } from './profile'
 import { parseThrows } from './throws'
 
@@ -169,6 +169,14 @@ describe('profil z serii', () => {
     const cases = [...SERIES_CASES, ...CONTROL_CASES].map(({ series }) => series)
     for (const series of [...cases, cases.flat(), parseThrows(authorCsv), []]) {
       expect(profileDarts(series)).toBe(estimateProfile(series).n)
+    }
+  })
+
+  it('profil do gry jest ten sam bez liczenia przedziałów', () => {
+    const cases = [...SERIES_CASES, ...CONTROL_CASES].map(({ series }) => series)
+    for (const series of [...cases, parseThrows(authorCsv), []]) {
+      const estimate = estimateProfile(series)
+      expect(playerProfile(series)).toEqual({ n: estimate.n, cautious: estimate.cautious, targets: mapTargets(estimate) })
     }
   })
 
