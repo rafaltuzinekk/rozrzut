@@ -135,7 +135,7 @@ test('czyta bazę w wersji 1', async ({ page }) => {
       { x: null, y: null, segment: 'X', time: '2026-12-24T10:00:02.000Z' },
     ],
   }
-  const read = await page.evaluate(async (saved) => {
+  const read = await page.evaluate(async ({ saved, legStore }) => {
     const database = await new Promise<IDBDatabase>((resolve) => {
       const request = indexedDB.open('rozrzut', 1)
       request.onupgradeneeded = () => request.result.createObjectStore('series', { keyPath: 'id' })
@@ -147,9 +147,13 @@ test('czyta bazę w wersji 1', async ({ page }) => {
       transaction.oncomplete = resolve
     })
     database.close()
-    return window.store.readSeries()
-  }, saved)
-  expect(read).toEqual([saved])
+    const series = await window.store.readSeries()
+    // Nowa wersja dokłada legi, a serie dalej się zapisują.
+    const legs = await (await import(legStore)).readLegs()
+    await window.store.saveThrow({ id: 's1', target: 'BULL' }, window.dart(3), false)
+    return { series, legs, darts: (await window.store.readSeries())[0].throws.length }
+  }, { saved, legStore: '/rozrzut/src/game/store.ts' })
+  expect(read).toEqual({ series: [saved], legs: [], darts: 3 })
 })
 
 test('stara karta puszcza bazę, gdy zmienia ją nowsza wersja, i zgłasza błąd zapisu', async ({ page, context }) => {
@@ -157,8 +161,8 @@ test('stara karta puszcza bazę, gdy zmienia ją nowsza wersja, i zgłasza błą
   const newer = await open(await context.newPage())
   const kept = await newer.evaluate(async () => {
     const database = await new Promise<IDBDatabase>((resolve) => {
-      const request = indexedDB.open('rozrzut', 2)
-      request.onupgradeneeded = () => request.result.createObjectStore('legs')
+      const request = indexedDB.open('rozrzut', 3)
+      request.onupgradeneeded = () => request.result.createObjectStore('nowszy')
       request.onsuccess = () => resolve(request.result)
     })
     return new Promise<number>((resolve) => {
