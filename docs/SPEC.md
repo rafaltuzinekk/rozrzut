@@ -142,14 +142,17 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Rozkład liczby podejść N_s od wyniku s do zera liczymy rekurencją: P(N_s = 1) to szansa zakończenia w jednym podejściu, a dla n > 1 P(N_s = n) = Σ P(s → s′) · P(N_s′ = n − 1). Przejście P(s → s′) obejmuje całe podejście przy strategii gracza, a „bust” zostawia s.
    - Gracz z wynikiem a, który zaczyna podejście, gdy rywal ma b, wygrywa z szansą Σ P(N_a = n) · P(N_b ≥ n). Gdy podejście zaczyna rywal, jest to 1 minus jego szansa.
    - W środku podejścia szansa to średnia po wynikach następnej lotki, aż do końca podejścia.
-   - Sumy urywamy, gdy szansa, że żaden z graczy jeszcze nie skończył, spada poniżej 1e-6, a najpóźniej po 1000 podejść.
+   - Sumy urywamy, gdy szansa, że żaden z graczy jeszcze nie skończył, spada poniżej 1e-6, a najpóźniej po 1000 podejść. Urwana reszta przypada temu, kto nie zaczyna, bo jego szansa to 1 minus szansa zaczynającego. To najwyżej 1e-6, a więcej tylko po limicie 1000 podejść, przy rozrzutach rzędu 300 mm.
+   - Średnia z rozkładu to średnia liczba podejść tej strategii. Wyjątkiem są starty od 171 do 181 na telefonie: strategia zakłada tam najlepszy cel, a gra celuje w maksimum punktów, więc średnia z rozkładu jest wyższa o 0–0,014 podejścia (u autora o 0).
    - Rozkłady dla wyników od 2 do 501 liczymy raz przed legiem, a po lotce tylko średnią po wynikach. Limit na telefonie: przygotowanie jednego gracza razem ze strategią 3 s, a szansa po lotce 50 ms.
    - Obok podajemy szansę na zejście, czyli na zakończenie lega w tym podejściu tą samą strategią.
    - Lotka lega to ta, po której szansa zwycięzcy wzrosła najbardziej.
    - Przy każdej lotce zapisujemy szansę przed rzutem i po nim. Na zapisanych legach sprawdzimy kalibrację i Brier score.
 9. **Droga i plan B.**
-   - Nazwa celu to pole, w którym leży punkt celowania. Punkt za drutem podwójnych (r > 170) bierze nazwę podwójnej ze swojego sektora. Tak samo punkt dalej niż 150 mm od środka, jeśli ta podwójna kończy lega. Punkt do 15,9 mm to DB przy wyniku 50, a w innych przypadkach SB. Gdyby nazwane pole dawało „bust”, bierzemy najbardziej prawdopodobne pole, które go nie daje, a przy remisie to za więcej punktów. Miejsce dotknięte na mapie nazywamy prościej: zwykłe pole, a za drutem podwójna ze swojego sektora.
-   - Droga to cele kolejnych lotek tego podejścia, jeśli każda trafi w nazwane pole. Od 170 w dół pokazujemy całą drogę i plan B, wyżej tylko następny cel.
+   - Nazwa celu to pole, w którym leży punkt celowania. Punkt za drutem podwójnych (r > 170) bierze nazwę podwójnej ze swojego sektora. Tak samo punkt dalej niż 150 mm od środka, jeśli ta podwójna kończy lega. Punkt do 15,9 mm to DB przy wyniku 50, a w innych przypadkach SB. Gdy nazwane pole daje „bust”, bierzemy najbardziej prawdopodobne pole, które go nie daje, ale nigdy „0”, a przy remisie to za więcej punktów. Miejsce dotknięte na mapie nazywamy prościej: zwykłe pole, a za drutem podwójna ze swojego sektora.
+   - **Celowy „bust”:** gdy nazwane pole daje „bust”, a szansa na „bust” w punkcie celowania wynosi co najmniej 90%, zostaje nazwa prawdziwego pola. Droga się na nim kończy, zostaje wynik z początku podejścia, a planu B nie ma.
+   - Remis to różnica prawdopodobieństw do 1e-9, czyli tyle, ile błąd całki.
+   - Droga to cele kolejnych lotek tego podejścia, jeśli każda trafi w nazwane pole. Od 170 w dół pokazujemy całą drogę i plan B, wyżej tylko następny cel, bez planu B i bez wyniku, który zostaje.
    - Plan B to dwa najbardziej prawdopodobne wyniki następnej lotki, każdy z następnym celem. Pola za tyle samo punktów to jeden wynik: „po 8” to S8 albo D4, a „po pudle” to 0. Pomijamy wynik planowany, „bust” i zakończenie lega. Przy remisie pierwszy jest wynik za więcej punktów. Przy ostatniej lotce nie ma planu B.
    - Gdy droga nie kończy lega, zamiast szansy na zejście pokazujemy wynik, który po niej zostaje: gracz go sobie ustawia.
 10. **xPunkty i xŚrednia.** Pokazują celność bez szczęścia przy drutach.
