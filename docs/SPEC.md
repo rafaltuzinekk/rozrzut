@@ -235,6 +235,12 @@ Leg 501: start bez podwójnej, koniec na podwójnej albo DB. Gracz rzuca do praw
 - **Przerwany leg.** Niedokończony leg jest najwyżej jeden. Po ponownym otwarciu aplikacji wraca w to samo miejsce, także w środku podejścia rywala. Rozpoczęcie nowego usuwa niedokończony, po potwierdzeniu.
 - **Bilans** to legi wygrane przez obie strony tego samego dnia z tym samym rywalem.
 - **Lotki z gry nie wchodzą do profilu.** Znamy podpowiedziany cel, ale nie wiemy, czy gracz naprawdę w niego celował.
+- **Kiedy można grać.** Oprócz 15 lotek potrzebny jest rozrzut, i to nie za mały: warunki są takie same jak przy mapie.
+- **Początek lega.** Leg zapisuje się po przygotowaniu obu graczy, w jednej transakcji z usunięciem niedokończonego. Gdy przygotowanie się nie uda, stary leg zostaje.
+- **Dwie karty.** Lotkę zapisujemy z jej numerem w legu, bo jej cel i szansa dotyczą konkretnego stanu. Gdy to miejsce zajmuje już inna lotka, zapis jest odrzucany i karta pokazuje aktualny stan. Ta sama lotka rywala z drugiej karty to nie błąd.
+- **Cofnięcie zakończonego lega** otwiera go na nowo, więc działa tylko wtedy, gdy nie ma innego niedokończonego. Leg wczytany z pliku nie ma ziarna ani profilu i cofnąć się go nie da.
+- **„Tego samego dnia”** dotyczy dnia, w którym leg się zaczął, według zegara telefonu. W bilansie i w podpowiedzi, kto zaczyna, liczą się tylko zakończone legi.
+- **„Co najbardziej skróci lega”** po legu liczymy z profilu z dnia gry, gdy leg go ma, a w przeciwnym razie z obecnego profilu gracza, i ekran to mówi.
 
 ## Plik z legami
 Jeden wiersz to jedna lotka gracza albo rywala. Plik zawiera tylko zakończone legi. Postać liczb i dat, kodowanie, separator i zgłaszanie błędów są takie jak w pliku z rzutami.
@@ -255,6 +261,11 @@ Jeden wiersz to jedna lotka gracza albo rywala. Plik zawiera tylko zakończone l
 - Błąd to także leg niezgodny z zasadami 501: zła kolejność rzucających, wynik różny od wyliczonego z pól, lotka po „bust” albo po wygranej, leg bez zwycięzcy, a także szansa po lotce różna od szansy przed następną.
 - Pliki łączymy jak serie: dla każdego `leg_id` wygrywa najpóźniejszy `leg_updated_iso`, a ta sama chwila przy różnej treści to błąd.
 - Kopia zapasowa to dwa pliki, z rzutami i z legami, zapisywane jednym przyciskiem. Wczytać można jeden albo oba naraz, a rodzaj poznajemy po nagłówku. Gdy jeden jest błędny, nie zmienia się nic.
+- Punkt celowania ma dokładność do 0,01 mm, a obie szanse do 6 cyfr po przecinku. Tak samo zaokrąglone są w bazie, żeby plik i telefon miały tę samą treść.
+- `X` w pliku z legami to błąd, bo gra zapisuje lotkę odbitą jako `0`.
+- Złe wartości w polach zgłaszamy wszystkie, a niezgodność z zasadami tylko w pierwszym takim wierszu lega, bo następne z niej wynikają.
+- Plik z legami może mieć do 30 MB (ok. 1700 legów). Naraz można wczytać najwyżej jeden plik z rzutami i jeden z legami.
+- Plik nie zawiera ziarna ani profilu. Gdy leg jest też na telefonie, zachowuje swoje.
 
 ## Wartości kontrolne
 Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kierunkach, bez przesunięcia:
