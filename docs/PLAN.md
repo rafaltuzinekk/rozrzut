@@ -76,9 +76,10 @@ Przy małej liczbie lotek cel wynika z profilu ostrożnego i mówimy to wprost. 
 **Gotowe:** telefon podaje szansę po każdej lotce bez zauważalnego czekania.
 
 ### E. Gra
-**Robimy:** w dwóch krokach, każdy na osobnej gałęzi. Zasady są w SPEC, sekcje „Gra” i „Plik z legami”.
+**Robimy:** w trzech krokach, każdy na osobnej gałęzi. Zasady są w SPEC, sekcje „Gra” i „Plik z legami”.
 1. Zasady i zapis: przebieg lega, lotki rywala, cofanie, przerwany leg, zapis w IndexedDB i plik z legami. Bez ekranów.
-2. Ekrany: wybór rywala, leg z licznikiem, drogą, planem B, zbliżeniem na następny cel i wykresem szans, podejście rywala i koniec lega. Do tego pokaz lega autora dla kogoś bez tarczy, wspólna kopia zapasowa serii i legów, a na życzenie telefon czyta wynik i drogę na głos.
+2. Rozgrywka: start, wybór rywala z szansą, leg z licznikiem, drogą, planem B, zbliżeniem na następny cel i wykresem szans, podejście rywala i koniec lega. Zasady są w SPEC, sekcja „Ekrany gry”.
+3. Dodatki: wspólna kopia zapasowa serii i legów, pokaz lega autora dla kogoś bez tarczy, a na życzenie telefon czyta wynik i drogę na głos.
 
 **Testy:** „bust”, cofnięcie także przez granicę podejścia, przerwany i wznowiony leg, eksport i import legów bez strat. W legach granych przez symulację odsetek wygranych zgadza się z szansą sprzed pierwszej lotki. W przeglądarce cały leg od 501 do zera.
 **Gotowe:** rozgrywasz lega przy tarczy i wszystko, czego potrzebujesz, widzisz z linii rzutu.

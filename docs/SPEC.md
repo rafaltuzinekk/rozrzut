@@ -242,6 +242,24 @@ Leg 501: start bez podwójnej, koniec na podwójnej albo DB. Gracz rzuca do praw
 - **„Tego samego dnia”** dotyczy dnia, w którym leg się zaczął, według zegara telefonu. W bilansie i w podpowiedzi, kto zaczyna, liczą się tylko zakończone legi.
 - **„Co najbardziej skróci lega”** po legu liczymy z profilu z dnia gry, gdy leg go ma, a w przeciwnym razie z obecnego profilu gracza, i ekran to mówi.
 
+## Ekrany gry
+- **Start.** Gdy da się grać, żółty przycisk to „Zagraj lega”, a obok jest „Wróć do serii” albo „Nowa seria”. Przy przerwanym legu żółty to „Wróć do lega”, obok jest „Nowy leg”, a nad nimi wynik: „Leg z Duchem: ty 113, Duch 36”. Kto nie ma jeszcze profilu, widzi start bez zmian.
+- **Leg bez żadnej lotki** nie jest przerwany: start go nie pokazuje, a nowy zastępuje go bez pytania.
+- **Wybór rywala.** Duch albo Poziom, do tego kto zaczyna i szansa gracza na lega. Tarcza pokazuje rozrzut rywala wokół jego najlepszego celu przy 501. Ostatni wybór rywala i poziomu zostaje na telefonie. Znacznik „ty” pod suwakiem to √((σx² + σy²) / 2) z profilu ostrożnego, zaokrąglone do 1 mm, a podpis, który by na niego zachodził, znika.
+- **Przygotowanie w tle.** Obliczenia zaczynają się po otwarciu wyboru rywala, a po ruchu suwaka dopiero po jego puszczeniu. Przygotowanego gracza nie liczymy drugi raz, gdy zmienia się tylko rywal, a zmiana tego, kto zaczyna, nie liczy od nowa żadnego z nich. „Zacznij lega” działa od razu: jeśli obliczenia jeszcze trwają, leg zaczyna się sam, gdy się skończą. Start lega nie powtarza przygotowania.
+- **Nowy leg przy przerwanym.** Po „Zacznij lega” pytamy: „Przerwany leg z Duchem, 113 do 36, zostanie usunięty.” Przyciski: „Usuń i zacznij” oraz „Wróć do lega”.
+- **Tarcza w legu** przybliża się do następnego celu gracza. „Cała tarcza” zmienia widok do końca lega. Dopóki palec dotyka tarczy, widok się nie przesuwa, a po puszczeniu przechodzi do nowego celu.
+- **Obok drogi**, po kolei: szansa na zejście w tym podejściu, jeśli po zaokrągleniu jest większa od 0,0%; „poniżej 0,1%”, gdy droga kończy się zejściem, ale szansa jest mniejsza; „Wracasz do 32” przy celowym „bust”; „Ustawiasz 32” w pozostałych. Powyżej 170 jest tam średnia z 3 lotek gracza w tym legu, a przed jego pierwszą lotką nic.
+- **Plan B** pokazuje tylko cele inne niż ten, który i tak jest następny na drodze. Gdy nic nie zostaje, wiersz jest pusty, ale zachowuje wysokość.
+- **„Ostatnio”** to punkty z poprzedniego podejścia: u rywala, gdy rzuca gracz, i odwrotnie. Po „bust” jest tam „bust”.
+- **Wykres szans** obejmuje całego lega i mieści się na szerokość. Skala to 50% ± 25 punktów, a gdy szansa wyjdzie poza nią, od 0 do 100%.
+- **Podejście rywala** zaczyna się samo: pierwsza lotka po 0,8 s, następne co 0,9 s, a po ostatniej 0,9 s przerwy i widok wraca do celu gracza. Widać wtedy całą tarczę, a cel, droga i trafienia rywala są kremowe, bo żółty należy do gracza. „Pomiń” od razu rzuca resztę podejścia. „Cofnij” działa cały czas i zatrzymuje rywala. Gdy aplikacja jest w tle, rywal czeka.
+- **Koniec lega.** „Wygrywasz” albo „Przegrywasz”, dzisiejszy bilans z tym rywalem, wykres szans od 0 do 100% ze startem, najniższym punktem (po przegranej najwyższym) i ostatnią lotką, średnia z 3 lotek i najlepsze podejście obu stron. „Cofnij” wraca do lega. „Rewanż” od razu zaczyna następnego z tym samym rywalem, a rozpoczyna ten, kto nie zaczynał poprzedniego. „Zmień rywala” prowadzi do wyboru.
+- **Adresy.** Każdy leg ma własny: niedokończony otwiera grę, a zakończony ekran końca lega, także po odświeżeniu. Leg zaczęty z wyboru rywala zastępuje go w historii, więc strzałka prowadzi z lega na ekran sprzed wyboru.
+- **Ekran telefonu nie gaśnie** w trakcie lega, jeśli przeglądarka na to pozwala.
+- **Błędy.** Po awarii obliczeń wynik zostaje na ekranie, a pasek ma przycisk „Spróbuj ponownie”. Nieudany zapis lotki wygląda tak jak w serii, a przy lotce rywala zatrzymuje jego podejście do ponowienia. Leg usunięty w drugiej karcie pokazuje „Tego lega już nie ma”.
+- **Niski ekran.** Poniżej 700 px wykres maleje do jednego wiersza z szansami, a potem maleje tarcza. Licznik ma zawsze 160 px. Od 900 px szerokości tarcza jest po lewej, a reszta po prawej.
+
 ## Plik z legami
 Jeden wiersz to jedna lotka gracza albo rywala. Plik zawiera tylko zakończone legi. Postać liczb i dat, kodowanie, separator i zgłaszanie błędów są takie jak w pliku z rzutami.
 
