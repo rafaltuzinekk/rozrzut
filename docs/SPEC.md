@@ -138,18 +138,20 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - Błąd szansy zakończenia w pierwszym podejściu liczymy z p̃ = (k + 1)/(n + 2), a samą szansę z k/n. Bez tego przy k = 0 błąd wychodziłby równy 0. Gdy wszystkie legi mają tyle samo lotek albo podejść, błąd tej liczby wychodzi 0, a wynik dostaje ostrzeżenie, że to nie oznacza dokładności.
 7. **Mecz.** Symulacja lotka po lotce: leg, set, format. Każda symulacja ma ziarno losowe i podany błąd Monte Carlo.
 8. **Szansa na lega.** Strategia nie patrzy na wynik rywala, więc liczby podejść obu graczy do zera są niezależne i symulacja nie jest potrzebna.
+   - Gracz celuje tak jak w punkcie „Strategia 501” na telefonie: do 170 według strategii, wyżej w punkt o największych oczekiwanych punktach. Szansę liczymy z tego samego profilu co strategię, czyli z ostrożnego, żeby gra i mapa opierały się na jednym profilu. Rywal ma własny profil i własną strategię.
    - Rozkład liczby podejść N_s od wyniku s do zera liczymy rekurencją: P(N_s = 1) to szansa zakończenia w jednym podejściu, a dla n > 1 P(N_s = n) = Σ P(s → s′) · P(N_s′ = n − 1). Przejście P(s → s′) obejmuje całe podejście przy strategii gracza, a „bust” zostawia s.
    - Gracz z wynikiem a, który zaczyna podejście, gdy rywal ma b, wygrywa z szansą Σ P(N_a = n) · P(N_b ≥ n). Gdy podejście zaczyna rywal, jest to 1 minus jego szansa.
    - W środku podejścia szansa to średnia po wynikach następnej lotki, aż do końca podejścia.
-   - Sumy urywamy, gdy szansa, że żaden z graczy jeszcze nie skończył, spada poniżej 1e-6.
+   - Sumy urywamy, gdy szansa, że żaden z graczy jeszcze nie skończył, spada poniżej 1e-6, a najpóźniej po 1000 podejść.
+   - Rozkłady dla wyników od 2 do 501 liczymy raz przed legiem, a po lotce tylko średnią po wynikach. Limit na telefonie: przygotowanie jednego gracza razem ze strategią 3 s, a szansa po lotce 50 ms.
    - Obok podajemy szansę na zejście, czyli na zakończenie lega w tym podejściu tą samą strategią.
    - Lotka lega to ta, po której szansa zwycięzcy wzrosła najbardziej.
    - Przy każdej lotce zapisujemy szansę przed rzutem i po nim. Na zapisanych legach sprawdzimy kalibrację i Brier score.
 9. **Droga i plan B.**
-   - Nazwa celu to pole, w którym leży punkt celowania. Punkt za drutem podwójnych (r > 170) bierze nazwę podwójnej ze swojego sektora. Tak samo punkt dalej niż 150 mm od środka, jeśli ta podwójna kończy lega. Punkt do 15,9 mm to DB przy wyniku 50, a w innych przypadkach SB. Gdyby nazwane pole dawało „bust”, bierzemy najbardziej prawdopodobne pole, które go nie daje. Miejsce dotknięte na mapie nazywamy prościej: zwykłe pole, a za drutem podwójna ze swojego sektora.
-   - Droga to cele kolejnych lotek tego podejścia, jeśli każda trafi w nazwane pole. Od 170 w dół pokazujemy całą drogę, wyżej tylko następny cel.
-   - Plan B to dwa najbardziej prawdopodobne wyniki następnej lotki, inne niż planowany i niż „bust”, każdy z następnym celem. Przy ostatniej lotce nie ma planu B.
-   - Gdy w tym podejściu nie da się już zakończyć lega, zamiast szansy na zejście pokazujemy wynik, który gracz sobie ustawia.
+   - Nazwa celu to pole, w którym leży punkt celowania. Punkt za drutem podwójnych (r > 170) bierze nazwę podwójnej ze swojego sektora. Tak samo punkt dalej niż 150 mm od środka, jeśli ta podwójna kończy lega. Punkt do 15,9 mm to DB przy wyniku 50, a w innych przypadkach SB. Gdyby nazwane pole dawało „bust”, bierzemy najbardziej prawdopodobne pole, które go nie daje, a przy remisie to za więcej punktów. Miejsce dotknięte na mapie nazywamy prościej: zwykłe pole, a za drutem podwójna ze swojego sektora.
+   - Droga to cele kolejnych lotek tego podejścia, jeśli każda trafi w nazwane pole. Od 170 w dół pokazujemy całą drogę i plan B, wyżej tylko następny cel.
+   - Plan B to dwa najbardziej prawdopodobne wyniki następnej lotki, każdy z następnym celem. Pola za tyle samo punktów to jeden wynik: „po 8” to S8 albo D4, a „po pudle” to 0. Pomijamy wynik planowany, „bust” i zakończenie lega. Przy remisie pierwszy jest wynik za więcej punktów. Przy ostatniej lotce nie ma planu B.
+   - Gdy droga nie kończy lega, zamiast szansy na zejście pokazujemy wynik, który po niej zostaje: gracz go sobie ustawia.
 10. **xPunkty i xŚrednia.** Pokazują celność bez szczęścia przy drutach.
     - xPunkty lotki to oczekiwane punkty z miejsca trafienia rozmytego szumem normalnym o odchyleniu 5 mm w każdej osi. Lotka odbita i lotka bez pozycji mają 0. xŚrednia = 3 × średnia xPunktów.
     - Wstępna próba na 7 seriach (693 lotki): przy losowym podziale serii na połówki xŚrednia przewiduje drugą połowę z błędem o ok. 11% mniejszym niż zwykła średnia, a przy podziale w kolejności rzucania z większym (5,5 wobec 4,9 pkt). To za mało danych, żeby rozstrzygnąć. Nie piszemy, że xŚrednia lepiej przewiduje, dopóki nie pokażą tego nowe serie z kryterium zapisanym wcześniej.
@@ -161,6 +163,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
 ## Założenia i ograniczenia
 - Strategia minimalizuje oczekiwaną liczbę podejść do zera i nie patrzy na wynik rywala.
 - Pomijamy zasłanianie pola przez lotki już wbite w tarczę, zmęczenie i presję meczu.
+- Szansa na lega zakłada, że profile obu graczy są dokładne. Nie ma przedziału, więc przy małej liczbie lotek jest orientacyjna.
 - Symulacja lega pomija lotki odbite (`X`), bo profil ich nie obejmuje. Średnia gracza z częstymi odbiciami jest więc trochę zawyżona.
 - Seria treningowa w jeden cel może być celniejsza niż gra, więc profil może zawyżać celność w meczu.
 
@@ -226,7 +229,7 @@ Policzone niezależnie przed startem projektu, rozrzut równy we wszystkich kier
 | 30 mm | 40,9 | 44,2 (okolice T19) |
 | 40 mm | 36,5 | 40,8 (pole 7, w stronę środka) |
 
-Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Dokładne oczekiwane liczby lotek i podejść dla prostej strategii są w `shared/control/leg.json`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`, a przedziały ufności z aplikacji i profil ostrożny w `shared/control/profile_ci.json`. Najlepsza strategia przy 81 dozwolonych celach i trzech profilach jest w `shared/control/strategy.json`.
+Tolerancja: 0,3 pkt. Te same wartości, przypadki pól i podejścia 501 są w `shared/control/`. Dokładne oczekiwane liczby lotek i podejść dla prostej strategii są w `shared/control/leg.json`. Profile ze współrzędnych, profil w punkcie celowania, największa wiarygodność z uciętymi pudłami i prawdopodobieństwa pól są w `shared/control/profile.json`, a przedziały ufności z aplikacji i profil ostrożny w `shared/control/profile_ci.json`. Najlepsza strategia przy 81 dozwolonych celach i trzech profilach jest w `shared/control/strategy.json`. Szansa na lega, rozkład liczby podejść, droga i plan B przy prostej zasadzie są w `shared/control/leg_chance.json`.
 
 Odzyskiwanie profilu: 99 lotek w środek, przesunięcie (4, −7), rozrzut 19 × 26 mm, 200 powtórzeń ze stałym ziarnem. Typowy błąd (RMSE) rozrzutu, osobno dla każdej osi: ze współrzędnych poniżej 3 mm, z samych pól poniżej 4,0 mm. Symulacja z 2000 powtórzeń dała ze współrzędnych 1,4 i 1,8 mm, a z pól 2,4 mm w poziomie i 3,3 mm w pionie (wcześniejsze 2,5 i 3,0 mm opierały się na słabym założeniu o korelacji). Pełna wersja jest testem `slow`. Wersja krótka ma 30 powtórzeń i progi 3 mm dla współrzędnych oraz 5,0 mm dla pól.
 
