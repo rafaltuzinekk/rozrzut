@@ -1,0 +1,24 @@
+// Lotka wylosowana z profilu: rywala w grze, a w pokazie także gracza.
+
+import type { Point } from '../engine/board'
+import type { PlayerProfile } from '../engine/legEngine'
+import { profilesAt } from '../engine/profile'
+import { type Mark, markAt, OFF_BOARD } from '../series/marks'
+import { type DartPlace, dartNormals } from './random'
+
+/** Rywal z suwaka: rozrzut w mm równy w obu osiach, bez przesunięcia. */
+export const levelProfile = (sd: number): PlayerProfile => ({
+  shared: { shift: [0, 0], cov: [sd * sd, 0, sd * sd] },
+  targets: {},
+})
+
+/** Trafienie lotki rzuconej w punkt aim. Zaokrąglenie i pole są takie jak przy lotce zaznaczonej palcem. */
+export function simulateDart({ shared, targets }: PlayerProfile, aim: Point, place: DartPlace): Mark {
+  const [dx, dy, xx, xy, yy] = profilesAt(Float64Array.from(aim), shared, targets)
+  const [a, b] = dartNormals(place)
+  const sx = Math.sqrt(xx)
+  const along = sx > 0 ? xy / sx : 0
+  const x = aim[0] + dx + sx * a
+  const y = aim[1] + dy + along * a + Math.sqrt(Math.max(yy - along * along, 0)) * b
+  return markAt([x, y]) ?? OFF_BOARD
+}

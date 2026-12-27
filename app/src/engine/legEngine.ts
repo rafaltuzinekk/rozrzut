@@ -46,7 +46,8 @@ export type LegReply =
   | { type: 'view'; id: number; view: LegView }
   | { type: 'error'; id: number; message: string }
 
-interface PlayerProfile {
+/** Profil do wyboru celu: wspólny i profile celów. */
+export interface PlayerProfile {
   shared: Profile
   targets: Targets
 }
@@ -66,7 +67,8 @@ const profileKey = ({ shared, targets }: PlayerProfile) =>
     Object.keys(targets).sort().map((name) => [name, targets[name].n, targets[name].profile.shift, targets[name].profile.cov]),
   ])
 
-function preparePlayer({ shared, targets }: PlayerProfile): { player: LegPlayer; timing: PlayerTiming } {
+/** Strategia i rozkład podejść gracza, raz na leg. */
+export function preparePlayer({ shared, targets }: PlayerProfile): { player: LegPlayer; timing: PlayerTiming } {
   const begin = performance.now()
   const solution = bestStrategy(shared, targets)
   const strategy = performance.now()
