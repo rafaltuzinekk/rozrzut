@@ -14,11 +14,11 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.hit').first()).toBeAttached()
 })
 
-/** Środek narysowanego znacznika na ekranie i skala w pikselach na mm: znacznik ma 9 mm średnicy. */
+/** Środek narysowanego znacznika na ekranie i skala w pikselach na mm: r znacznika jest w mm. */
 const middle = (marker: Locator) =>
   marker.evaluate((element) => {
     const { left, top, width, height } = element.getBoundingClientRect()
-    return [left + width / 2, top + height / 2, width / 9] as const
+    return [left + width / 2, top + height / 2, width / (2 * Number(element.getAttribute('r')))] as const
   })
 
 /**

@@ -1,20 +1,25 @@
 // Sama tarcza do testów w przeglądarce: zbliżenie z przycisku, a dotknięcia trafiają do window.points.
 import '@fontsource-variable/sofia-sans-extra-condensed/wght.css'
 import '../src/styles.css'
-import { useState } from 'react'
+import { type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Board } from '../src/board/Board'
-import { MarkBoard } from '../src/series/MarkBoard'
 import type { Camera } from '../src/board/camera'
+import { useMarking } from '../src/board/useMarking'
 import type { Point } from '../src/engine/board'
+import { MarkBoard } from '../src/series/MarkBoard'
+import { SpreadSlider } from '../src/start/SpreadSlider'
 
 declare global {
   interface Window {
     points: Point[]
     hits: Point[]
+    /** Tarcza lega, pod ?leg: zbliżenie i czyje jest podejście. */
+    showLeg: (change: { camera?: string; rival?: boolean }) => void
+    /** Suwak, pod ?suwak: wartości po puszczeniu. */
+    commits: number[]
   }
 }
-
 
 const CAMERAS: Record<string, Camera> = {
   cała: { center: [0, 0], scale: 0.77 },
@@ -71,4 +76,41 @@ function SeriesPage() {
   )
 }
 
-createRoot(document.getElementById('root')!).render(location.search === '?seria' ? <SeriesPage /> : <Page />)
+/** Tarcza lega z lupą i następnym celem, pod ?leg. */
+function LegPage() {
+  const [{ camera, rival }, setLeg] = useState({ camera: 'T20', rival: false })
+  window.showLeg = (change) => setLeg((leg) => ({ ...leg, ...change }))
+  const { loupe, ...touch } = useMarking(rival ? null : ({ x, y }) => window.points.push([x!, y!]))
+  return (
+    <>
+      <div style={{ height: 200 }} />
+      <div style={{ height: 352 }}>
+        <Board
+          label="Tarcza"
+          size={{ width: 390, height: 352 }}
+          rim="edge"
+          camera={CAMERAS[camera]}
+          aim={[-10, 103]}
+          spread={{ shift: [-9, 4], cov: [676, -200, 1296] }}
+          next={[-16, 90]}
+          hits={HITS}
+          rival={rival}
+          {...touch}
+        />
+      </div>
+      {loupe}
+    </>
+  )
+}
+
+window.commits = []
+/** Suwak z własnymi znacznikami, pod ?suwak. */
+function SliderPage() {
+  const [sd, setSd] = useState(20)
+  const marks = [{ name: 'ty', sd: 31 }]
+  return <SpreadSlider sd={sd} marks={marks} onChange={setSd} onCommit={(value) => window.commits.push(value)} />
+}
+
+const PAGES: Record<string, () => ReactNode> = { '?seria': SeriesPage, '?leg': LegPage, '?suwak': SliderPage }
+const Shown = PAGES[location.search] ?? Page
+createRoot(document.getElementById('root')!).render(<Shown />)

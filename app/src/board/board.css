@@ -90,6 +90,24 @@
   fill: var(--soft);
 }
 
+.board .next-aim {
+  fill: var(--pit);
+  stroke: var(--mark);
+}
+
+.board-rival .spread {
+  fill: var(--cream);
+  stroke: var(--cream);
+}
+
+.board-rival .cross {
+  stroke: var(--cream);
+}
+
+.board-rival .hit {
+  fill: var(--soft);
+}
+
 /* Lupa stoi nad palcem, więc nie może przejmować dotknięć. */
 .loupe {
   position: fixed;
