@@ -71,6 +71,8 @@ test('cały leg od 501 do zera dotknięciami: w zbliżeniu i na całej tarczy', 
   await expect(page.locator('.end-chart')).toContainText('D18100%')
   const [leg] = await savedLegs(page)
   expect([leg.darts.length, leg.open]).toEqual([15, undefined])
+  // W tle liczy się rewanż, więc szansa po cofnięciu może się spóźnić, a na wynik ekran czeka wtedy 0,1 s.
+  await page.clock.resume()
   await button(page, 'Cofnij').click()
   await expect(counter(page)).toHaveText('36')
   expect((await savedLegs(page))[0].open).toBe(1)
