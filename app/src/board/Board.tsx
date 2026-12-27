@@ -90,7 +90,8 @@ export function Board({
   const press = (event: PointerEvent<SVGSVGElement>) => {
     const first = event.isPrimary && event.button === 0
     if (!onHold) {
-      pressed.current = first ? { id: event.pointerId, onHold } : null
+      // Dotknięcie zaczęte, gdy tarcza nie przyjmuje lotek, nie liczy się także po zmianie kolejki.
+      pressed.current = first && onPoint ? { id: event.pointerId, onHold } : null
       return
     }
     // Drugi palec nie przerywa przytrzymania pierwszego.

@@ -109,3 +109,20 @@ test('gdy pod palcem zaczyna rzucać rywal, lupa znika na dobre i nic się nie z
   await expect(loupe(page)).toHaveCount(0)
   expect(await points(page)).toEqual([])
 })
+
+test('dotknięcie zaczęte w podejściu rywala nic nie zapisuje, choć przed puszczeniem przyszła kolej gracza', async ({ page }) => {
+  await show(page, { rival: true })
+  const { x, y } = await hit(page)
+  await page.mouse.move(x, y)
+  await page.mouse.down()
+  await show(page, { rival: false })
+  await frames(page)
+  await expect(loupe(page)).toHaveCount(0)
+  await page.mouse.up()
+  expect(await points(page)).toEqual([])
+  // Następne dotknięcie działa już jak zwykle.
+  await page.mouse.down()
+  await expect(loupe(page)).toBeVisible()
+  await page.mouse.up()
+  expect(await points(page)).toHaveLength(1)
+})
