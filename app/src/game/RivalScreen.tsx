@@ -3,11 +3,8 @@ import { Board } from '../board/Board'
 import type { Camera } from '../board/camera'
 import { spreadAt } from '../engine/profile'
 import { Header } from '../Header'
-import { openInstead } from '../history'
 import { NextThrows } from '../profile/NextThrows'
-import { legLink } from '../routes'
 import { Problem, storageProblem } from '../series/Problem'
-import { closeProblem, reportFailure } from '../series/saving'
 import type { StoredSeries } from '../series/series'
 import { useSeries } from '../series/useSeries'
 import { darts } from '../series/words'
@@ -17,12 +14,14 @@ import { rowFor } from '../start/startData'
 import { readLastRival, saveLastRival } from './lastRival'
 import { interruptedLeg, openLeg, type Rival, suggestedStarter } from './legs'
 import type { LineupState } from './lineup'
+import { ReplaceQuestion } from './ReplaceQuestion'
 import { readiness } from './readiness'
 import type { Side } from './rules'
 import type { Session } from './session'
 import { levelProfile } from './simulate'
 import type { Legs } from './useLegs'
-import { replaceQuestion, rivalName, shares, unreadyWords } from './words'
+import { useLegStart } from './useLegStart'
+import { rivalName, shares, unreadyWords } from './words'
 
 const TITLE = <h1>Zagraj lega</h1>
 const SIZE = { width: 390, height: 290 }
@@ -73,7 +72,9 @@ interface ChoiceProps extends RivalScreenProps {
   thrown: number
 }
 
-function Choice({ session: { lineup, game }, legs, series, sd, thrown }: ChoiceProps) {
+function Choice({ session, legs, series, sd, thrown }: ChoiceProps) {
+  const { lineup } = session
+  const start = useLegStart(session, 'Leg się nie zaczął.')
   const [{ kind, sd: level }, setLast] = useState(readLastRival)
   /** Suwak w trakcie przesuwania. Rywal zmienia się dopiero po puszczeniu. */
   const [moved, setMoved] = useState(level)
@@ -104,15 +105,7 @@ function Choice({ session: { lineup, game }, legs, series, sd, thrown }: ChoiceP
     },
     [],
   )
-  const begin = async () => {
-    closeProblem()
-    try {
-      const started = await lineup.start(starts, openLeg(all)?.id ?? null)
-      if (started) openInstead(legLink(game.state().leg!.id))
-    } catch (error) {
-      reportFailure(error, 'Leg się nie zaczął.')
-    }
-  }
+  const begin = () => void start(starts, openLeg(all)?.id ?? null)
 
   return (
     <main className="rival-choice">
@@ -160,15 +153,7 @@ function Choice({ session: { lineup, game }, legs, series, sd, thrown }: ChoiceP
         <strong>{state.chances ? shares(state.chances[starts])[0] : '…'}</strong>
       </p>
       {asked && interrupted ? (
-        <div className="rival-bottom rival-question">
-          <p>{replaceQuestion(interrupted)}</p>
-          <button type="button" className="button" onClick={begin}>
-            {state.starting ? 'Zaczynamy…' : 'Usuń i zacznij'}
-          </button>
-          <button type="button" className="button" onClick={() => openInstead(legLink(interrupted.id))}>
-            Wróć do lega
-          </button>
-        </div>
+        <ReplaceQuestion leg={interrupted} starting={state.starting} onReplace={begin} />
       ) : (
         <div className="rival-bottom">
           <button type="button" className="button button-main" onClick={interrupted ? () => setAsked(true) : begin}>

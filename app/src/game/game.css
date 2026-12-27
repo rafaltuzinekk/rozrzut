@@ -141,6 +141,10 @@
   position: absolute;
   top: 14px;
   right: 14px;
+}
+
+.corner,
+.end-undo {
   height: 44px;
   padding: 0 16px;
   border: 0;
@@ -508,6 +512,161 @@
   margin: 0 auto;
 }
 
+/* Koniec lega: nagłówek 84, bilans 94, wykres 236, tabela 130, przyciski 78. Na niskim ekranie maleje wykres. */
+.end {
+  --around: 386px;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+}
+
+.end:has(.rival-question) {
+  --around: 442px;
+}
+
+.end-undo {
+  margin-left: auto;
+}
+
+.end-undo:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+
+.end-balance {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 94px;
+  padding: 0 20px;
+  background: var(--cream);
+  color: var(--deep);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.end-balance strong {
+  font: 800 76px/1 var(--numbers);
+}
+
+.end-chart {
+  display: block;
+  flex: none;
+  width: 100%;
+  height: clamp(180px, 100svh - var(--around) - var(--notice), 236px);
+  fill: var(--cream);
+  font-size: 16px;
+}
+
+.end-area {
+  fill: var(--row);
+}
+
+.end-line,
+.end-even,
+.end-axis,
+.end-stem {
+  fill: none;
+  stroke: var(--soft);
+}
+
+.end-line {
+  stroke: var(--cream);
+  stroke-linejoin: round;
+  stroke-width: 2.8;
+}
+
+.end-even {
+  stroke-dasharray: 3 4;
+}
+
+.end-axis {
+  stroke-width: 2;
+}
+
+.end-stem {
+  stroke-width: 1.6;
+}
+
+.end-chart circle {
+  fill: var(--wall);
+  stroke: var(--cream);
+  stroke-width: 2.6;
+}
+
+.end-value {
+  font: 800 25px var(--numbers);
+}
+
+.end-value-inline {
+  font-size: 22px;
+}
+
+.end-visits {
+  fill: var(--soft);
+  font-size: 15px;
+}
+
+.end-table,
+.end-table thead,
+.end-table tbody {
+  display: block;
+  flex: none;
+}
+
+.end-table tr {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  height: 46px;
+  margin-bottom: 3px;
+  padding: 0 20px;
+  background: var(--row);
+}
+
+.end-table thead tr {
+  height: 31px;
+  margin: 0;
+  padding-bottom: 8px;
+  background: none;
+}
+
+.end-table th,
+.end-table td {
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+}
+
+.end-table thead th {
+  font-weight: 600;
+}
+
+.end-table tbody td {
+  font: 800 32px/1 var(--numbers);
+  font-variant-numeric: tabular-nums;
+}
+
+.end-table tr > :last-child {
+  text-align: right;
+}
+
+.end-bottom {
+  grid-template-columns: 1fr 1fr;
+}
+
+/* Na telefonie pasek stoi nad dolnymi przyciskami, żeby nie zasłaniał „Cofnij” w nagłówku. */
+@media (max-width: 899px) {
+  :root:has(.end) .problem {
+    top: auto;
+    bottom: 78px;
+    padding-left: 20px;
+  }
+}
+
 /* Laptop: tarcza po lewej, reszta po prawej, wyśrodkowana w pionie. */
 @media (min-width: 900px) {
   .rival-choice {
@@ -565,5 +724,39 @@
 
   .play > .way {
     align-self: end;
+  }
+
+  .end {
+    display: grid;
+    grid-template-rows: 1fr repeat(2, auto) 1fr;
+    grid-template-columns: minmax(0, 680px) 440px;
+    column-gap: clamp(32px, 5vw, 72px);
+    justify-content: center;
+    max-width: none;
+    padding: 0 24px;
+  }
+
+  .end > * {
+    grid-column: 2;
+  }
+
+  .end > .end-chart {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+    height: auto;
+    max-height: calc(100svh - 48px - var(--notice));
+  }
+
+  .end > .top {
+    align-self: end;
+  }
+
+  .end > .end-table {
+    padding-top: 12px;
+  }
+
+  .end > .rival-bottom {
+    align-content: start;
   }
 }

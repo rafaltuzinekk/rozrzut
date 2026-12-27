@@ -1,10 +1,21 @@
 import { expect, type Page, test } from '@playwright/test'
 import { segmentAt } from '../src/engine/board'
-import { holdWorkers, type LegOptions, legWith, put, release, savedLegs, TODAY } from './legHelpers'
+import {
+  COMPUTING,
+  failNextWrite,
+  holdWorkers,
+  type LegOptions,
+  legWith,
+  pause,
+  put,
+  release,
+  savedLegs,
+  settled,
+  stopClock,
+  tap,
+} from './legHelpers'
 import { button, checkLayout, link, SCREENS } from './seriesHelpers'
 
-/** Gracz liczy się do kilku sekund, a obok działają inne testy. */
-const COMPUTING = { timeout: 40_000 }
 test.setTimeout(90_000)
 
 const counter = (page: Page) => page.locator('.counter-score')
@@ -13,36 +24,12 @@ const cells = (page: Page) => page.locator('.cell')
 const thrown = (page: Page) => page.locator('.thrown li')
 const heading = (page: Page, name: string) => page.getByRole('heading', { name })
 const savedDarts = async (page: Page) => (await savedLegs(page))[0].darts
-/** Zegar stoi, więc rywal rzuca dopiero wtedy, gdy test przesunie czas. */
-async function stopClock(page: Page): Promise<void> {
-  await page.clock.install({ time: new Date(TODAY) })
-}
-async function pause(page: Page): Promise<void> {
-  await page.clock.pauseAt(new Date(Date.parse(TODAY) + 3_600_000))
-}
 /** Leg z bazy, z policzoną drogą i stojącym zegarem. */
 async function open(page: Page, segments: string, options?: LegOptions): Promise<void> {
   await stopClock(page)
   await put(page, { legs: [legWith(segments, options)] }, '#leg/leg')
   await pause(page)
   await expect(cells(page).first()).toBeVisible(COMPUTING)
-}
-const settled = (page: Page) =>
-  page.locator('.board-camera').evaluate((group) => Promise.all(group.getAnimations().map((a) => a.finished)))
-
-/** Stuka w punkt tarczy podany w mm i zwraca punkt, który naprawdę wypadł pod pikselem. */
-async function tap(page: Page, x: number, y: number): Promise<[number, number]> {
-  await settled(page)
-  const { left, top, scale } = await page.locator('.leg-board .board').evaluate((svg) => {
-    const { left, top, width, height } = svg.getBoundingClientRect()
-    const { width: w, height: h } = (svg as unknown as SVGSVGElement).viewBox.baseVal
-    const { a, e, f } = new DOMMatrixReadOnly(getComputedStyle(svg.querySelector('.board-camera')!).transform)
-    const fit = Math.min(width / w, height / h)
-    return { left: left + width / 2 + fit * (e - w / 2), top: top + height / 2 + fit * (f - h / 2), scale: a * fit }
-  })
-  const [px, py] = [Math.round(left + x * scale), Math.round(top - y * scale)]
-  await page.mouse.click(px, py)
-  return [(px - left) / scale, (top - py) / scale]
 }
 
 const T19 = [-31.8, -98] as const
@@ -57,7 +44,9 @@ test('cały leg od 501 do zera dotknięciami: w zbliżeniu i na całej tarczy', 
     for (const [i, [x, y]] of places.entries()) {
       await expect(button(page, 'Pudło')).toBeEnabled(COMPUTING)
       touched.push(await tap(page, x, y))
-      await expect(counter(page)).toHaveText(String(scores[i]))
+      // Po ostatniej lotce zamiast licznika jest koniec lega.
+      if (scores[i]) await expect(counter(page)).toHaveText(String(scores[i]))
+      else await expect(heading(page, 'Wygrywasz')).toBeVisible()
     }
     const own = (await savedDarts(page)).filter((_, i) => i % 6 < 3).slice(-3)
     for (const [i, dart] of own.entries()) {
@@ -79,10 +68,9 @@ test('cały leg od 501 do zera dotknięciami: w zbliżeniu i na całej tarczy', 
   await visit([T20, T20, T20], [270, 210, 150])
   await rival()
   await visit([T20, T18, D18], [90, 36, 0])
-  await expect(page.locator('.chances strong')).toHaveText('100%')
+  await expect(page.locator('.end-chart')).toContainText('D18100%')
   const [leg] = await savedLegs(page)
   expect([leg.darts.length, leg.open]).toEqual([15, undefined])
-  await expect(button(page, 'Pudło')).toBeDisabled()
   await button(page, 'Cofnij').click()
   await expect(counter(page)).toHaveText('36')
   expect((await savedLegs(page))[0].open).toBe(1)
@@ -133,16 +121,6 @@ test('„Cofnij” w podejściu rywala zatrzymuje go i zabiera jego lotki', asyn
   await expect(page.locator('.plan-b')).toHaveText('Rzuca Duch')
   expect((await savedDarts(page)).at(-1)).toMatchObject({ x: null, y: null, segment: '0' })
 })
-
-/** Psuje następny zapis do bazy. */
-const failNextWrite = (page: Page) =>
-  page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put
-    IDBObjectStore.prototype.put = () => {
-      IDBObjectStore.prototype.put = put
-      throw new DOMException('brak miejsca', 'QuotaExceededError')
-    }
-  })
 
 test('nieudany zapis lotki rywala czeka na „Spróbuj ponownie”', async ({ page }) => {
   await open(page, 'T20 T20 S1')

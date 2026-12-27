@@ -40,7 +40,7 @@ export function legChart(chances: readonly number[]): LegChart | null {
 
 export const END_CHART = { width: 390, height: 236, left: 24, right: 366, bottom: 196, top: 46 }
 /** Odstęp wartości pod nazwą punktu. */
-const VALUE_DROP = 22
+export const VALUE_DROP = 22
 // Nazwa i wartość ostatniej lotki zajmują miejsce od tego x do krawędzi.
 const LAST_LABEL_LEFT = 296
 const LAST_LABEL_RIGHT = 352

@@ -31,8 +31,7 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
   const { slow } = useSaving()
   const [whole, setWhole] = useState(() => savedChoice() === WHOLE)
   const mark = useCallback((placed: Mark) => void turns.mark(placed), [turns])
-  const over = status === 'finished'
-  useEffect(() => (over ? undefined : keepScreenOn()), [over])
+  useEffect(() => keepScreenOn(), [])
 
   const mine = visit.side === 'player'
   const { rival } = leg
@@ -51,13 +50,11 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
           <LegBoard leg={leg} visit={visit} whole={whole} onMark={accepts ? mark : null} />
         </div>
         <BackArrow />
-        {!over && (
-          <button type="button" className="corner" onClick={mine ? zoom : turns.skip}>
-            {!mine ? 'Pomiń' : whole ? 'Zbliżenie' : 'Cała tarcza'}
-          </button>
-        )}
+        <button type="button" className="corner" onClick={mine ? zoom : turns.skip}>
+          {!mine ? 'Pomiń' : whole ? 'Zbliżenie' : 'Cała tarcza'}
+        </button>
       </div>
-      <Way view={visit.view} side={visit.side} average={average(position, 'player')} waiting={!over && status !== 'failed'} />
+      <Way view={visit.view} side={visit.side} average={average(position, 'player')} waiting={status !== 'failed'} />
       <section className={mine ? 'rival-row' : 'rival-row rival-throws'} aria-label={rivalName(rival)}>
         <span>{rivalName(rival)}</span>
         <b className="won">{won.rival}</b>
@@ -77,7 +74,7 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
       <Chances chances={chances} rival={rival} />
       <div className="plan-b">
         {mine && visit.view && <PlanB view={visit.view} />}
-        {!mine && !over && <span>{throwsWords(rival)}</span>}
+        {!mine && <span>{throwsWords(rival)}</span>}
       </div>
       <div className={mine ? 'leg-darts' : 'leg-darts leg-darts-rival'}>
         <ol className="thrown" aria-label="To podejście">

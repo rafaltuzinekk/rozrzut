@@ -116,3 +116,42 @@ export const release = (page: Page) =>
     window.held = null
     for (const send of waiting) send()
   })
+
+/** Gracz liczy się do kilku sekund, a obok działają inne testy. */
+export const COMPUTING = { timeout: 40_000 }
+
+/** Zegar stoi, więc rywal rzuca dopiero wtedy, gdy test przesunie czas. */
+export async function stopClock(page: Page): Promise<void> {
+  await page.clock.install({ time: new Date(TODAY) })
+}
+export async function pause(page: Page): Promise<void> {
+  await page.clock.pauseAt(new Date(Date.parse(TODAY) + 3_600_000))
+}
+
+export const settled = (page: Page) =>
+  page.locator('.board-camera').evaluate((group) => Promise.all(group.getAnimations().map((a) => a.finished)))
+
+/** Stuka w punkt tarczy podany w mm i zwraca punkt, który naprawdę wypadł pod pikselem. */
+export async function tap(page: Page, x: number, y: number): Promise<[number, number]> {
+  await settled(page)
+  const { left, top, scale } = await page.locator('.leg-board .board').evaluate((svg) => {
+    const { left, top, width, height } = svg.getBoundingClientRect()
+    const { width: w, height: h } = (svg as unknown as SVGSVGElement).viewBox.baseVal
+    const { a, e, f } = new DOMMatrixReadOnly(getComputedStyle(svg.querySelector('.board-camera')!).transform)
+    const fit = Math.min(width / w, height / h)
+    return { left: left + width / 2 + fit * (e - w / 2), top: top + height / 2 + fit * (f - h / 2), scale: a * fit }
+  })
+  const [px, py] = [Math.round(left + x * scale), Math.round(top - y * scale)]
+  await page.mouse.click(px, py)
+  return [(px - left) / scale, (top - py) / scale]
+}
+
+/** Psuje następny zapis do bazy. */
+export const failNextWrite = (page: Page) =>
+  page.evaluate(() => {
+    const put = IDBObjectStore.prototype.put
+    IDBObjectStore.prototype.put = () => {
+      IDBObjectStore.prototype.put = put
+      throw new DOMException('brak miejsca', 'QuotaExceededError')
+    }
+  })

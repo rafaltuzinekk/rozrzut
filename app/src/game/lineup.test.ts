@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { SERIES_CASES } from '../profileCases'
 import { EngineWorker, MemoryStore, play, savedLeg, settled } from './fakes'
-import type { Rival } from './legs'
+import { courseOf, type Rival } from './legs'
 import { createSession, type Session } from './session'
 import { LegOpenError } from './store'
 
@@ -191,6 +191,26 @@ describe('start', () => {
     expect(workers).toHaveLength(1)
     expect(workers[0].computed).toBe(2)
     expect(store.legs.size).toBe(2)
+  })
+
+  it('po nieudanym zapisie rewanżu wznowiony leg cofa się do tej samej szansy, bez liczenia od nowa', async () => {
+    const { lineup, game, turns } = session
+    await chosen(level(20))
+    await lineup.start('player', null)
+    await play(game)
+    const leg = game.state().leg!
+    const last = leg.darts.findLastIndex((_, i) => courseOf(leg).steps[i].side === 'player')
+    store.fail = new Error('zapis')
+    await expect(lineup.start('rival', null)).rejects.toThrow('zapis')
+    store.fail = null
+    expect(game.state().status).toBe('idle')
+    expect(turns.state().leg).toBeNull()
+    await game.resume(leg)
+    expect(turns.state()).toMatchObject({ status: 'finished', leg: { id: leg.id }, canUndo: true })
+    await game.undo()
+    await settled(game)
+    expect(game.state().view!.chances[0]).toBeCloseTo(leg.darts[last].chance, 6)
+    expect(workers[0].computed).toBe(2)
   })
 
   it('rewanż po odświeżeniu ekranu końca liczy tylko raz', async () => {

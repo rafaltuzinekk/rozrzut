@@ -1,5 +1,5 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
-import { holdWorkers, legWith, put, release, savedLegs, TODAY } from './legHelpers'
+import { COMPUTING, failNextWrite, holdWorkers, legWith, put, release, savedLegs, TODAY } from './legHelpers'
 import { button, checkLayout, darts, link, SCREENS, seriesWith } from './seriesHelpers'
 
 const chance = (page: Page) => page.locator('.rival-chance strong')
@@ -8,8 +8,6 @@ const heading = (page: Page, name: string) => page.getByRole('heading', { name }
 const rival = (page: Page, name: string) => page.getByRole('group', { name: 'Rywal' }).getByRole('button', { name })
 const starter = (page: Page, name: string) => page.getByRole('group', { name: 'Zaczyna' }).getByRole('button', { name })
 const pressed = (choice: Locator) => expect(choice).toHaveAttribute('aria-pressed', 'true')
-/** Obaj gracze liczą się do kilku sekund, a obok działają inne testy. */
-const COMPUTING = { timeout: 40_000 }
 test.setTimeout(90_000)
 
 /** Szansa w procentach, gdy już jest policzona. */
@@ -202,13 +200,7 @@ test('po awarii obliczeń pasek pozwala spróbować ponownie', async ({ page }) 
 test('nieudany zapis nowego lega zostawia na wyborze, a następna próba działa', async ({ page }) => {
   await put(page, {}, '#gra')
   await percent(page)
-  await page.evaluate(() => {
-    const put = IDBObjectStore.prototype.put
-    IDBObjectStore.prototype.put = () => {
-      IDBObjectStore.prototype.put = put
-      throw new DOMException('brak miejsca', 'QuotaExceededError')
-    }
-  })
+  await failNextWrite(page)
   await button(page, 'Zacznij lega').click()
   await expect(page.getByRole('alert')).toContainText('Leg się nie zaczął. W telefonie brakuje miejsca.')
   await button(page, 'Zacznij lega').click()
