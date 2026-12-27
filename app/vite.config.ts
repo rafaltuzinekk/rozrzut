@@ -42,6 +42,7 @@ export default defineConfig(({ mode }) => {
     ],
     build: { rollupOptions: { input: phone ? ['index.html', 'measure.html'] : 'index.html' } },
     // Testy strategii liczą po kilka sekund, a na obciążonym komputerze dłużej niż domyślne 5 s.
-    test: { include: ['src/**/*.test.ts'], testTimeout: 30_000 },
+    // Najwyżej 4 pliki naraz, jak w silniku: przy większej liczbie procesów te testy przekraczają limit.
+    test: { include: ['src/**/*.test.ts'], testTimeout: 30_000, maxWorkers: 4 },
   }
 })
