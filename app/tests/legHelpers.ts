@@ -27,7 +27,7 @@ const dart = (segment: string, i: number): LegDart => {
   }
 }
 
-type LegOptions = Partial<Pick<StoredLeg, 'id' | 'starts' | 'rival' | 'start' | 'updated'>> & { sd?: number; seed?: number; over?: boolean }
+export type LegOptions = Partial<Pick<StoredLeg, 'id' | 'starts' | 'rival' | 'start' | 'updated'>> & { sd?: number; seed?: number; over?: boolean }
 
 /** Leg z trafieniami podanymi po kolei. '0' to pudło. over: zakończony. */
 export function legWith(segments: string, { sd = 25, seed = 7, over = false, ...rest }: LegOptions = {}): StoredLeg {

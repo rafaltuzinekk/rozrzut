@@ -76,8 +76,8 @@ interface Dependencies {
 
 const IDLE: GameState = { status: 'idle', leg: null, position: null, view: null, canUndo: false, error: null }
 
-/** Profil strony, którą rzuca symulacja. */
-function profileOf({ play, rival }: StoredLeg, side: Side): PlayerProfile {
+/** Profil gracza z początku lega albo profil rywala. */
+export function profileOf({ play, rival }: StoredLeg, side: Side): PlayerProfile {
   if (side === 'rival' && rival.kind === 'level') return levelProfile(rival.sd)
   if (!play) throw new Error('leg z pliku nie ma profilu')
   return play.profile

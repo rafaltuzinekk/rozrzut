@@ -26,6 +26,8 @@ export function unreadyWords(reason: Unready, thrown: number): string {
 
 export const rivalName = ({ kind }: Rival) => NAMES[kind].alone
 
+export const throwsWords = ({ kind }: Rival) => `Rzuca ${NAMES[kind].inside}`
+
 /** Przerwany leg na starcie, np. „Leg z Duchem: ty 113, Duch 36”. */
 export function legWords(leg: StoredLeg): string {
   const { player, rival } = currentScores(courseOf(leg))

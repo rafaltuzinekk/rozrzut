@@ -1,0 +1,190 @@
+import { type ReactNode, useCallback, useEffect, useId, useState } from 'react'
+import type { LegView } from '../engine/legEngine'
+import { BackArrow } from '../Header'
+import { saveChoice, savedChoice } from '../history'
+import { type Mark, OFF_BOARD, segmentName } from '../series/marks'
+import { Problem } from '../series/Problem'
+import { useSaving } from '../series/saving'
+import { LEG_CHART, legChart } from './charts'
+import { LegBoard } from './LegBoard'
+import { balance, type Rival, type StoredLeg } from './legs'
+import type { Course, Side } from './rules'
+import { average, lastVisit } from './stats'
+import type { Picture, ShownVisit, Turns } from './turns'
+import { keepScreenOn } from './wakeLock'
+import { lastWords, planBWords, rivalName, shares, throwsWords, wayWords } from './words'
+
+/** Wybór „Cała tarcza” zapisany w historii. Nowy leg to nowy wpis, więc zaczyna od zbliżenia. */
+const WHOLE = 'cała tarcza'
+
+interface PlayScreenProps extends Picture {
+  leg: StoredLeg
+  position: Course
+  visit: ShownVisit
+  scores: Readonly<Record<Side, number>>
+  turns: Turns
+  legs: readonly StoredLeg[]
+}
+
+/** Trwający leg. Obraz podejścia jest gotowy, więc ekran tylko go rysuje. */
+export function PlayScreen({ status, leg, position, visit, scores, chances, accepts, canUndo, turns, legs }: PlayScreenProps) {
+  const { slow } = useSaving()
+  const [whole, setWhole] = useState(() => savedChoice() === WHOLE)
+  const mark = useCallback((placed: Mark) => void turns.mark(placed), [turns])
+  const over = status === 'finished'
+  useEffect(() => (over ? undefined : keepScreenOn()), [over])
+
+  const mine = visit.side === 'player'
+  const { rival } = leg
+  const won = balance(legs, rival, new Date(leg.start))
+  const zoom = () => {
+    saveChoice(whole ? '' : WHOLE)
+    setWhole(!whole)
+  }
+  return (
+    <main className="play">
+      {status === 'failed' && (
+        <Problem onRetry={() => void turns.retry()}>Nie udało się policzyć szans. Lotki są zapisane.</Problem>
+      )}
+      <div className="leg-board">
+        <div className="leg-board-face" inert={slow}>
+          <LegBoard leg={leg} visit={visit} whole={whole} onMark={accepts ? mark : null} />
+        </div>
+        <BackArrow />
+        {!over && (
+          <button type="button" className="corner" onClick={mine ? zoom : turns.skip}>
+            {!mine ? 'Pomiń' : whole ? 'Zbliżenie' : 'Cała tarcza'}
+          </button>
+        )}
+      </div>
+      <Way view={visit.view} side={visit.side} average={average(position, 'player')} waiting={!over && status !== 'failed'} />
+      <section className={mine ? 'rival-row' : 'rival-row rival-throws'} aria-label={rivalName(rival)}>
+        <span>{rivalName(rival)}</span>
+        <b className="won">{won.rival}</b>
+        {mine ? <span className="last">{lastWords(lastVisit(position, 'rival'))}</span> : <Pips inHand={visit.inHand} />}
+        <b className="rival-score">{scores.rival}</b>
+      </section>
+      <section className="counter" aria-label="Ty">
+        <div className="counter-player">
+          <strong>Ty</strong>
+          <b className="won">{won.player}</b>
+          {mine ? <Pips inHand={visit.inHand} /> : <span className="last">{lastWords(lastVisit(position, 'player'))}</span>}
+        </div>
+        <b className="counter-score" aria-live="polite">
+          {scores.player}
+        </b>
+      </section>
+      <Chances chances={chances} rival={rival} />
+      <div className="plan-b">
+        {mine && visit.view && <PlanB view={visit.view} />}
+        {!mine && !over && <span>{throwsWords(rival)}</span>}
+      </div>
+      <div className={mine ? 'leg-darts' : 'leg-darts leg-darts-rival'}>
+        <ol className="thrown" aria-label="To podejście">
+          {[0, 1, 2].map((i) => (
+            <li key={i}>{visit.darts[i] && segmentName(visit.darts[i].segment)}</li>
+          ))}
+        </ol>
+        <button type="button" className="button" disabled={!accepts || slow} onClick={() => mark(OFF_BOARD)}>
+          Pudło
+        </button>
+        <button type="button" className="button button-undo" disabled={!canUndo || slow} onClick={() => void turns.undo()}>
+          Cofnij
+        </button>
+      </div>
+    </main>
+  )
+}
+
+/** Znaczniki lotek, które zostały w ręce. */
+const Pips = ({ inHand }: { inHand: number }) => (
+  <span className="pips" role="img" aria-label={`Lotki w ręce: ${inHand}`}>
+    {[3, 2, 1].map((n) => (
+      <i key={n} className={n <= inHand ? 'on' : undefined} />
+    ))}
+  </span>
+)
+
+interface WayProps {
+  view: LegView | null
+  side: Side
+  average: number | null
+  /** Czy brak drogi znaczy, że się liczy. */
+  waiting: boolean
+}
+
+function Way({ view, side, average, waiting }: WayProps) {
+  let content: ReactNode = waiting && <p>Liczymy szanse…</p>
+  if (view) {
+    const words = wayWords(view, side, average)
+    content = (
+      <>
+        <ol className={side === 'player' ? 'cells' : 'cells cells-rival'}>
+          {view.route.map(({ name }, i) => (
+            <li key={i} className={i ? 'cell' : 'cell cell-next'}>
+              <span>{name}</span>
+            </li>
+          ))}
+        </ol>
+        {words && (
+          <p>
+            <b>{words.value}</b>
+            {words.label}
+          </p>
+        )}
+      </>
+    )
+  }
+  return (
+    <section className="way" aria-label="Droga">
+      {content}
+    </section>
+  )
+}
+
+function PlanB({ view }: { view: LegView }) {
+  const options = planBWords(view)
+  if (!options.length) return null
+  return (
+    <>
+      <span>Plan B</span>
+      {options.map(({ after, aim }) => (
+        <p key={after}>
+          {after} <b>{aim}</b>
+        </p>
+      ))}
+    </>
+  )
+}
+
+function Chances({ chances, rival }: { chances: readonly number[]; rival: Rival }) {
+  const id = useId()
+  const chart = legChart(chances)
+  const { width, height, left, right, middle } = LEG_CHART
+  if (!chart) return <section className="chances" aria-label="Szansa na lega" />
+  const [own, other] = shares(chances[chances.length - 1])
+  return (
+    <section className="chances">
+      <h2>Szansa na lega</h2>
+      <svg viewBox={`0 0 ${width} ${height}`} aria-hidden="true">
+        <clipPath id={`${id}-above`}>
+          <rect width={width} height={middle} />
+        </clipPath>
+        <clipPath id={`${id}-below`}>
+          <rect y={middle} width={width} height={height - middle} />
+        </clipPath>
+        <path d={chart.area} className="chances-ahead" clipPath={`url(#${id}-above)`} />
+        <path d={chart.area} className="chances-behind" clipPath={`url(#${id}-below)`} />
+        <path d={`M${left} ${middle}H${right}`} className="chances-even" />
+        <path d={chart.line} className="chances-line" />
+        <circle cx={chart.end.x} cy={chart.end.y} r="6" />
+      </svg>
+      <p>
+        <strong>{own}</strong>
+        <span>
+          {rivalName(rival)} {other}
+        </span>
+      </p>
+    </section>
+  )
+}

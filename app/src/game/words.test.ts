@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LegView } from '../engine/legEngine'
 import { exampleLeg } from './exampleLeg'
 import type { StoredLeg } from './legs'
-import { balanceWords, lastWords, legWords, planBWords, replaceQuestion, rivalName, shares, unreadyWords, wayWords } from './words'
+import { balanceWords, lastWords, legWords, planBWords, replaceQuestion, rivalName, shares, throwsWords, unreadyWords, wayWords } from './words'
 
 const aim = (name: string) => ({ name, point: [0, 0] as const })
 const view = (change: Partial<Omit<LegView, 'route' | 'planB'>> & { route?: string[]; planB?: [number, string][] }): LegView => ({
@@ -89,6 +89,11 @@ describe('rywal i leg', () => {
     expect(shares(0.485)).toEqual(['49%', '51%'])
     expect(shares(1)).toEqual(['100%', '0%'])
   })
+})
+
+it('kto teraz rzuca: „Duch” to imię, a „rywal” nie', () => {
+  expect(throwsWords({ kind: 'ghost' })).toBe('Rzuca Duch')
+  expect(throwsWords({ kind: 'level', sd: 20 })).toBe('Rzuca rywal')
 })
 
 it('dlaczego nie da się jeszcze grać', () => {
