@@ -1,5 +1,6 @@
 // Runs every check that exists so far. With --hook it stays quiet when engine/, app/ and shared/ are unchanged
 // and reports failure with exit code 2. It also skips the browser tests, which run in the full check and in CI.
+// In CI, failed browser tests also become GitHub annotations, and the output of a failed step is not cut.
 import { spawnSync } from 'node:child_process'
 import { existsSync } from 'node:fs'
 import { dirname, join } from 'node:path'
@@ -7,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..')
 const hook = process.argv.includes('--hook')
+const ci = Boolean(process.env.CI)
 const run = (cmd, cwd = root) => spawnSync(cmd, { cwd, shell: true, encoding: 'utf8' })
 
 if (hook) {
@@ -17,7 +19,7 @@ if (hook) {
 const checks = []
 if (existsSync(join(root, 'engine/pyproject.toml'))) checks.push(['engine', 'uv run ruff check .'], ['engine', 'uv run pytest -q -n auto --maxprocesses 4 --dist worksteal'])
 if (existsSync(join(root, 'app/package.json'))) checks.push(['app', 'npm run typecheck'], ['app', 'npm test -- --run'])
-if (existsSync(join(root, 'app/playwright.config.ts')) && !hook) checks.push(['app', 'npm run test:browser'])
+if (existsSync(join(root, 'app/playwright.config.ts')) && !hook) checks.push(['app', `npm run test:browser${ci ? ' -- --reporter=line,github' : ''}`])
 if (!checks.length && !hook) console.log('Brak engine/ i app/, nie ma jeszcze czego sprawdzać.')
 
 let failed = false
@@ -27,7 +29,8 @@ for (const [dir, cmd] of checks) {
   if (!hook) console.log(`${ok ? 'OK  ' : 'BŁĄD'} ${dir}: ${cmd}`)
   if (!ok) {
     failed = true
-    console.error(`${dir}: ${cmd}\n${(r.stdout + r.stderr).slice(-4000)}`)
+    const output = r.stdout + r.stderr
+    console.error(`${dir}: ${cmd}\n${ci ? output : output.slice(-4000)}`)
   }
 }
 process.exit(failed ? (hook ? 2 : 1) : 0)
