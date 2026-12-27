@@ -41,8 +41,8 @@ test.beforeEach(({ page }) => open(page).then(() => {}))
 
 test('leg zapisany lotka po lotce jest po odświeżeniu taki sam', async ({ page }) => {
   const total = await page.evaluate(async () => {
-    await window.legs.startLeg(window.cut(0), null)
-    for (const [i, dart] of window.whole.darts.entries()) await window.legs.saveDart('a', i, dart)
+    let leg = await window.legs.startLeg(window.cut(0), null)
+    for (const [i, dart] of window.whole.darts.entries()) leg = await window.legs.saveDart('a', i, dart, leg.updated)
     return window.whole.darts.length
   })
   await open(page)
@@ -65,7 +65,7 @@ test('niedokończony leg jest najwyżej jeden, a nowy usuwa tylko ten, na który
   expect(await start(second, 'b', 'a')).toBe('zapisane')
   expect(await saved(page)).toEqual([['b', 0, 1]])
   // Leg, którego już nie ma, nie wraca przy następnej lotce.
-  expect(await page.evaluate(() => window.outcome(window.legs.saveDart('a', 4, window.whole.darts[4])))).toBe('LegGoneError')
+  expect(await page.evaluate(() => window.outcome(window.legs.saveDart('a', 4, window.whole.darts[4], window.cut(4).updated)))).toBe('LegGoneError')
   expect(await page.evaluate(() => window.outcome(window.legs.undoDart('a', 2, window.whole.darts[2])))).toBe('LegGoneError')
   expect(await saved(page)).toEqual([['b', 0, 1]])
   // Dwa nowe legi naraz: jeden musi przegrać.
@@ -81,13 +81,15 @@ test('dwie karty: ta sama lotka rywala zapisuje się raz, a lotka dla starego st
   await page.evaluate(() => window.legs.startLeg(window.cut(3), null))
   const rival = (tab: Page, time: string) =>
     tab.evaluate(async (time) => {
-      for (const i of [3, 4, 5]) await window.legs.saveDart('a', i, { ...window.whole.darts[i], time })
+      let { updated } = window.cut(3)
+      for (const i of [3, 4, 5]) ({ updated } = await window.legs.saveDart('a', i, { ...window.whole.darts[i], time }, updated))
     }, time)
   await Promise.all([rival(page, '2026-12-27T20:00:00.000Z'), rival(second, '2026-12-27T20:00:01.000Z')])
   expect(await saved(page)).toEqual([['a', 6, 1]])
   // Obie karty zaznaczają pierwszą lotkę podejścia, każda swoją.
+  const updated = await page.evaluate(async () => (await window.legs.readLeg('a'))!.updated)
   const mark = (tab: Page, x: number) =>
-    tab.evaluate((x) => window.outcome(window.legs.saveDart('a', 6, { ...window.whole.darts[6], x, y: 103, segment: 'T20' })), x)
+    tab.evaluate(([x, updated]) => window.outcome(window.legs.saveDart('a', 6, { ...window.whole.darts[6], x, y: 103, segment: 'T20' }, updated)), [x, updated] as const)
   expect((await Promise.all([mark(page, 0), mark(second, 1)])).sort()).toEqual(['LegChangedError', 'zapisane'])
   expect(await saved(second)).toEqual([['a', 7, 1]])
 })
@@ -95,14 +97,14 @@ test('dwie karty: ta sama lotka rywala zapisuje się raz, a lotka dla starego st
 test('zakończony leg można cofnąć, dopóki nie trwa inny', async ({ page }) => {
   const result = await page.evaluate(async () => {
     const { whole, legs, cut, outcome } = window
-    await legs.startLeg(cut(0), null)
-    for (const [i, dart] of whole.darts.entries()) await legs.saveDart('a', i, dart)
+    let leg = await legs.startLeg(cut(0), null)
+    for (const [i, dart] of whole.darts.entries()) leg = await legs.saveDart('a', i, dart, leg.updated)
     const last = whole.darts.length - 1
     // Ostatnia lotka gracza: jego wygrana albo lotka przed podejściem rywala.
     let index = last
-    while ((await legs.undoDart('a', index, whole.darts[index])).darts.length > last) index -= 1
+    while ((leg = await legs.undoDart('a', index, whole.darts[index])).darts.length > last) index -= 1
     const reopened = (await legs.readOpenLeg())!.darts.length === index
-    for (let i = index; i <= last; i++) await legs.saveDart('a', i, whole.darts[i])
+    for (let i = index; i <= last; i++) leg = await legs.saveDart('a', i, whole.darts[i], leg.updated)
     await legs.startLeg(cut(0, 'b'), null)
     return [reopened, await outcome(legs.undoDart('a', index, whole.darts[index]))]
   })
@@ -119,7 +121,7 @@ test('brak miejsca nie zmienia lega, a nieudany start nie usuwa starego', async 
     }
     const name = (action: Promise<unknown>) => action.then(() => '', (error) => error.name)
     const found = [
-      await name(window.legs.saveDart('a', 4, window.whole.darts[4])),
+      await name(window.legs.saveDart('a', 4, window.whole.darts[4], window.cut(4).updated)),
       await name(window.legs.undoDart('a', 2, window.whole.darts[2])),
       await name(window.legs.startLeg(window.cut(0, 'b'), 'a')),
     ]
@@ -161,7 +163,7 @@ test('po zerwanym połączeniu start, lotka i cofnięcie dzieją się raz', asyn
     }
     const { darts } = window.whole
     await lost(() => window.legs.startLeg(window.cut(1), null))
-    await lost(() => window.legs.saveDart('a', 1, darts[1]))
+    await lost(() => window.legs.saveDart('a', 1, darts[1], window.cut(1).updated))
     await lost(() => window.legs.undoDart('a', 1, darts[1]))
     return lengths
   })
@@ -175,8 +177,8 @@ test('druga karta dostaje wiadomość o każdej zmianie', async ({ page, context
     window.legs.watchLegs(() => (document.title = String(Number(document.title) + 1)))
   })
   await page.evaluate(async () => {
-    await window.legs.startLeg(window.cut(0), null)
-    await window.legs.saveDart('a', 0, window.whole.darts[0])
+    const { updated } = await window.legs.startLeg(window.cut(0), null)
+    await window.legs.saveDart('a', 0, window.whole.darts[0], updated)
     await window.legs.undoDart('a', 0, window.whole.darts[0])
   })
   await expect(second).toHaveTitle('3')

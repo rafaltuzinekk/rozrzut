@@ -60,19 +60,20 @@ export const legDart = (
 })
 
 /**
- * Leg z lotką na miejscu index, od 0.
+ * Leg z lotką na miejscu index, od 0. seen to chwila zmiany lega, dla którego policzono jej cel i szansę.
  *
  * Ta sama lotka zapisana drugi raz niczego nie zmienia. Lotkę rywala każda karta losuje tak samo, więc
- * jej chwila nie ma znaczenia. Inna lotka w zajętym miejscu to LegChangedError.
+ * jej chwila nie ma znaczenia. Inna lotka w zajętym miejscu to LegChangedError, a nowa także wtedy, gdy leg
+ * zmienił się od seen: po cofnięciu i innym rzucie lotek może być tyle samo.
  */
-export function withDart(leg: StoredLeg, index: number, dart: LegDart): StoredLeg {
+export function withDart(leg: StoredLeg, index: number, dart: LegDart, seen: string): StoredLeg {
   const saved = leg.darts.at(index)
   if (saved) {
     const time = courseOf(leg).steps[index].side === 'rival' ? saved.time : dart.time
     if (sameThrow(saved, { ...dart, time })) return leg
     throw new LegChangedError()
   }
-  if (index !== leg.darts.length || courseOf(leg).winner) throw new LegChangedError()
+  if (index !== leg.darts.length || leg.updated !== seen || courseOf(leg).winner) throw new LegChangedError()
   const { open: _, ...rest } = leg
   const next: StoredLeg = { ...rest, updated: changedAt(leg.updated, new Date(dart.time)), darts: [...leg.darts, dart] }
   return courseOf(next).winner ? next : { ...next, open: 1 }

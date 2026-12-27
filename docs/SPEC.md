@@ -237,7 +237,7 @@ Leg 501: start bez podwójnej, koniec na podwójnej albo DB. Gracz rzuca do praw
 - **Lotki z gry nie wchodzą do profilu.** Znamy podpowiedziany cel, ale nie wiemy, czy gracz naprawdę w niego celował.
 - **Kiedy można grać.** Oprócz 15 lotek potrzebny jest rozrzut, i to nie za mały: warunki są takie same jak przy mapie.
 - **Początek lega.** Leg zapisuje się po przygotowaniu obu graczy, w jednej transakcji z usunięciem niedokończonego. Gdy przygotowanie się nie uda, stary leg zostaje.
-- **Dwie karty.** Lotkę zapisujemy z jej numerem w legu, bo jej cel i szansa dotyczą konkretnego stanu. Gdy to miejsce zajmuje już inna lotka, zapis jest odrzucany i karta pokazuje aktualny stan. Ta sama lotka rywala z drugiej karty to nie błąd.
+- **Dwie karty.** Lotkę zapisujemy z jej numerem w legu, bo jej cel i szansa dotyczą konkretnego stanu. Gdy to miejsce zajmuje już inna lotka albo leg zmienił się od policzenia celu i szansy (np. po cofnięciu i innym rzucie), zapis jest odrzucany i karta pokazuje aktualny stan. Ta sama lotka rywala z drugiej karty to nie błąd.
 - **Cofnięcie zakończonego lega** otwiera go na nowo, więc działa tylko wtedy, gdy nie ma innego niedokończonego. Leg wczytany z pliku nie ma ziarna ani profilu i cofnąć się go nie da.
 - **„Tego samego dnia”** dotyczy dnia, w którym leg się zaczął, według zegara telefonu. W bilansie i w podpowiedzi, kto zaczyna, liczą się tylko zakończone legi.
 - **„Co najbardziej skróci lega”** po legu liczymy z profilu z dnia gry, gdy leg go ma, a w przeciwnym razie z obecnego profilu gracza, i ekran to mówi.

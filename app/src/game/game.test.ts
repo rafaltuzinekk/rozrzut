@@ -42,9 +42,9 @@ class MemoryStore implements GameStore {
       this.legs.set(leg.id, leg)
       return leg
     })
-  saveDart = (id: string, index: number, dart: LegDart) =>
+  saveDart = (id: string, index: number, dart: LegDart, seen: string) =>
     this.write(() => {
-      const leg = withDart(this.stored(id), index, dart)
+      const leg = withDart(this.stored(id), index, dart, seen)
       this.legs.set(id, leg)
       return leg
     })
@@ -449,6 +449,23 @@ describe('druga karta', () => {
     await expect.poll(() => thrown(mine).length).toBe(2)
     await settled(mine)
     expect(seen(mine)).toEqual(seen(other))
+  })
+
+  it('lotka rywala policzona przed cofnięciem w drugiej karcie jest odrzucana', async () => {
+    const mine = await resumed()
+    await play(mine, 3)
+    const other = await resumed(store.legs.get('leg'))
+    // Lotek znów jest 3, ale gracz ma inny wynik.
+    await other.undo()
+    await other.mark(OFF_BOARD)
+    await settled(other)
+    await expect(mine.throwRival()).rejects.toThrow(LegChangedError)
+    expect(store.legs.get('leg')!.darts).toHaveLength(3)
+    await settled(mine)
+    expect(seen(mine)).toEqual(seen(other))
+    const { view } = other.state()
+    expect(await mine.throwRival()).toBe(true)
+    expect(thrown(mine)[3].chance).toBeCloseTo(view!.chances[0], 6)
   })
 
   it('ta sama wiadomość bez zmiany nie czyści drogi', async () => {

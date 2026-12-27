@@ -206,7 +206,7 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
       if (state.status !== 'playing' || !view || position.side !== side) return null
       const mark = hit(leg, position, view)
       const dart = legDart(mark, now().toISOString(), view.route[0], view.chances[0], view.finish)
-      return store.saveDart(leg.id, leg.darts.length, dart)
+      return store.saveDart(leg.id, leg.darts.length, dart, leg.updated)
     })
 
   /** Przygotowuje zapisany leg. Sam wynik i lotki widać od razu. */

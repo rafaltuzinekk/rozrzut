@@ -17,7 +17,7 @@ describe('dopisywanie lotki', () => {
     let grown = cut(leg, 0)
     for (const [i, dart] of leg.darts.entries()) {
       expect(grown.open).toBe(1)
-      grown = withDart(grown, i, dart)
+      grown = withDart(grown, i, dart, grown.updated)
     }
     expect(grown).toEqual(leg)
     expect('open' in grown).toBe(false)
@@ -25,21 +25,30 @@ describe('dopisywanie lotki', () => {
 
   it('zapisana drugi raz niczego nie zmienia, także pod następnymi lotkami', () => {
     const six = cut(leg, 6)
-    for (const i of [0, 2, 4, 5]) expect(withDart(six, i, leg.darts[i])).toBe(six)
+    for (const i of [0, 2, 4, 5]) expect(withDart(six, i, leg.darts[i], leg.start)).toBe(six)
     // Lotkę rywala druga karta losuje tak samo, ale w innej chwili.
-    expect(withDart(six, 4, { ...leg.darts[4], time: NOW.toISOString() })).toBe(six)
+    expect(withDart(six, 4, { ...leg.darts[4], time: NOW.toISOString() }, leg.start)).toBe(six)
   })
 
   it('w zajętym miejscu, za daleko i po końcu lega jest odrzucana', () => {
     const six = cut(leg, 6)
     const other = { ...leg.darts[1], time: NOW.toISOString() }
     for (const [stored, index] of [[six, 1], [six, 7], [leg, leg.darts.length]] as const) {
-      expect(() => withDart(stored, index, other)).toThrow(LegChangedError)
+      expect(() => withDart(stored, index, other, stored.updated)).toThrow(LegChangedError)
     }
   })
 
+  it('policzona dla innego stanu jest odrzucana, choć jej miejsce jest wolne', () => {
+    const three = cut(leg, 3)
+    const back = withoutLastDart(three, 2, leg.darts[2], NOW)
+    const changed = withDart(back, 2, { ...leg.darts[2], x: null, y: null, segment: '0', time: NOW.toISOString() }, back.updated)
+    expect(changed.darts).toHaveLength(3)
+    expect(() => withDart(changed, 3, leg.darts[3], three.updated)).toThrow(LegChangedError)
+    expect(withDart(changed, 3, leg.darts[3], changed.updated).darts).toHaveLength(4)
+  })
+
   it('zmiana jest zawsze późniejsza niż poprzednia, także po cofnięciu zegara', () => {
-    const early = withDart(cut(leg, 1), 1, { ...leg.darts[1], time: '2020-01-01T00:00:00.000Z' })
+    const early = withDart(cut(leg, 1), 1, { ...leg.darts[1], time: '2020-01-01T00:00:00.000Z' }, leg.darts[0].time)
     expect(early.updated > leg.darts[0].time).toBe(true)
   })
 

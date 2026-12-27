@@ -57,13 +57,13 @@ export const startLeg = (leg: StoredLeg, replaces: string | null) =>
     ),
   )
 
-/** Dopisuje lotkę na miejscu index, od 0. Zwraca leg w aktualnym stanie. */
-export const saveDart = (id: string, index: number, dart: LegDart) =>
+/** Dopisuje lotkę na miejscu index, od 0, do lega z chwili zmiany seen. Zwraca leg w aktualnym stanie. */
+export const saveDart = (id: string, index: number, dart: LegDart, seen: string) =>
   change(
     run<StoredLeg>('legs', 'readwrite', ({ store, read }, done) =>
       read<StoredLeg | undefined>(store('legs').get(id), (stored) => {
         if (!stored) throw new LegGoneError()
-        const leg = withDart(stored, index, dart)
+        const leg = withDart(stored, index, dart, seen)
         if (leg !== stored) store('legs').put(leg)
         done(leg)
       }),
