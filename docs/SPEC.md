@@ -85,13 +85,13 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
 
      | Rzuty | Do mapy |
      |---|---|
-     | autor, 495 lotek | 1115 ms |
-     | 9 × 7 mm ze znoszeniem, 99 lotek | 1044 ms |
-     | 40 × 50 mm, 99 lotek | 1216 ms |
-     | 10 × 20 mm ze znoszeniem, 99 lotek | 1170 ms |
-     | 45 × 60 mm, 7 celów i dużo pudeł, 693 lotki | 1464 ms |
+     | autor, 495 lotek | 1266 ms |
+     | 9 × 7 mm ze znoszeniem, 99 lotek | 1185 ms |
+     | 40 × 50 mm, 99 lotek | 1373 ms |
+     | 10 × 20 mm ze znoszeniem, 99 lotek | 1275 ms |
+     | 45 × 60 mm, 7 celów i dużo pudeł, 693 lotki | 1742 ms |
 
-     Najwięcej trwa strategia: 965 ms u autora i 1228 ms w ostatnim wierszu. Profil z przedziałami to 33 i 114 ms, a mapa 103 i 107 ms. Zmiana wyniku trwa najdłużej 21 ms, przerwa między klatkami 27 ms, a opóźnienie dotknięcia 20 ms przy 130 dotknięciach.
+     Najwięcej trwa strategia: 1059 ms u autora i 1299 ms w ostatnim wierszu. Profil z przedziałami i kręgami serii to 81 i 320 ms, a mapa 119 i 112 ms. Zmiana wyniku trwa najdłużej 23 ms, przerwa między klatkami 29 ms, a opóźnienie dotknięcia 21 ms przy 420 dotknięciach.
    - **Czego brakuje do mapy.** Decyduje N, czyli suma n_j celów z profilem, w tej kolejności: N = 0 to brak lotek do profilu, od 1 do 14 za mało lotek (ekran podaje, ilu brakuje do 15), od 15 bez 2 lotek z pozycją w jednym celu brak rozrzutu, a na końcu rozrzut za mały na mapę.
 5. **Strategia 501.** Start bez podwójnej, koniec na podwójnej albo DB. „Bust” (wynik poniżej zera, równy 1 albo zero bez podwójnej) kończy podejście i cofa wynik do stanu z jego początku. `0` i `X` to lotki rzucone za 0. W zapisie gry 501 lotka po wygranej albo po „bust” w tym samym podejściu to błąd. Serii treningowych to nie dotyczy.
    - Stan to (wynik na początku podejścia, obecny wynik, lotki w ręce), bo „bust” cofa do wyniku z początku. Programowanie dynamiczne daje dla każdego stanu cel o minimalnej oczekiwanej liczbie podejść do zera. Celowy „bust” jest dozwolony. Liczba lotek, którą podajemy obok, dotyczy tej samej strategii i nie jest najmniejszą możliwą.
@@ -144,7 +144,7 @@ Gracz stoi przy tarczy z telefonem. Rzuca trzy lotki, zaznacza trzy punkty, wyjm
    - W środku podejścia szansa to średnia po wynikach następnej lotki, aż do końca podejścia.
    - Sumy urywamy, gdy szansa, że żaden z graczy jeszcze nie skończył, spada poniżej 1e-6, a najpóźniej po 1000 podejść. Urwana reszta przypada temu, kto nie zaczyna, bo jego szansa to 1 minus szansa zaczynającego. To najwyżej 1e-6, a więcej tylko po limicie 1000 podejść, przy rozrzutach rzędu 300 mm.
    - Średnia z rozkładu to średnia liczba podejść tej strategii. Wyjątkiem są starty od 171 do 181 na telefonie: strategia zakłada tam najlepszy cel, a gra celuje w maksimum punktów, więc średnia z rozkładu jest wyższa o 0–0,014 podejścia (u autora o 0).
-   - Rozkłady dla wyników od 2 do 501 liczymy raz przed legiem, a po lotce tylko średnią po wynikach. Limit na telefonie: przygotowanie jednego gracza razem ze strategią 3 s, a szansa po lotce 50 ms.
+   - Rozkłady dla wyników od 2 do 501 liczymy raz przed legiem, a po lotce tylko średnią po wynikach. Limit na telefonie: przygotowanie jednego gracza razem ze strategią 3 s, a szansa po lotce 50 ms. Pomiar na iPhonie (Safari 27.2, strona przez HTTPS) spełnia oba. Przygotowanie, najwolniejsze z 5 powtórzeń: autor 1487 ms, 9 × 7 mm ze znoszeniem 1285 ms, 40 × 50 mm 1525 ms, 10 × 20 mm ze znoszeniem 1405 ms, 45 × 60 mm z 693 lotkami w 7 celów 2175 ms. Sam rozkład podejść to 86–171 ms, a szansa, droga i plan B po lotce najwyżej 3 ms.
    - Obok podajemy szansę na zejście, czyli na zakończenie lega w tym podejściu tą samą strategią.
    - Lotka lega to ta, po której szansa zwycięzcy wzrosła najbardziej.
    - Przy każdej lotce zapisujemy szansę przed rzutem i po nim. Na zapisanych legach sprawdzimy kalibrację i Brier score.
