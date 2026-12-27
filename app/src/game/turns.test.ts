@@ -363,6 +363,24 @@ describe('kiedy rywal czeka', () => {
     expect([store.writes, savingState().problem]).toEqual([writes, null])
   })
 
+  it('po wyjściu z ekranu w trakcie zapisu lotki rywala: ta się zapisze, a następna czeka na powrót', async () => {
+    await rivalNext()
+    let confirm = () => {}
+    store.gate = new Promise((resolve) => (confirm = resolve))
+    await pass(800)
+    leave()
+    confirm()
+    await flush()
+    expect(darts()).toBe(4)
+    await pass(60_000)
+    expect(darts()).toBe(4)
+    leave = turns.enter()
+    await pass(899)
+    expect(darts()).toBe(4)
+    await pass(1)
+    expect(darts()).toBe(5)
+  })
+
   it('wyjście z ekranu po nieudanym zapisie zamyka komunikat, a po powrocie rywal rzuca', async () => {
     await rivalNext()
     store.fail = new Error('zapis')
