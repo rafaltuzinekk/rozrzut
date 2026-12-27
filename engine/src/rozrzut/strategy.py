@@ -125,7 +125,7 @@ class Solution:
 
 
 @cache
-def _reachable(start: int) -> tuple[NDArray[np.int64], ...]:
+def reachable(start: int) -> tuple[NDArray[np.int64], ...]:
     """Wyniki, które można mieć w podejściu od start, kolejno z 1, 2 i 3 lotkami w ręce."""
     after = after_table()
     levels = [np.array([start])]
@@ -148,7 +148,7 @@ def _visit_lines(
     constant[:, [start, BUST]] = 0.0
     leave = np.ones(_SIZE)
     leave[[start, BUST]] = 0.0
-    for in_hand, scores in enumerate(_reachable(start), start=1):
+    for in_hand, scores in enumerate(reachable(start), start=1):
         p, left = probs[rows[scores, in_hand]], after[scores]
         total = (p * constant[:, left]).sum(axis=2)
         total[1] += 1.0  # rzucona lotka
@@ -161,7 +161,7 @@ def _cannot_finish(start: int) -> ValueError:
     return ValueError(f"z wyniku {start} nie da się skończyć lega przy tych celach i tym profilu")
 
 
-def _probabilities(
+def aim_probabilities(
     points: NDArray, shared: Profile, targets: TargetInput, k: float, h: float
 ) -> NDArray[np.float64]:
     """Prawdopodobieństwa pól (n, 63) dla punktów celowania z profilem w każdym punkcie."""
@@ -244,7 +244,7 @@ def solve(
     """
     max_score = new_visit(max_score).start
     points = _checked_aims(aims)
-    probs = _probabilities(points, shared, targets, k, h)
+    probs = aim_probabilities(points, shared, targets, k, h)
     after = after_table()
     index = np.full(_TABLE_SHAPE, -1, dtype=np.int32)
     visits, darts = np.zeros(_SIZE), np.zeros(_SIZE)
@@ -254,7 +254,7 @@ def solve(
     shared_values = np.zeros((DARTS_PER_VISIT, _SIZE))
 
     for start in range(MIN_SCORE, max_score + 1):
-        one, two, _ = _reachable(start)
+        one, two, _ = reachable(start)
         rows = index[start]
         free = []
         for in_hand, scores in ((1, one), (2, two)):
@@ -358,7 +358,7 @@ def tabulate(strategy: Strategy) -> StrategyTable:
     rows: dict[Point, int] = {}
     index = np.full(_TABLE_SHAPE, -1, dtype=np.int32)
     for start in range(MIN_SCORE, START_SCORE + 1):
-        for in_hand, scores in enumerate(_reachable(start), start=1):
+        for in_hand, scores in enumerate(reachable(start), start=1):
             for score in scores.tolist():
                 point = strategy_point(strategy, (start, score, in_hand))
                 index[start, score, in_hand] = rows.setdefault(point, len(rows))
@@ -378,12 +378,12 @@ def evaluate(
     Gdy tę samą strategię oceniamy dla wielu profili, szybciej podać wynik tabulate.
     """
     table = strategy if isinstance(strategy, StrategyTable) else tabulate(strategy)
-    probs = _probabilities(table.points, shared, targets, k, h)
+    probs = aim_probabilities(table.points, shared, targets, k, h)
     visits, darts = np.zeros(_SIZE), np.zeros(_SIZE)
     for start in range(MIN_SCORE, START_SCORE + 1):
         if any(
             np.any(table.index[start, scores, in_hand] < 0)
-            for in_hand, scores in enumerate(_reachable(start), start=1)
+            for in_hand, scores in enumerate(reachable(start), start=1)
         ):
             raise ValueError(f"w tablicy strategii brak celu dla wyniku {start}")
         alpha, alpha_darts, leave = _visit_lines(probs, table.index[start], start, visits, darts)
@@ -413,12 +413,12 @@ def first_dart_visits(
     values[:-1] = solution.expected_visits
     values[0], values[BUST] = 0.0, values[score]
     table = solution.table
-    probs = _probabilities(table.points, shared, targets, k, h)
-    for in_hand, scores in enumerate(_reachable(score)[:-1], start=1):
+    probs = aim_probabilities(table.points, shared, targets, k, h)
+    for in_hand, scores in enumerate(reachable(score)[:-1], start=1):
         rows = table.index[score, scores, in_hand]
         values[scores] = (probs[rows] * values[after[scores]]).sum(axis=1)
     aims = np.asarray(points, dtype=float)
-    return 1.0 + _probabilities(aims, shared, targets, k, h) @ values[after[score]]
+    return 1.0 + aim_probabilities(aims, shared, targets, k, h) @ values[after[score]]
 
 
 def simple_strategy(visit_start: int, remaining: int, darts_in_hand: int) -> Point:
