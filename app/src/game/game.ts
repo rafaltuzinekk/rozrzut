@@ -223,6 +223,8 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
     const mine = begin()
     state = IDLE
     show(leg)
+    // Zapis z poprzedniej sesji może jeszcze trwać i już się nie pokaże, więc po nim czytamy leg z bazy.
+    void enqueue(refresh).catch(() => {})
     const player = profileOf(leg, 'player')
     try {
       const done = await worker.prepare([player, profileOf(leg, 'rival')])

@@ -411,6 +411,44 @@ describe('przerwany leg', () => {
     expect(workers[created].asked.at(-1)).toMatchObject({ state: { thrower: 0, darts: 1 } })
   })
 
+  it('ponowienie w trakcie zapisu cofnięcia pokazuje stan z bazy', async () => {
+    const game = await resumed()
+    const [worker] = workers
+    worker.held = []
+    await game.mark(TOP)
+    worker.onerror!.call(worker as unknown as Worker, { message: 'awaria' } as ErrorEvent)
+    await settled(game)
+    expect(game.state()).toMatchObject({ status: 'failed', position: { remaining: 441 } })
+    let open = () => {}
+    store.gate = new Promise((resolve) => (open = resolve))
+    const undone = game.undo()
+    await expect.poll(() => store.writes).toBe(2)
+    const retried = game.retry()
+    open()
+    await Promise.all([undone, retried])
+    await expect.poll(() => game.state().position!.remaining).toBe(501)
+    await settled(game)
+    expect(game.state()).toMatchObject({ status: 'playing', canUndo: false })
+    expect(await game.mark(OFF_BOARD)).toBe(true)
+    expect(store.legs.get('leg')!.darts.map(({ segment }) => segment)).toEqual(['0'])
+  })
+
+  it('wznowienie w trakcie zapisu lotki pokazuje stan z bazy', async () => {
+    const game = await resumed()
+    const before = game.state().leg!
+    let open = () => {}
+    store.gate = new Promise((resolve) => (open = resolve))
+    const marked = game.mark(TOP)
+    await expect.poll(() => store.writes).toBe(1)
+    const resuming = game.resume(before)
+    open()
+    await Promise.all([marked, resuming])
+    await expect.poll(() => game.state().position!.remaining).toBe(441)
+    await settled(game)
+    expect(await game.mark(OFF_BOARD)).toBe(true)
+    expect(store.legs.get('leg')!.darts.map(({ segment }) => segment)).toEqual(['T20', '0'])
+  })
+
   it('leg z pliku nie ma profilu, więc nie da się go wznowić', async () => {
     const { play: _, ...leg } = sampleLeg()
     await expect(newGame().resume(leg)).rejects.toThrow('z pliku')
