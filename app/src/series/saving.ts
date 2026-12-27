@@ -40,7 +40,12 @@ export function reportFailure(cause: unknown, failed: string, retry?: () => void
   publish({ problem: `${failed} ${storageProblem(cause)}`, retry: retry ?? null })
 }
 
-/** Wykonuje zapis i pilnuje komunikatów o nim. Zwraca, czy się udał. */
+/**
+ * Wykonuje zapis i pilnuje komunikatów o nim. Zwraca, czy się udał.
+ *
+ * Zapis z ponowieniem idzie sam, bez gracza, więc po udanym znika tylko komunikat, który ma ponowienie.
+ * Inny, np. o nieudanym cofnięciu, zniknąłby, zanim gracz go przeczyta.
+ */
 export async function save(action: () => Promise<unknown>, failed: string, retry?: () => void): Promise<boolean> {
   const failuresBefore = failures
   let slow = false
@@ -52,7 +57,7 @@ export async function save(action: () => Promise<unknown>, failed: string, retry
   try {
     await action()
     // Błąd zapisu, który trwał w tym samym czasie, dotyczy innej lotki, więc zostaje.
-    if (failures === failuresBefore) closeProblem()
+    if (failures === failuresBefore && (!retry || state.retry)) closeProblem()
     return true
   } catch (cause) {
     reportFailure(cause, failed, retry)

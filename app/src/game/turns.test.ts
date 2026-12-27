@@ -259,6 +259,19 @@ describe('„Cofnij”', () => {
     expect(darts()).toBe(5)
   })
 
+  it('komunikat o nieudanym cofnięciu zostaje, gdy rywal rzuca dalej, a znika po udanym', async () => {
+    await rivalNext()
+    await pass(800)
+    store.fail = new Error('zapis')
+    await turns.undo()
+    store.fail = null
+    await pass(900 + 900)
+    expect(darts()).toBe(6)
+    expect(savingState().problem).toContain('Lotka nie została cofnięta.')
+    await turns.undo()
+    expect(savingState().problem).toBeNull()
+  })
+
   it('leg usunięty w drugiej karcie pokazuje się jako usunięty, bez komunikatu o zapisie', async () => {
     await rivalNext()
     store.legs.clear()
