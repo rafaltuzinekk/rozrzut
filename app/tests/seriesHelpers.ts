@@ -10,7 +10,8 @@ export const SCREENS = [
 
 export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true })
 export const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
-export const count = (page: Page) => page.locator('.count b')
+// Tylko licznik serii: profil ma podobny i bywa jeszcze widoczny tuż po zmianie adresu.
+export const count = (page: Page) => page.locator('.series .count b')
 export const visit = (page: Page) => page.locator('.visit li')
 
 /** Otwiera wybór celu i zaczyna serię. */

@@ -58,6 +58,7 @@ test('po pierwszym otwarciu aplikacja działa bez serwera', async ({ page }) => 
   await page.getByRole('link', { name: 'Gdzie celować' }).click()
   await expect(page.locator('.aim-best')).toHaveText('T19najlepszy cel44,0', { timeout: 40_000 })
   await page.getByRole('button', { name: 'Wstecz' }).click()
+  await expect(page.getByRole('heading', { name: 'Profil autora' })).toBeVisible()
   await page.getByRole('button', { name: 'Wstecz' }).click()
   await page.getByRole('slider').press('End')
   await expect(page.locator('.score-best dd')).toHaveText('37,3')
