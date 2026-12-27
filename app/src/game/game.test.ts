@@ -1,9 +1,10 @@
 import { beforeEach, describe, expect, it } from 'vitest'
+import { targetCenter } from '../engine/board'
 import { createLeg, type LegWorker } from '../engine/leg'
 import { createLegEngine, type LegReply, type LegRequest, type PlayerProfile } from '../engine/legEngine'
 import { PLAYERS } from '../legCases'
 import { SERIES_CASES } from '../profileCases'
-import { type Mark, OFF_BOARD } from '../series/marks'
+import { type Mark, markAt, OFF_BOARD } from '../series/marks'
 import { createGame, type Game, type GameStore, simulatedMark } from './game'
 import { formatLegs, parseLegs } from './legFile'
 import { courseOf, LegChangedError, type LegDart, type StoredLeg, withDart, withoutLastDart } from './legs'
@@ -281,6 +282,48 @@ describe('przebieg', () => {
     expect(thrown(game).map(({ segment }) => segment)).toEqual(['T20', '0', 'T20'])
     // Czwarte dotknięcie trafia już w kolejkę rywala.
     expect(await game.mark(TOP)).toBe(false)
+  })
+
+  it('dwie lotki zaznaczone, gdy Worker jeszcze liczy, mają cel i szansę swojego stanu', async () => {
+    // Graczowi zostało 141, więc cel zależy od wyniku.
+    const segments = [TOP, TOP, TOP, OFF_BOARD, OFF_BOARD, OFF_BOARD, TOP, TOP, TOP, OFF_BOARD, OFF_BOARD, OFF_BOARD]
+    const aim = { name: 'T20', x: 0, y: 103 }
+    const darts = segments.map((mark): LegDart => ({ ...mark, time: '2026-12-27T17:00:00.000Z', aim, chance: 0.5, finish: 0 }))
+    const marks = [TOP, markAt(targetCenter('T19'))!, OFF_BOARD]
+
+    // Wzór: każda lotka dopiero wtedy, gdy widać cel i szansę.
+    const slow = await resumed({ ...saved(), id: 'wzór', darts })
+    const expected = []
+    for (const mark of marks) {
+      const { chances, finish, route } = slow.state().view!
+      const [{ name, point }] = route
+      expected.push({ name, point, chance: chances[0], finish })
+      expect(await slow.mark(mark)).toBe(true)
+      await settled(slow)
+    }
+    expect(expected[1].name).not.toBe(expected[2].name)
+    expect(expected[1].chance).not.toBeCloseTo(expected[2].chance, 6)
+
+    const game = await resumed({ ...saved(), darts })
+    const worker = workers.at(-1)!
+    worker.held = []
+    await game.mark(marks[0])
+    const waiting = [game.mark(marks[1]), game.mark(marks[2])]
+    await new Promise((resolve) => setTimeout(resolve, 5))
+    expect(game.state().view).toBeNull()
+    expect(store.legs.get('leg')!.darts).toHaveLength(13)
+    worker.release()
+    expect(await Promise.all(waiting)).toEqual([true, true])
+    const thrownLate = store.legs.get('leg')!.darts.slice(13)
+    expect(thrownLate).toHaveLength(2)
+    for (const [i, dart] of thrownLate.entries()) {
+      const { name, point, chance, finish } = expected[i + 1]
+      expect(dart).toMatchObject({ ...marks[i + 1], aim: { name } })
+      expect(dart.aim.x).toBeCloseTo(point[0], 1)
+      expect(dart.aim.y).toBeCloseTo(point[1], 1)
+      expect(dart.chance).toBeCloseTo(chance, 5)
+      expect(dart.finish).toBeCloseTo(finish, 5)
+    }
   })
 
   it('leg kończy się wygraną, a potem nikt już nie rzuca', async () => {
