@@ -246,6 +246,7 @@
 
 .rival-score {
   font: 700 34px/1 var(--numbers);
+  letter-spacing: -0.02em;
 }
 
 .rival-row .last {
