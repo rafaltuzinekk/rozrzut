@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import control from '../../../shared/control/profile.json'
 import { CASES, H_MM, K } from '../phoneCases'
 import type { Point } from './board'
-import { type Cov, profilesAt, smallestSd, type Targets } from './profile'
+import { type Cov, profilesAt, smallestSd, spreadAt, type Targets } from './profile'
 
 const { targets: rawTargets, shared, at_point: atPoint, tolerance } = control.coordinates
 const targets: Targets = Object.fromEntries(
@@ -23,6 +23,12 @@ describe('profil w punkcie celowania', () => {
     const points = Float64Array.from(atPoint.flatMap(({ point }) => point))
     const found = profilesAt(points, sharedProfile, targets, control.coordinates.k, control.coordinates.h_mm)
     expectClose(found, atPoint.flatMap(({ shift, cov }) => [...shift, ...cov]), tolerance)
+  })
+
+  it('dla jednego punktu to samo jako przesunięcie i kowariancja', () => {
+    const [{ point, shift, cov }] = atPoint
+    const found = spreadAt(point as unknown as Point, sharedProfile, targets)
+    expectClose([...found.shift, ...found.cov], [...shift, ...cov], tolerance)
   })
 
   it.each(CASES)('zgadza się z silnikiem: $name', ({ shared, targets, points }) => {

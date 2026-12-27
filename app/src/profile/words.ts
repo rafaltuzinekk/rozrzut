@@ -49,8 +49,11 @@ const VALUES = { points: decimals(1), visits: decimals(2) }
 
 export const aimValue = (value: number, kind: Advice['kind']) => VALUES[kind].format(value)
 
-/** Rozrzut za mały na mapę, zaokrąglony w dół, żeby nie wyglądał na wystarczający. */
-export const smallSpread = (value: number) => `${VALUES.points.format(Math.floor(value * 10) / 10)} mm`
+/** Rozrzut za mały na mapę albo szanse. Liczba jest zaokrąglona w dół, żeby nie wyglądała na wystarczającą. */
+export function tooNarrow(smallest: number, what: 'mapę' | 'szanse'): string {
+  const value = VALUES.points.format(Math.floor(smallest * 10) / 10)
+  return `Twoje lotki leżą zbyt blisko siebie, żeby policzyć ${what}. Najmniejszy rozrzut to ${value} mm, a potrzeba ok. 0,6 mm.`
+}
 
 const whole = (value: number) => Math.round(Math.abs(value))
 

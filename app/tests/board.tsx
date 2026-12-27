@@ -1,6 +1,7 @@
 // Sama tarcza do testów w przeglądarce: zbliżenie z przycisku, a dotknięcia trafiają do window.points.
 import '@fontsource-variable/sofia-sans-extra-condensed/wght.css'
 import '../src/styles.css'
+import '../src/start/start.css'
 import { type ReactNode, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { Board } from '../src/board/Board'
@@ -8,6 +9,7 @@ import type { Camera } from '../src/board/camera'
 import { useMarking } from '../src/board/useMarking'
 import type { Point } from '../src/engine/board'
 import { MarkBoard } from '../src/series/MarkBoard'
+import { marksWithPlayer } from '../src/start/sliderMarks'
 import { SpreadSlider } from '../src/start/SpreadSlider'
 
 declare global {
@@ -18,6 +20,8 @@ declare global {
     showLeg: (change: { camera?: string; rival?: boolean }) => void
     /** Suwak, pod ?suwak: wartości po puszczeniu. */
     commits: number[]
+    /** Przesuwa znacznik „ty” na suwaku. */
+    movePlayer: (sd: number) => void
   }
 }
 
@@ -104,11 +108,12 @@ function LegPage() {
 }
 
 window.commits = []
-/** Suwak z własnymi znacznikami, pod ?suwak. */
+/** Suwak ze znacznikiem gracza, pod ?suwak. */
 function SliderPage() {
   const [sd, setSd] = useState(20)
-  const marks = [{ name: 'ty', sd: 31 }]
-  return <SpreadSlider sd={sd} marks={marks} onChange={setSd} onCommit={(value) => window.commits.push(value)} />
+  const [player, setPlayer] = useState(31)
+  window.movePlayer = setPlayer
+  return <SpreadSlider sd={sd} marks={marksWithPlayer(player)} onChange={setSd} onCommit={(value) => window.commits.push(value)} />
 }
 
 const PAGES: Record<string, () => ReactNode> = { '?seria': SeriesPage, '?leg': LegPage, '?suwak': SliderPage }

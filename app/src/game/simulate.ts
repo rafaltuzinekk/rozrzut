@@ -2,7 +2,7 @@
 
 import type { Point } from '../engine/board'
 import type { PlayerInput, PlayerProfile, Players } from '../engine/legEngine'
-import { profilesAt } from '../engine/profile'
+import { spreadAt } from '../engine/profile'
 import type { Series } from '../engine/throws'
 import { type Mark, markAt, OFF_BOARD } from '../series/marks'
 import type { Rival } from './legs'
@@ -22,7 +22,10 @@ export function playersOf(series: readonly Series[], rival: Rival): Players {
 
 /** Trafienie lotki rzuconej w punkt aim. Zaokrąglenie i pole są takie jak przy lotce zaznaczonej palcem. */
 export function simulateDart({ shared, targets }: PlayerProfile, aim: Point, place: DartPlace): Mark {
-  const [dx, dy, xx, xy, yy] = profilesAt(Float64Array.from(aim), shared, targets)
+  const {
+    shift: [dx, dy],
+    cov: [xx, xy, yy],
+  } = spreadAt(aim, shared, targets)
   const [a, b] = dartNormals(place)
   const sx = Math.sqrt(xx)
   const along = sx > 0 ? xy / sx : 0

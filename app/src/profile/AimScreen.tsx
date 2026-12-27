@@ -13,7 +13,7 @@ import { heatRange, mapValue, toMap } from './heat'
 import { MapBoard } from './MapBoard'
 import { NextThrows } from './NextThrows'
 import { ScoreField } from './ScoreField'
-import { aimValue, missingWords, NO_SPREAD, smallSpread } from './words'
+import { aimValue, missingWords, NO_SPREAD, tooNarrow } from './words'
 
 interface AimScreenProps {
   /** Czyj to profil, np. „Twój profil”. */
@@ -131,9 +131,7 @@ function noMapWords(state: AimingState, thrown: number, missing: number): ReactN
   if (!thrown) return `Mapa powstaje z twoich rzutów. Potrzeba co najmniej ${STAGES.initial} lotek.`
   if (missing > 0) return `Do mapy brakuje ${missingWords(missing)}.`
   if (state.status === 'noSpread') return NO_SPREAD
-  if (state.status === 'narrow') {
-    return `Twoje lotki leżą zbyt blisko siebie, żeby policzyć mapę. Najmniejszy rozrzut to ${smallSpread(state.smallest)}, a potrzeba ok. 0,6 mm.`
-  }
+  if (state.status === 'narrow') return tooNarrow(state.smallest, 'mapę')
   if (state.status === 'error') return 'Nie udało się policzyć mapy. Zapisane rzuty są bez zmian.'
   return 'Liczymy mapę…'
 }

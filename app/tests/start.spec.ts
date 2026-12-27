@@ -1,5 +1,5 @@
 import { expect, type Page, test } from '@playwright/test'
-import { button, checkLayout, count, darts, link, SCREENS, store, throwAt } from './seriesHelpers'
+import { button, checkLayout, count, darts, link, patterned, SCREENS, store, throwAt } from './seriesHelpers'
 
 test('pismo z aplikacji ma polskie litery', async ({ page }) => {
   const elsewhere: string[] = []
@@ -120,6 +120,8 @@ test('uchwyt da się przeciągnąć, a podpisy leżą pod jego położeniami', a
 })
 
 const YELLOW = 'rgb(255, 216, 74)'
+/** Lotki z rozrzutem, z którego da się policzyć szanse. */
+const playable = (n: number, time: string) => patterned('T20', n, [-8, 4, 24, 28], time)
 
 test('„Zmierz siebie” jest głównym przyciskiem i prowadzi do wyboru celu', async ({ page }) => {
   await page.goto('./')
@@ -144,13 +146,14 @@ test('start wraca do niedokończonej serii, a po pełnej znów ma „Zmierz sieb
   await expect(link(page, 'Zmierz siebie')).toHaveCount(0)
   await link(page, 'Wróć do serii').click()
   await expect(count(page)).toHaveText('98')
-  await throwAt(page, 0, 0)
+  // Wszystkie lotki leżą na jednej wysokości, więc nie ma jeszcze z czego grać i start jest bez zmian.
+  await throwAt(page, 0, 103)
   await page.goBack()
   await expect(link(page, 'Zmierz siebie')).toBeVisible()
   await expect(page.locator('.resume')).toHaveCount(0)
 })
 
-test('od 15 lotek start prowadzi do profilu i mapy, a wcześniej do przykładu', async ({ page }) => {
+test('od 15 lotek start prowadzi do gry, profilu i mapy, a wcześniej do przykładu', async ({ page }) => {
   const time = '2026-12-20T10:00:00.000Z'
   const links = page.locator('.actions a')
   const bounced = { x: null, y: null, segment: 'X', time }
@@ -158,28 +161,33 @@ test('od 15 lotek start prowadzi do profilu i mapy, a wcześniej do przykładu',
   await expect(links).toHaveText(['Zmierz siebie', 'Zobacz przykład'])
   await store(page, [{ id: 'a', target: 'T20', updated: time, throws: [...darts(14, time), bounced] }], '')
   await expect(links).toHaveText(['Wróć do serii', 'Zobacz przykład', 'Twoje serie'])
-  await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(15, time) }], '')
-  await expect(links).toHaveText(['Wróć do serii', 'Twój profil', 'Gdzie celować', 'Twoje serie'])
+  await store(page, [{ id: 'a', target: 'T20', updated: time, throws: playable(15, time) }], '')
+  await expect(links).toHaveText(['Zagraj lega', 'Wróć do serii', 'Twój profil', 'Gdzie celować', 'Twoje serie'])
   await expect(links.first()).toHaveCSS('background-color', YELLOW)
+  await expect(links.nth(1)).not.toHaveCSS('background-color', YELLOW)
   for (const [name, heading] of [['Twój profil', 'Twój profil'], ['Gdzie celować', 'Gdzie celować'], ['Twoje serie', 'Twoje serie']]) {
     await link(page, name).click()
     await expect(page.getByRole('heading', { name: heading })).toBeVisible()
     await button(page, 'Wstecz').click()
   }
   await expect(slider(page)).toBeVisible()
+  await store(page, [{ id: 'a', target: 'T20', updated: time, throws: playable(99, time) }], '')
+  await expect(links).toHaveText(['Zagraj lega', 'Nowa seria', 'Twój profil', 'Gdzie celować', 'Twoje serie'])
+  await link(page, 'Nowa seria').click()
+  await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
 })
 
 for (const screen of SCREENS) {
   test(`start z niedokończoną serią mieści się na ekranie ${screen.width} × ${screen.height}`, async ({ page }) => {
     await page.setViewportSize(screen)
     const time = '2026-12-20T10:00:00.000Z'
-    await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(23, time) }], '')
+    await store(page, [{ id: 'a', target: 'T20', updated: time, throws: playable(23, time) }], '')
     await expect(page.locator('.resume')).toHaveText('T20, 23 z 99 lotek')
     await checkLayout(page)
     const range = (await slider(page).boundingBox())!
     expect(range.y + range.height, 'suwak widać bez przewijania').toBeLessThanOrEqual(screen.height)
     if (screen.height >= 740) {
-      const main = (await link(page, 'Wróć do serii').boundingBox())!
+      const main = (await link(page, 'Zagraj lega').boundingBox())!
       expect(main.y + main.height).toBeLessThanOrEqual(screen.height)
       const more = (await link(page, 'Twoje serie').boundingBox())!
       expect(more.y).toBeGreaterThan(main.y + main.height)

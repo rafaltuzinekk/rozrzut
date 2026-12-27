@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ThrowsError } from '../engine/csv'
-import { balance, courseOf, LegChangedError, legDart, planLegs, type StoredLeg, suggestedStarter, withDart, withoutLastDart } from './legs'
+import { balance, courseOf, interruptedLeg, LegChangedError, legDart, openLeg, planLegs, type StoredLeg, suggestedStarter, withDart, withoutLastDart } from './legs'
 import { lastPlayerDart } from './rules'
 import { sampleLeg } from './sampleLegs'
 
@@ -126,6 +126,14 @@ describe('bilans i kto zaczyna', () => {
     expect(suggestedStarter([sampleLeg({ start: at(26, 23) })], level, now)).toBe('player')
     expect(suggestedStarter([older, cut(newer, 4)], level, now)).toBe('player')
   })
+})
+
+it('przerwany jest niedokończony leg z co najmniej jedną lotką', () => {
+  const leg = sampleLeg()
+  expect([openLeg([leg]), interruptedLeg([leg])]).toEqual([undefined, undefined])
+  const [fresh, started] = [cut(leg, 0), cut(leg, 1)]
+  expect([openLeg([leg, fresh]), interruptedLeg([leg, fresh])]).toEqual([fresh, undefined])
+  expect(interruptedLeg([leg, started])).toBe(started)
 })
 
 describe('wczytanie legów z pliku', () => {

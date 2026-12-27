@@ -5,6 +5,7 @@
   --around: 430px;
   --above-buttons: 356px;
   --smallest: 300px;
+  --largest: 386px;
   display: flex;
   flex-direction: column;
   max-width: 480px;
@@ -15,7 +16,7 @@
 .start-board {
   height: max(
     220px,
-    min(386px, 100svh - var(--around) - var(--notice)),
+    min(var(--largest), 100svh - var(--around) - var(--notice)),
     min(var(--smallest), 100svh - var(--above-buttons) - var(--notice))
   );
 }
@@ -186,12 +187,14 @@
 }
 
 /* Kto ma już rzuty, ma pod głównym przyciskiem rząd swoich ekranów, a miejsce oddaje tarcza. */
-.actions-player {
-  grid-template-columns: 1fr;
+.actions-player:not(.actions-game) .button-main,
+.actions-game .button-example {
+  grid-column: 1 / -1;
 }
 
 .actions nav {
   display: grid;
+  grid-column: 1 / -1;
   grid-auto-columns: minmax(0, 1fr);
   grid-auto-flow: column;
   gap: 8px;
@@ -213,6 +216,11 @@
 .start:has(.actions-player) {
   --around: 486px;
   --smallest: 220px;
+}
+
+/* Start z grą: tarcza ma stałą wysokość ze wzoru, a wolne miejsce jest nad przyciskami. */
+.start:has(.actions-game) {
+  --largest: 262px;
 }
 
 .resume {

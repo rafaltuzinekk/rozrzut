@@ -82,6 +82,12 @@ export function profilesAt(
   return out
 }
 
+/** Profil w jednym punkcie celowania. */
+export function spreadAt(point: Point, shared: Profile, targets: Targets): { shift: Point; cov: Cov } {
+  const [x, y, xx, xy, yy] = profilesAt(Float64Array.from(point), shared, targets)
+  return { shift: [x, y], cov: [xx, xy, yy] }
+}
+
 /** Najmniejsze i największe odchylenie standardowe w dowolnym kierunku. */
 export function sdRange(xx: number, xy: number, yy: number): [min: number, max: number] {
   const middle = (xx + yy) / 2

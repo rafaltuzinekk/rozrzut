@@ -1,23 +1,10 @@
 import { useEffect, useRef } from 'react'
+import { type SliderMark, START_MARKS } from './sliderMarks'
 import { MAX_SD, MIN_SD } from './startData'
 import { millimetres } from './words'
 
 // Krąg o promieniu 1,5 odchylenia standardowego obejmuje dwie trzecie lotek.
 const DIAMETER_SDS = 3
-
-/** Podpis pod suwakiem. */
-export interface SliderMark {
-  name: string
-  sd: number
-  /** start: podpis zaczyna się w tym miejscu, a nie jest na nim wyśrodkowany. */
-  align?: 'start'
-}
-
-const MARKS: SliderMark[] = [
-  { name: 'zawodowiec', sd: 8, align: 'start' },
-  { name: 'autor', sd: 31 },
-  { name: 'początkujący', sd: 50 },
-]
 
 const percent = (sd: number) => (100 * (sd - MIN_SD)) / (MAX_SD - MIN_SD)
 
@@ -30,7 +17,7 @@ interface SpreadSliderProps {
   onCommit?: (sd: number) => void
 }
 
-export function SpreadSlider({ sd, marks = MARKS, onChange, onCommit }: SpreadSliderProps) {
+export function SpreadSlider({ sd, marks = START_MARKS, onChange, onCommit }: SpreadSliderProps) {
   const input = useRef<HTMLInputElement>(null)
   // onChange w Reakcie to zdarzenie input, a puszczenie suwaka to dopiero change przeglądarki.
   useEffect(() => {

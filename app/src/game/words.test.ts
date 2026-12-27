@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LegView } from '../engine/legEngine'
 import { exampleLeg } from './exampleLeg'
 import type { StoredLeg } from './legs'
-import { balanceWords, lastWords, legWords, planBWords, replaceQuestion, rivalName, shares, wayWords } from './words'
+import { balanceWords, lastWords, legWords, planBWords, replaceQuestion, rivalName, shares, unreadyWords, wayWords } from './words'
 
 const aim = (name: string) => ({ name, point: [0, 0] as const })
 const view = (change: Partial<Omit<LegView, 'route' | 'planB'>> & { route?: string[]; planB?: [number, string][] }): LegView => ({
@@ -89,4 +89,15 @@ describe('rywal i leg', () => {
     expect(shares(0.485)).toEqual(['49%', '51%'])
     expect(shares(1)).toEqual(['100%', '0%'])
   })
+})
+
+it('dlaczego nie da się jeszcze grać', () => {
+  expect(unreadyWords({ status: 'few', missing: 15 }, 0)).toBe('Szanse liczymy z twoich rzutów. Potrzeba co najmniej 15 lotek.')
+  expect(unreadyWords({ status: 'few', missing: 1 }, 14)).toBe('Do gry brakuje 1 lotki.')
+  expect(unreadyWords({ status: 'noSpread' }, 20)).toBe(
+    'Żeby policzyć rozrzut, potrzeba co najmniej 2 zaznaczonych trafień w jeden cel.',
+  )
+  expect(unreadyWords({ status: 'narrow', smallest: 0.27 }, 20)).toBe(
+    'Twoje lotki leżą zbyt blisko siebie, żeby policzyć szanse. Najmniejszy rozrzut to 0,2 mm, a potrzeba ok. 0,6 mm.',
+  )
 })

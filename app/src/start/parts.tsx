@@ -1,9 +1,12 @@
 import { type ReactNode, useMemo } from 'react'
 import { Board, WHOLE_BOARD } from '../board/Board'
 import { type Point, segmentAt } from '../engine/board'
-import { profileDarts, STAGES } from '../engine/estimate'
 import type { Cov } from '../engine/profile'
-import { seriesLink } from '../routes'
+import { interruptedLeg } from '../game/legs'
+import { readiness } from '../game/readiness'
+import { useLegs } from '../game/useLegs'
+import { legWords } from '../game/words'
+import { legLink, seriesLink } from '../routes'
 import { FULL_SERIES, seriesToResume } from '../series/series'
 import { useSeries } from '../series/useSeries'
 import { targetName } from '../series/words'
@@ -53,27 +56,56 @@ export function Scores({ best, t20 }: Pick<Aim, 'best' | 't20'>) {
   )
 }
 
-/** Główny przycisk prowadzi do niedokończonej serii albo zaczyna nową, a pod nim są ekrany gracza. */
+interface Action {
+  name: string
+  link: string
+}
+
+/**
+ * Główny przycisk prowadzi do gry, gdy da się grać, a wcześniej do serii. Pod nim są ekrany gracza.
+ * Przerwany leg ma własny profil, więc można do niego wrócić także bez profilu z obecnych serii.
+ */
 export function Actions() {
   const { all, error } = useSeries()
+  const legs = useLegs()
   const series = seriesToResume(all ?? [])
+  const leg = interruptedLeg(legs.all ?? [])
   const thrown = all?.some(({ throws }) => throws.length > 0) ?? false
-  const hasProfile = useMemo(() => profileDarts(all ?? []) >= STAGES.initial, [all])
+  const { status } = useMemo(() => readiness(all ?? []), [all])
+  const playable = status === 'ready'
   // Zanim baza odpowie, nie wiadomo, dokąd prowadzą przyciski, więc tylko trzymają miejsce.
-  const waiting = all === null && error === null
+  const waiting = (all === null && error === null) || (legs.all === null && legs.error === null)
+
+  let measure: Action = { name: 'Zmierz siebie', link: '#cel' }
+  if (series) measure = { name: 'Wróć do serii', link: seriesLink(series.id) }
+  else if (playable) measure = { name: 'Nowa seria', link: '#nowa-seria' }
+  let [main, other]: [Action, Action?] = [measure]
+  if (leg) [main, other] = [{ name: 'Wróć do lega', link: legLink(leg.id) }, playable ? { name: 'Nowy leg', link: '#gra' } : measure]
+  else if (playable) [main, other] = [{ name: 'Zagraj lega', link: '#gra' }, measure]
+
+  const kind = `${thrown ? 'actions-player' : ''} ${other ? 'actions-game' : ''}`
   return (
-    <div className={thrown ? 'actions actions-player' : 'actions'} style={waiting ? { visibility: 'hidden' } : undefined}>
-      {series && (
-        <p className="resume">
-          {targetName(series.target)}, {series.throws.length} z {FULL_SERIES} lotek
-        </p>
+    <div className={`actions ${kind}`} style={waiting ? { visibility: 'hidden' } : undefined}>
+      {leg ? (
+        <p className="resume">{legWords(leg)}</p>
+      ) : (
+        series && (
+          <p className="resume">
+            {targetName(series.target)}, {series.throws.length} z {FULL_SERIES} lotek
+          </p>
+        )
       )}
-      <a href={series ? seriesLink(series.id) : '#cel'} className="button button-main">
-        {series ? 'Wróć do serii' : 'Zmierz siebie'}
+      <a href={main.link} className="button button-main">
+        {main.name}
       </a>
+      {other && (
+        <a href={other.link} className="button">
+          {other.name}
+        </a>
+      )}
       {thrown ? (
         <nav>
-          {hasProfile ? (
+          {status !== 'few' ? (
             <>
               <a href="#profil">Twój profil</a>
               <a href="#gdzie-celowac">Gdzie celować</a>
@@ -84,7 +116,7 @@ export function Actions() {
           <a href="#serie">Twoje serie</a>
         </nav>
       ) : (
-        <a href="#przyklad" className="button">
+        <a href="#przyklad" className="button button-example">
           Zobacz przykład
         </a>
       )}

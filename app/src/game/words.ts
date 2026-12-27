@@ -1,10 +1,12 @@
 // Napisy ekranów gry.
 
 import type { LegView } from '../engine/legEngine'
-import { percent } from '../profile/words'
+import { STAGES } from '../engine/estimate'
+import { missingWords, NO_SPREAD, percent, tooNarrow } from '../profile/words'
 import { dayOf } from '../series/words'
 import { points } from '../start/words'
 import { courseOf, type Rival, type StoredLeg } from './legs'
+import type { Unready } from './readiness'
 import type { Side } from './rules'
 import { currentScores } from './stats'
 
@@ -12,6 +14,14 @@ import { currentScores } from './stats'
 const NAMES = {
   ghost: { alone: 'Duch', inside: 'Duch', with: 'Duchem' },
   level: { alone: 'Rywal', inside: 'rywal', with: 'rywalem' },
+}
+
+/** Dlaczego nie da się jeszcze grać. thrown to wszystkie lotki gracza. */
+export function unreadyWords(reason: Unready, thrown: number): string {
+  if (reason.status === 'noSpread') return NO_SPREAD
+  if (reason.status === 'narrow') return tooNarrow(reason.smallest, 'szanse')
+  if (!thrown) return `Szanse liczymy z twoich rzutów. Potrzeba co najmniej ${STAGES.initial} lotek.`
+  return `Do gry brakuje ${missingWords(reason.missing)}.`
 }
 
 export const rivalName = ({ kind }: Rival) => NAMES[kind].alone

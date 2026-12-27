@@ -34,6 +34,12 @@ export const savingState = () => state
 export const useSaving = () => useSyncExternalStore(subscribe, savingState)
 export const closeProblem = () => publish({ problem: null, retry: null })
 
+/** Pokazuje komunikat o nieudanym zapisie. */
+export function reportFailure(cause: unknown, failed: string, retry?: () => void): void {
+  failures += 1
+  publish({ problem: `${failed} ${storageProblem(cause)}`, retry: retry ?? null })
+}
+
 /** Wykonuje zapis i pilnuje komunikatów o nim. Zwraca, czy się udał. */
 export async function save(action: () => Promise<unknown>, failed: string, retry?: () => void): Promise<boolean> {
   const failuresBefore = failures
@@ -49,8 +55,7 @@ export async function save(action: () => Promise<unknown>, failed: string, retry
     if (failures === failuresBefore) closeProblem()
     return true
   } catch (cause) {
-    failures += 1
-    publish({ problem: `${failed} ${storageProblem(cause)}`, retry: retry ?? null })
+    reportFailure(cause, failed, retry)
     return false
   } finally {
     clearTimeout(timer)

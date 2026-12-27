@@ -1,0 +1,144 @@
+/* Wybór rywala i leg. Wymiary jak we wzorach 390 × 844. --around to wysokość wszystkiego poza tarczą. */
+.rival-choice {
+  --around: 454px;
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+}
+
+.tabs {
+  display: grid;
+  flex: none;
+  grid-template-columns: 1fr 1fr;
+}
+
+.tabs button,
+.starts button {
+  height: 50px;
+  padding: 0;
+  border: 0;
+  background: var(--deep);
+  color: var(--cream);
+  font: 700 19px var(--text);
+  cursor: pointer;
+}
+
+.tabs button[aria-pressed='true'],
+.starts button[aria-pressed='true'] {
+  background: var(--cream);
+  color: var(--deep);
+}
+
+.rival-board {
+  height: clamp(140px, 100svh - var(--around) - var(--notice), 290px);
+}
+
+/* Tyle samo co suwak, żeby zmiana rywala niczego nie przesuwała. */
+.rival-ghost {
+  height: 126px;
+  padding: 16px 20px 0;
+  font-weight: 600;
+}
+
+.rival-note {
+  padding-top: 4px;
+  color: var(--soft);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+.starts {
+  display: grid;
+  grid-template-columns: 1fr 112px 112px;
+  gap: 3px;
+  align-items: center;
+  padding: 0 20px 16px;
+  font-weight: 600;
+}
+
+.starts button {
+  height: 46px;
+}
+
+.rival-chance {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: space-between;
+  height: 54px;
+  padding: 0 20px;
+  background: var(--mark);
+  color: var(--deep);
+  font-size: 19px;
+  font-weight: 700;
+}
+
+.rival-chance strong {
+  font: 800 40px/1 var(--numbers);
+}
+
+.rival-bottom {
+  display: grid;
+  flex: 1;
+  gap: 10px;
+  align-content: end;
+  padding: 12px 20px 16px;
+}
+
+/* Pytanie jak przy usuwaniu serii: zdanie i dwa równe przyciski. Miejsce oddaje mu tarcza. */
+.rival-choice:has(.rival-question) {
+  --around: 512px;
+}
+
+.rival-question {
+  grid-template-columns: 1fr 1fr;
+}
+
+.rival-question p {
+  grid-column: 1 / -1;
+  font-weight: 600;
+}
+
+.leg-gone {
+  display: flex;
+  flex-direction: column;
+  max-width: 480px;
+  min-height: calc(100svh - var(--notice));
+  margin: 0 auto;
+}
+
+/* Laptop: tarcza po lewej, reszta po prawej, wyśrodkowana w pionie. */
+@media (min-width: 900px) {
+  .rival-choice {
+    display: grid;
+    grid-template-rows: 1fr repeat(4, auto) 1fr;
+    grid-template-columns: minmax(0, 680px) 440px;
+    column-gap: clamp(32px, 5vw, 72px);
+    justify-content: center;
+    max-width: none;
+    padding: 0 24px;
+  }
+
+  .rival-choice > * {
+    grid-column: 2;
+  }
+
+  .rival-choice > .rival-board {
+    grid-row: 1 / -1;
+    grid-column: 1;
+    align-self: center;
+    width: 100%;
+    height: min(100svh - 48px - var(--notice), 505px);
+  }
+
+  .rival-choice > .top {
+    align-self: end;
+  }
+
+  .rival-bottom {
+    align-content: start;
+    padding-top: 20px;
+  }
+}

@@ -89,6 +89,15 @@ export function withoutLastDart(leg: StoredLeg, index: number, seen: LegDart, no
   return { ...leg, updated: changedAt(leg.updated, now), darts: leg.darts.slice(0, index), open: 1 }
 }
 
+/** Niedokończony leg. Baza dopuszcza najwyżej jeden. */
+export const openLeg = (legs: readonly StoredLeg[]) => legs.find(({ open }) => open)
+
+/** Przerwany leg, do którego gracz może chcieć wrócić. Bez żadnej lotki nie ma do czego. */
+export function interruptedLeg(legs: readonly StoredLeg[]): StoredLeg | undefined {
+  const leg = openLeg(legs)
+  return leg?.darts.length ? leg : undefined
+}
+
 export const sameRival = (a: Rival, b: Rival) =>
   a.kind === 'level' && b.kind === 'level' ? a.sd === b.sd : a.kind === b.kind
 
