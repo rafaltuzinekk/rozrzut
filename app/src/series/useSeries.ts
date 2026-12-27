@@ -50,7 +50,7 @@ function subscribe(listener: () => void): () => void {
 }
 
 /** Wykonuje zmianę w bazie, a potem odświeża ekrany w tej i w innych kartach. */
-async function change<T>(action: Promise<T>): Promise<T> {
+export async function change<T>(action: Promise<T>): Promise<T> {
   try {
     const result = await action
     otherTabs?.postMessage('zmiana')

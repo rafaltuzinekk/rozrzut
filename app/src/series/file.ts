@@ -5,7 +5,7 @@ import { decodeThrows, formatThrows, parseThrows, type Series, ThrowsError } fro
 import type { StoredSeries } from './series'
 
 /** Ok. 90 tys. lotek. Większy plik to pomyłka, a telefonowi mogłoby zabraknąć pamięci. */
-const MAX_BYTES = 10_000_000
+export const MAX_BYTES = 10_000_000
 
 const two = (value: number) => String(value).padStart(2, '0')
 
@@ -46,16 +46,22 @@ export async function saveFile(series: readonly StoredSeries[], now: Date): Prom
 /** Telefon nie oddał treści pliku, np. z dysku w chmurze bez internetu. */
 export class FileUnreadableError extends Error {}
 
-/** Serie z pliku albo ThrowsError ze wszystkimi błędami. */
-export async function readFile(file: File): Promise<Series[]> {
-  if (file.size > MAX_BYTES) {
-    throw new ThrowsError([{ line: null, message: 'plik ma ponad 10 MB, więc to nie jest kopia z tej aplikacji' }])
+/** Treść pliku. Za duży odrzuca, zanim go odczyta. */
+export async function readText(file: File, maxBytes: number): Promise<string> {
+  if (file.size > maxBytes) {
+    const message = `plik ma ponad ${maxBytes / 1e6} MB, więc to nie jest kopia z tej aplikacji`
+    throw new ThrowsError([{ line: null, message }])
   }
-  let bytes: ArrayBuffer
+  return decodeThrows(await readBytes(file))
+}
+
+export async function readBytes(file: Blob): Promise<ArrayBuffer> {
   try {
-    bytes = await file.arrayBuffer()
+    return await file.arrayBuffer()
   } catch (cause) {
     throw new FileUnreadableError('nie udało się odczytać pliku', { cause })
   }
-  return parseThrows(decodeThrows(bytes))
 }
+
+/** Serie z pliku albo ThrowsError ze wszystkimi błędami. */
+export const readFile = async (file: File): Promise<Series[]> => parseThrows(await readText(file, MAX_BYTES))
