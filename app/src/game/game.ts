@@ -47,7 +47,10 @@ export interface GameSetup {
 export interface Game {
   state(): GameState
   subscribe(listener: () => void): () => void
-  /** Przygotowuje graczy i zapisuje nowy leg. false, gdy w międzyczasie zaczęto albo zamknięto co innego. */
+  /**
+   * Przygotowuje graczy i zapisuje nowy leg. false, gdy w międzyczasie zaczęto albo zamknięto co innego
+   * albo gdy leg z poprzedniego wywołania właśnie się zapisuje.
+   */
   start(setup: GameSetup): Promise<boolean>
   /** Wraca do lega z bazy. */
   resume(leg: StoredLeg): Promise<void>
@@ -108,6 +111,8 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
   let prepared = false
   /** Worker zawiódł, a gracze nie są jeszcze przygotowani na nowo. Zostaje także pod wynikiem skończonego lega. */
   let crashed = false
+  /** Sesja, której nowy leg właśnie się zapisuje. */
+  let saving: number | null = null
   let viewing: Promise<void> = Promise.resolve()
   /** Ostatnia akcja w kolejce. Nigdy nie kończy się błędem. */
   let queue: Promise<unknown> = Promise.resolve()
@@ -247,6 +252,8 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
       return () => listeners.delete(listener)
     },
     async start({ series, rival, starts, replaces }) {
+      // Drugie dotknięcie w trakcie zapisu: leg z pierwszego zaraz się pokaże.
+      if (saving === session) return false
       const mine = begin()
       state = IDLE
       publish({ status: 'preparing' })
@@ -257,7 +264,12 @@ export function createGame({ store, leg: worker, now, newId, newSeed }: Dependen
         if (!done || mine !== session) return false
         const start = now().toISOString()
         const play = { seed: newSeed(), profile: done.profiles[0] }
-        const leg = await store.startLeg({ id: newId(), start, updated: start, starts, rival, darts: [], play, open: 1 }, replaces)
+        saving = mine
+        const leg = await store
+          .startLeg({ id: newId(), start, updated: start, starts, rival, darts: [], play, open: 1 }, replaces)
+          .finally(() => {
+            if (saving === mine) saving = null
+          })
         if (mine !== session) return false
         prepared = true
         show(leg)

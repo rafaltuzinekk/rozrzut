@@ -224,6 +224,35 @@ describe('nowy leg', () => {
   })
 })
 
+describe('podwójny start', () => {
+  it('drugie dotknięcie w trakcie zapisu nie psuje lega z pierwszego', async () => {
+    store.legs.set('stary', { ...saved(), id: 'stary' })
+    let open = () => {}
+    store.gate = new Promise((resolve) => (open = resolve))
+    const game = newGame()
+    const setup = { series, rival: { kind: 'level', sd: 20 }, starts: 'player', replaces: 'stary' } as const
+    const first = game.start(setup)
+    await expect.poll(() => store.writes).toBe(1)
+    const second = game.start(setup)
+    open()
+    expect(await Promise.all([first, second])).toEqual([true, false])
+    await settled(game)
+    expect(game.state().status).toBe('playing')
+    expect([...store.legs.keys()]).toEqual([game.state().leg!.id])
+    // Następny leg zaczyna się już normalnie.
+    expect(await game.start({ ...setup, replaces: game.state().leg!.id })).toBe(true)
+  })
+
+  it('po nieudanym zapisie można zacząć jeszcze raz', async () => {
+    const game = newGame()
+    const setup = { series, rival: { kind: 'level', sd: 20 }, starts: 'player', replaces: null } as const
+    store.fail = new Error('zapis')
+    await expect(game.start(setup)).rejects.toThrow('zapis')
+    store.fail = null
+    expect(await game.start(setup)).toBe(true)
+  })
+})
+
 describe('przebieg', () => {
   it('zapisuje przy lotce cel, szansę i zejście sprzed rzutu', async () => {
     const game = await resumed()
