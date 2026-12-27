@@ -216,18 +216,22 @@ test('nieudany zapis nowego lega zostawia na wyborze, a następna próba działa
   await expect(page.getByRole('alert')).toHaveCount(0)
 })
 
-for (const screen of SCREENS) {
-  test(`wybór rywala mieści się na ekranie ${screen.width} × ${screen.height}`, async ({ page }) => {
-    await page.setViewportSize(screen)
-    await put(page, {}, '#gra')
+// Wszystkie rozmiary po jednym liczeniu, bo to ono trwa najdłużej.
+test('wybór rywala mieści się na każdym ekranie, a zmiana rywala niczego nie przesuwa', async ({ page }) => {
+  await put(page, {}, '#gra')
+  await percent(page)
+  const bottoms: Record<string, number[]> = { Duch: [], Poziom: [] }
+  for (const kind of ['Duch', 'Poziom']) {
+    await rival(page, kind).click()
     await percent(page)
-    const bottoms: number[] = []
-    for (const kind of ['Duch', 'Poziom']) {
-      await rival(page, kind).click()
-      await checkLayout(page)
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(screen.height)
-      bottoms.push((await page.locator('.rival-chance').boundingBox())!.y)
+    for (const screen of SCREENS) {
+      await test.step(`${kind}, ${screen.width} × ${screen.height}`, async () => {
+        await page.setViewportSize(screen)
+        await checkLayout(page)
+        expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(screen.height)
+        bottoms[kind].push((await page.locator('.rival-chance').boundingBox())!.y)
+      })
     }
-    expect(bottoms[0], 'zmiana rywala niczego nie przesuwa').toBe(bottoms[1])
-  })
-}
+  }
+  expect(bottoms.Duch).toEqual(bottoms.Poziom)
+})

@@ -259,48 +259,52 @@ test('w trakcie lega ekran telefonu nie gaśnie', async ({ page }) => {
   await expect.poll(locks).toBe(0)
 })
 
-for (const screen of SCREENS) {
-  test(`leg mieści się na ekranie ${screen.width} × ${screen.height}`, async ({ page }) => {
-    await page.setViewportSize(screen)
-    // Graczowi zostało 141 i rzuca słabo, więc droga ma trzy pola, a obok jest najdłuższy napis.
-    await open(page, '0 0 0 T20 T20 T20 0 0 0 T20 T20 T20 0 0', { starts: 'rival', sd: 40 })
-    await page.clock.runFor(900)
-    const fits = async () => {
-      await page.evaluate(() => document.fonts.ready.then(() => {}))
-      await checkLayout(page)
-      expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(screen.height)
-      // Bez .cells, bo skośne pola zawsze trochę z niej wystają.
-      const cut = await page.locator('.play *:not(.cells)').evaluateAll((all) =>
-        all.filter((one) => one instanceof HTMLElement && one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0).map((one) => one.className),
-      )
-      expect(cut).toEqual([])
-      expect(await counter(page).evaluate((one) => getComputedStyle(one).fontSize)).toBe('160px')
-      const [me, score] = [(await page.locator('.counter-player').boundingBox())!, (await counter(page).boundingBox())!]
-      expect(me.x + me.width).toBeLessThanOrEqual(score.x)
-      const low = screen.height < 700 && screen.width < 900
-      expect((await page.locator('.chances').boundingBox())!.height).toBe(low ? 44 : 118)
-      const board = (await page.locator('.leg-board').boundingBox())!
-      expect(board.height).toBeGreaterThan(200)
-      if (screen.width >= 900) expect(score.x).toBeGreaterThan(board.x + board.width)
-      else if (screen.height === 844) expect(board.height).toBe(352)
-    }
-    await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(3)
-    await fits()
-    await page.clock.runFor(900)
-    await expect(cells(page)).toHaveCount(3)
-    const words = page.locator('.way p')
-    await expect(words).toHaveText(/^Ustawiasz \d+na następne podejście$/)
-    const edges = await words.evaluate((element) =>
-      [...element.childNodes].map((node) => {
-        const range = document.createRange()
-        range.selectNodeContents(node)
-        return range.getBoundingClientRect().left
-      }),
-    )
-    // Skośne pole sięga najdalej u góry, a na wysokości dolnego napisu jest cofnięte o ponad 10 px.
-    const cell = (await cells(page).last().boundingBox())!
-    expect(edges[0] - (cell.x + cell.width), 'wartość obok drogi').toBeGreaterThan(4)
-    expect(edges[1] - (cell.x + cell.width - 10), 'napis obok drogi').toBeGreaterThan(4)
-    await fits()
-  })
+/** Każdy element ma swoje miejsce na ekranie tej wielkości. */
+async function fits(page: Page, screen: (typeof SCREENS)[number]): Promise<void> {
+  await page.setViewportSize(screen)
+  await checkLayout(page)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBeLessThanOrEqual(screen.height)
+  // Bez .cells, bo skośne pola zawsze trochę z niej wystają.
+  const cut = await page.locator('.play *:not(.cells)').evaluateAll((all) =>
+    all.filter((one) => one instanceof HTMLElement && one.scrollWidth > one.clientWidth + 1 && one.clientWidth > 0).map((one) => one.className),
+  )
+  expect(cut).toEqual([])
+  expect(await counter(page).evaluate((one) => getComputedStyle(one).fontSize)).toBe('160px')
+  const [me, score] = [(await page.locator('.counter-player').boundingBox())!, (await counter(page).boundingBox())!]
+  expect(me.x + me.width).toBeLessThanOrEqual(score.x)
+  const low = screen.height < 700 && screen.width < 900
+  expect((await page.locator('.chances').boundingBox())!.height).toBe(low ? 44 : 118)
+  const board = (await page.locator('.leg-board').boundingBox())!
+  expect(board.height).toBeGreaterThan(200)
+  if (screen.width >= 900) expect(score.x).toBeGreaterThan(board.x + board.width)
+  else if (screen.height === 844) expect(board.height).toBe(352)
 }
+
+// Wszystkie rozmiary po jednym liczeniu, bo to ono trwa najdłużej.
+test('leg mieści się na każdym ekranie, w podejściu rywala i gracza', async ({ page }) => {
+  // Graczowi zostało 141 i rzuca słabo, więc droga ma trzy pola, a obok jest najdłuższy napis.
+  await open(page, '0 0 0 T20 T20 T20 0 0 0 T20 T20 T20 0 0', { starts: 'rival', sd: 40 })
+  await page.clock.runFor(900)
+  await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(3)
+  for (const screen of SCREENS) await test.step(`rywal, ${screen.width} × ${screen.height}`, () => fits(page, screen))
+  await page.clock.runFor(900)
+  await expect(cells(page)).toHaveCount(3)
+  const words = page.locator('.way p')
+  await expect(words).toHaveText(/^Ustawiasz \d+na następne podejście$/)
+  for (const screen of SCREENS) {
+    await test.step(`gracz, ${screen.width} × ${screen.height}`, async () => {
+      await fits(page, screen)
+      const edges = await words.evaluate((element) =>
+        [...element.childNodes].map((node) => {
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          return range.getBoundingClientRect().left
+        }),
+      )
+      // Skośne pole sięga najdalej u góry, a na wysokości dolnego napisu jest cofnięte o ponad 10 px.
+      const cell = (await cells(page).last().boundingBox())!
+      expect(edges[0] - (cell.x + cell.width), 'wartość obok drogi').toBeGreaterThan(4)
+      expect(edges[1] - (cell.x + cell.width - 10), 'napis obok drogi').toBeGreaterThan(4)
+    })
+  }
+})
