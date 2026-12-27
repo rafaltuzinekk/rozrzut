@@ -9,6 +9,7 @@ import { createGame, type Game, type GameStore, simulatedMark } from './game'
 import { formatLegs, parseLegs } from './legFile'
 import { courseOf, LegChangedError, type LegDart, type StoredLeg, withDart, withoutLastDart } from './legs'
 import { sampleLeg } from './sampleLegs'
+import { levelProfile, simulateDart } from './simulate'
 import { LegGoneError, LegOpenError } from './store'
 
 const TOP: Mark = { x: 0, y: 103, segment: 'T20' }
@@ -323,6 +324,21 @@ describe('przebieg', () => {
       expect(dart.aim.y).toBeCloseTo(point[1], 1)
       expect(dart.chance).toBeCloseTo(chance, 5)
       expect(dart.finish).toBeCloseTo(finish, 5)
+    }
+  })
+
+  it('rywal z poziomu rzuca ze swoim rozrzutem i ziarnem lega, a nie z profilem gracza', async () => {
+    seed = 12345
+    const game = await resumed()
+    await play(game, 3)
+    for (const dart of [1, 2, 3]) {
+      const aim = game.state().view!.route[0].point
+      const place = { seed: 12345, side: 'rival', visit: 1, dart } as const
+      expect(await game.throwRival()).toBe(true)
+      const { x, y, segment } = thrown(game).at(-1)!
+      expect({ x, y, segment }).toEqual(simulateDart(levelProfile(20), aim, place))
+      expect({ x, y, segment }).not.toEqual(simulateDart(PLAYERS.author, aim, place))
+      await settled(game)
     }
   })
 
