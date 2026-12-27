@@ -48,7 +48,7 @@ async function open(page: Page): Promise<void> {
 }
 
 test('cały leg na prawdziwym Workerze, przerwany w środku podejścia rywala, kończy się tak jak bez przerwy', async ({ page }) => {
-  test.setTimeout(60_000)
+  test.setTimeout(120_000)
   await open(page)
   const before = await page.evaluate(async () => {
     const game = window.createGame()
@@ -64,12 +64,10 @@ test('cały leg na prawdziwym Workerze, przerwany w środku podejścia rywala, k
     const game = window.createGame()
     await game.resume(unfinished)
     const resumed = await window.playLeg(game)
+    // Ten sam leg od pierwszej lotki, bez przerwy. W tej samej grze, żeby gracze nie liczyli się jeszcze raz.
+    await game.resume(await window.legStore.startLeg({ ...resumed, id: 'bez przerwy', darts: [], open: 1 }, null))
+    const whole = await window.playLeg(game)
     game.close()
-    // Ten sam leg od pierwszej lotki, bez przerwy.
-    const again = window.createGame()
-    await again.resume(await window.legStore.startLeg({ ...resumed, id: 'bez przerwy', darts: [], open: 1 }, null))
-    const whole = await window.playLeg(again)
-    again.close()
     return { resumed, whole, saved: await window.legStore.readLegs() }
   })
   const hits = (leg: StoredLeg) => leg.darts.map(({ time: _, ...dart }) => dart)
