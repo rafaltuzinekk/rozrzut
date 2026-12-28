@@ -12,6 +12,8 @@ declare global {
 test.beforeEach(async ({ page }) => {
   await page.goto(`http://localhost:${BOARD_PORT}/rozrzut/tests/board.html`)
   await expect(page.locator('.hit').first()).toBeAttached()
+  // Nad tarczą są przyciski z tekstem, więc po wczytaniu czcionki tarcza się przesuwa.
+  await page.evaluate(() => document.fonts.load(`18px ${getComputedStyle(document.body).fontFamily}`, 'cała'))
 })
 
 /** Środek narysowanego znacznika na ekranie i skala w pikselach na mm: r znacznika jest w mm. */
@@ -72,11 +74,14 @@ test('dotknięcie w trakcie zbliżania zwraca punkt, który widać', async ({ pa
 })
 
 test('stuknięcie palcem daje jeden punkt', async ({ page }) => {
-  const [x, y] = await middle(page.locator('.hit').nth(1))
-  await page.touchscreen.tap(x, y)
+  // Pełny piksel z tego samego powodu co w checkMarkers.
+  const [x, y, scale] = await middle(page.locator('.hit').nth(1))
+  const [tapX, tapY] = [Math.round(x), Math.round(y)]
+  await page.touchscreen.tap(tapX, tapY)
   const points = await page.evaluate(() => window.points)
   expect(points).toHaveLength(1)
-  expect(Math.hypot(points[0][0] - 12, points[0][1] - 96)).toBeLessThan(1)
+  const expected = [12 + (tapX - x) / scale, 96 - (tapY - y) / scale]
+  expect(Math.hypot(points[0][0] - expected[0], points[0][1] - expected[1])).toBeLessThan(0.1)
 })
 
 test('przewijanie strony palcem po tarczy nie daje punktu', async ({ page, browserName }) => {

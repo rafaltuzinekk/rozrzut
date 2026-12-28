@@ -10,7 +10,12 @@ async function open(page: Page, width: number): Promise<void> {
 
 test('„ty” przy żadnej celności nie zachodzi na inny podpis', async ({ page }) => {
   await open(page, 360)
-  await page.evaluate(() => document.fonts.ready.then(() => {}))
+  // Bez czcionki aplikacji test mierzyłby zastępczą, inną na każdym systemie.
+  const fonts = await page.evaluate(async () => {
+    const font = getComputedStyle(document.querySelector('.slider-mark')!)
+    return (await document.fonts.load(`${font.fontSize} ${font.fontFamily}`, 'początkujący')).length
+  })
+  expect(fonts).toBeGreaterThan(0)
   const gaps = await page.evaluate(async () => {
     const found: [sd: number, gap: number][] = []
     for (let sd = 5; sd <= 60; sd++) {

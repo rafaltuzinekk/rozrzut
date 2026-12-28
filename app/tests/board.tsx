@@ -1,5 +1,6 @@
 // Sama tarcza do testów w przeglądarce: zbliżenie z przycisku, a dotknięcia trafiają do window.points.
 import '@fontsource-variable/sofia-sans-extra-condensed/wght.css'
+import '@fontsource-variable/sofia-sans-semi-condensed/wght.css'
 import '../src/styles.css'
 import '../src/start/start.css'
 import { type ReactNode, useState } from 'react'
