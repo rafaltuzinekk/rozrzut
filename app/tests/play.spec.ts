@@ -666,8 +666,11 @@ async function fits(page: Page, screen: (typeof SCREENS)[number]): Promise<void>
   const buttons = await page.locator('.leg-buttons button').evaluateAll((all) =>
     all.map((one) => [one.textContent, one.getBoundingClientRect().width, one.getBoundingClientRect().height]),
   )
-  expect(buttons).toEqual([['Pudło', buttons[0][1], 52], ['Cofnij', buttons[0][1], 52]])
-  expect((await page.locator('.leg-buttons').boundingBox())!.height).toBe(74)
+  const row = (await page.locator('.leg-buttons').boundingBox())!
+  expect(row.height).toBe(74)
+  // Trzy równe części rzędu. Przeglądarka układa z dokładnością do 1/64 px, więc trzecia część nie jest idealnie równa.
+  const third = expect.closeTo((row.width - 2 * 20 - 2 * 8) / 3, 1)
+  expect(buttons).toEqual(['Zmień cel', 'Pudło', 'Cofnij'].map((name) => [name, third, 52]))
   const score = (await counter(page).boundingBox())!
   const low = screen.height < 700 && screen.width < 900
   expect((await page.locator('.chances').boundingBox())!.height).toBe(low ? 44 : 118)

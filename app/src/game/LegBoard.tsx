@@ -3,6 +3,7 @@ import { Board } from '../board/Board'
 import type { Camera } from '../board/camera'
 import { useMarking } from '../board/useMarking'
 import type { Point } from '../engine/board'
+import { nearestField } from '../engine/mapGrid'
 import { spreadAt } from '../engine/profile'
 import type { Mark } from '../series/marks'
 import { profileOf } from './game'
@@ -21,11 +22,18 @@ interface LegBoardProps {
   /** Gracz wybrał całą tarczę. W podejściu rywala widać ją zawsze. */
   whole: boolean
   onMark: ((mark: Mark) => void) | null
+  /** Trwa zmiana celu: widać całą tarczę, a dotknięcie wybiera pole zamiast zapisać lotkę. */
+  onChoose: ((name: string) => void) | null
 }
 
 /** Tarcza lega: cel, rozrzut i trafienia tego, kto rzuca. */
-export function LegBoard({ leg, visit: { side, darts, view }, whole, onMark }: LegBoardProps) {
-  const { loupe, ...touch } = useMarking(onMark)
+export function LegBoard({ leg, visit: { side, darts, view }, whole, onMark, onChoose }: LegBoardProps) {
+  const { loupe, ...marking } = useMarking(onChoose ? null : onMark)
+  const chooseAt = (point: Point) => {
+    const name = nearestField(point)
+    if (name) onChoose?.(name)
+  }
+  const touch = onChoose ? { onPoint: chooseAt } : marking
   const rival = side === 'rival'
   const [target, next] = view?.route ?? []
   const aim = target?.point
@@ -41,13 +49,15 @@ export function LegBoard({ leg, visit: { side, darts, view }, whole, onMark }: L
   const goal = target ? `, cel ${target.name}` : ''
   const label = rival
     ? `Tarcza. ${throwsWords(leg.rival)}${goal}.`
-    : `Tarcza${goal}. Przytrzymaj palec, żeby zobaczyć lupę. Lotka zapisze się, gdy puścisz.`
+    : onChoose
+      ? `Tarcza${goal}. Dotknij pola, w które celujesz.`
+      : `Tarcza${goal}. Przytrzymaj palec, żeby zobaczyć lupę. Lotka zapisze się, gdy puścisz.`
   return (
     <>
       <Board
         label={label}
         size={SIZE}
-        camera={rival || whole || !focus ? WHOLE : closeTo(focus)}
+        camera={rival || whole || onChoose || !focus ? WHOLE : closeTo(focus)}
         rim="edge"
         aim={aim}
         spread={spread}

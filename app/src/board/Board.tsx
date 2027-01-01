@@ -116,8 +116,10 @@ export function Board({
     return point
   }
   const release = (event: PointerEvent<SVGSVGElement>) => {
+    // Gdy pod palcem zapis lotek zmienił się w wybór celu albo odwrotnie, dotknięcie nic nie znaczy.
+    const holding = Boolean(pressed.current?.onHold)
     const point = lift(event)
-    if (point) onPoint?.(point)
+    if (point && holding === Boolean(onHold)) onPoint?.(point)
   }
 
   return (

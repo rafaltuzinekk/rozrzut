@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import type { LegView } from '../engine/legEngine'
+import type { AimChoice, LegView } from '../engine/legEngine'
 import { exampleLeg } from './exampleLeg'
 import type { StoredLeg } from './legs'
-import { balanceWords, legWords, planBWords, replaceQuestion, rivalName, shares, throwsWords, unreadyWords, wayWords } from './words'
+import { aimTiles, balanceWords, gainWords, legWords, planBWords, replaceQuestion, rivalName, shares, throwsWords, unreadyWords, wayWords } from './words'
 
 const aim = (name: string) => ({ name, point: [0, 0] as const })
 const view = (change: Partial<Omit<LegView, 'route' | 'planB'>> & { route?: string[]; planB?: [number, string][] }): LegView => ({
@@ -37,6 +37,41 @@ describe('tekst obok drogi', () => {
     expect(wayWords(view({ finish: 0.111 }), 'rival', 30)).toEqual({ value: '11,1%', label: 'szansa na zejście' })
     expect(wayWords(view({ leaves: 32 }), 'rival', 30)).toEqual({ value: 'Ustawia 32', label: 'na następne podejście' })
     expect(wayWords(view({ leaves: 16, endsInBust: true }), 'rival', 30)).toEqual({ value: 'Wraca do 16', label: 'celowy „bust”' })
+  })
+})
+
+describe('zmiana celu', () => {
+  it('różnica szansy ma znak, a poniżej 0,05 punktu jej nie ma', () => {
+    expect([-0.0009, 0.0185, -0.123, 0.0005, -0.0005].map(gainWords)).toEqual(['−0,1 pp', '+1,9 pp', '−12,3 pp', '+0,1 pp', '−0,1 pp'])
+    expect([0, 0.00049, -0.00049].map(gainWords)).toEqual(['bez różnicy', 'bez różnicy', 'bez różnicy'])
+  })
+
+  it('obok drogi najpierw jest pole programu i różnica, także powyżej 170 i przy szansie na zejście', () => {
+    const instead = { name: 'T19', gain: -0.001 }
+    const expected = { value: 'zamiast T19', label: '−0,1 pp szansy', rest: ' na lega' }
+    for (const change of [{ leaves: null }, { finish: 0.2 }, { leaves: 16, endsInBust: true }]) {
+      expect(wayWords(view({ ...change, instead }), 'player', 30)).toEqual(expected)
+    }
+    expect(wayWords(view({ instead: { name: 'S16', gain: 0 } }), 'player', 30)).toEqual({ value: 'zamiast S16', label: 'bez różnicy' })
+  })
+
+  const list: AimChoice[] = ['T7', 'T16', 'T20', 'T14', 'T11', 'D3', 'S1'].map((name, i) => ({ name, gain: -0.001 * (i + 1) }))
+  const tiles = (now: LegView, choices: AimChoice[] | null) =>
+    aimTiles(now, choices).map((tile) => tile && `${tile.name} ${tile.note}${tile.chosen ? ' *' : ''}`)
+
+  it('pierwsze jest pole programu, a za nim pięć następnych', () => {
+    expect(tiles(view({ route: ['T19'] }), list)).toEqual(['T19 zalecany *', 'T7 −0,1 pp', 'T16 −0,2 pp', 'T20 −0,3 pp', 'T14 −0,4 pp', 'T11 −0,5 pp'])
+  })
+
+  it('obecny cel jest na swoim miejscu, a spoza szóstki na ostatnim', () => {
+    const chosen = (name: string, gain: number) => view({ route: [name, 'D20'], instead: { name: 'T19', gain } })
+    expect(tiles(chosen('T20', -0.003), list)).toEqual(['T19 zalecany', 'T7 −0,1 pp', 'T16 −0,2 pp', 'T20 −0,3 pp *', 'T14 −0,4 pp', 'T11 −0,5 pp'])
+    expect(tiles(chosen('S1', -0.007), list)).toEqual(['T19 zalecany', 'T7 −0,1 pp', 'T16 −0,2 pp', 'T20 −0,3 pp', 'T14 −0,4 pp', 'S1 −0,7 pp *'])
+  })
+
+  it('zanim przyjdzie lista, widać pole programu i obecny cel', () => {
+    expect(tiles(view({ route: ['T19'] }), null)).toEqual(['T19 zalecany *', null, null, null, null, null])
+    expect(tiles(view({ route: ['T20'], instead: { name: 'T19', gain: -0.003 } }), null)).toEqual(['T19 zalecany', null, null, null, null, 'T20 −0,3 pp *'])
   })
 })
 

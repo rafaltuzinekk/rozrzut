@@ -5,6 +5,7 @@ import { saveChoice, savedChoice } from '../history'
 import { type Mark, OFF_BOARD, segmentName } from '../series/marks'
 import { Problem } from '../series/Problem'
 import { useSaving } from '../series/saving'
+import { AimPicker } from './AimPicker'
 import { LEG_CHART, legChart } from './charts'
 import { LegBoard } from './LegBoard'
 import { balance, type Rival, type StoredLeg } from './legs'
@@ -32,6 +33,14 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
   const [whole, setWhole] = useState(() => savedChoice() === WHOLE)
   const mark = useCallback((placed: Mark) => void turns.mark(placed), [turns])
   useEffect(() => keepScreenOn(), [])
+  /** Leg, dla którego otwarto zmianę celu. Każda zmiana lega i awaria obliczeń ją zamyka. */
+  const [choosingFor, setChoosingFor] = useState<StoredLeg | null>(null)
+  const choosing = choosingFor === leg && accepts
+  if (choosingFor && !choosing) setChoosingFor(null)
+  const choose = (name: string) => {
+    turns.choose(name)
+    setChoosingFor(null)
+  }
 
   const mine = visit.side === 'player'
   const { rival } = leg
@@ -61,31 +70,42 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
       )}
       <div className="leg-board">
         <div className="leg-board-face" inert={slow}>
-          <LegBoard leg={leg} visit={visit} whole={whole} onMark={accepts ? mark : null} />
+          <LegBoard leg={leg} visit={visit} whole={whole} onMark={accepts ? mark : null} onChoose={choosing ? choose : null} />
         </div>
         <BackArrow />
-        <button type="button" className="corner" onClick={mine ? zoom : turns.skip}>
-          {!mine ? 'Pomiń' : whole ? 'Zbliżenie' : 'Cała tarcza'}
-        </button>
+        {!choosing && (
+          <button type="button" className="corner" onClick={mine ? zoom : turns.skip}>
+            {!mine ? 'Pomiń' : whole ? 'Zbliżenie' : 'Cała tarcza'}
+          </button>
+        )}
       </div>
       <Way view={visit.view} side={visit.side} average={average(position, 'player')} waiting={status !== 'failed'} />
       <div className="leg-scores">
         {panel('rival', rivalName(rival))}
         {panel('player', 'Ty')}
       </div>
-      <Chances chances={chances} rival={rival} />
-      <div className="plan-b">
-        {mine && visit.view && <PlanB view={visit.view} />}
-        {!mine && <span>{throwsWords(rival)}</span>}
-      </div>
-      <div className="leg-buttons">
-        <button type="button" className="button" disabled={!accepts || slow} onClick={() => mark(OFF_BOARD)}>
-          Pudło
-        </button>
-        <button type="button" className="button button-undo" disabled={!canUndo || slow} onClick={() => void turns.undo()}>
-          Cofnij
-        </button>
-      </div>
+      {choosing && visit.view ? (
+        <AimPicker view={visit.view} choices={turns.choices} onChoose={choose} onCancel={() => setChoosingFor(null)} />
+      ) : (
+        <>
+          <Chances chances={chances} rival={rival} />
+          <div className="plan-b">
+            {mine && visit.view && <PlanB view={visit.view} />}
+            {!mine && <span>{throwsWords(rival)}</span>}
+          </div>
+          <div className="leg-buttons">
+            <button type="button" className="button" disabled={!accepts || slow} onClick={() => setChoosingFor(leg)}>
+              Zmień cel
+            </button>
+            <button type="button" className="button" disabled={!accepts || slow} onClick={() => mark(OFF_BOARD)}>
+              Pudło
+            </button>
+            <button type="button" className="button button-undo" disabled={!canUndo || slow} onClick={() => void turns.undo()}>
+              Cofnij
+            </button>
+          </div>
+        </>
+      )}
     </main>
   )
 }
@@ -180,6 +200,7 @@ function Way({ view, side, average, waiting }: WayProps) {
           <p>
             <b>{words.value}</b>
             {words.label}
+            {words.rest && <span className="way-rest">{words.rest}</span>}
           </p>
         )}
       </>

@@ -1,6 +1,6 @@
 // Napisy ekranów gry.
 
-import type { LegView } from '../engine/legEngine'
+import type { AimChoice, LegView } from '../engine/legEngine'
 import { STAGES } from '../engine/estimate'
 import { missingWords, NO_SPREAD, percent, tooNarrow } from '../profile/words'
 import { dayOf } from '../series/words'
@@ -55,12 +55,51 @@ export function shares(chance: number): [player: string, rival: string] {
 interface WayWords {
   value: string
   label: string
+  /** Koniec napisu, który przy trzech polach drogi na wąskim ekranie słyszy tylko czytnik. */
+  rest?: string
+}
+
+const NO_GAIN = 'bez różnicy'
+
+/** Różnica szansy na lega w punktach procentowych. */
+export function gainWords(gain: number): string {
+  const tenths = Math.round(1000 * Math.abs(gain))
+  return tenths ? `${gain < 0 ? '−' : '+'}${points(tenths / 10)} pp` : NO_GAIN
+}
+
+export interface AimTile {
+  name: string
+  note: string
+  /** Obecny cel. */
+  chosen: boolean
+}
+
+const TILES = 6
+
+/**
+ * Pola do wyboru: pole programu i następne od największej szansy. Obecny cel spoza szóstki zajmuje ostatnie miejsce.
+ * null to puste miejsce, dopóki lista się liczy.
+ */
+export function aimTiles({ route: [{ name: current }], instead }: LegView, choices: readonly AimChoice[] | null): (AimTile | null)[] {
+  const others = (choices ?? []).slice(0, TILES - 1)
+  const tiles: (AimTile | null)[] = [
+    { name: instead?.name ?? current, note: 'zalecany', chosen: !instead },
+    ...others.map(({ name, gain }) => ({ name, note: gainWords(gain), chosen: name === current })),
+  ]
+  while (tiles.length < TILES) tiles.push(null)
+  if (instead && !tiles.some((tile) => tile?.chosen)) tiles[TILES - 1] = { name: current, note: gainWords(instead.gain), chosen: true }
+  return tiles
 }
 
 const NO_CHANCE = percent(0)
 
 /** Tekst obok drogi. average to średnia gracza w tym legu. null: nic do powiedzenia. */
-export function wayWords({ finish, leaves, endsInBust }: LegView, side: Side, average: number | null): WayWords | null {
+export function wayWords({ finish, leaves, endsInBust, instead }: LegView, side: Side, average: number | null): WayWords | null {
+  if (instead) {
+    const value = `zamiast ${instead.name}`
+    const gain = gainWords(instead.gain)
+    return gain === NO_GAIN ? { value, label: gain } : { value, label: `${gain} szansy`, rest: ' na lega' }
+  }
   const mine = side === 'player'
   if (leaves === null) return mine && average !== null ? { value: points(average), label: 'średnia w tym legu' } : null
   const chance = percent(finish)
