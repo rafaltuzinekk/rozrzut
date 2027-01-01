@@ -25,10 +25,17 @@ export function bestVisit(course: Course, side: Side): number | null {
   return visits.size ? Math.max(...[...visits].map((visit) => visitPoints(course, side, visit))) : null
 }
 
-/** Punkty z ostatniego skończonego podejścia tej strony. null, gdy go nie ma. */
-export function lastVisit(course: Course, side: Side): number | 'bust' | null {
+export interface LastVisit {
+  /** Trafione pola, po „bust” czasem mniej niż trzy. */
+  segments: string[]
+  points: number | 'bust'
+}
+
+/** Ostatnie skończone podejście tej strony. null, gdy go nie ma. darts to wszystkie lotki lega. */
+export function lastVisit(course: Course, darts: readonly { segment: string }[], side: Side): LastVisit | null {
   const running = course.side === side && !course.winner ? course.visit : null
   const last = course.steps.findLast((step) => step.side === side && step.visit !== running)
   if (!last) return null
-  return last.bust ? 'bust' : visitPoints(course, side, last.visit)
+  const own = darts.filter((_, i) => course.steps[i].side === side && course.steps[i].visit === last.visit)
+  return { segments: own.map(({ segment }) => segment), points: last.bust ? 'bust' : visitPoints(course, side, last.visit) }
 }

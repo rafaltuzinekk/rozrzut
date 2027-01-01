@@ -6,8 +6,12 @@ import { average, bestVisit, lastVisit } from './stats'
 
 const after = (count?: number) => courseOf(exampleLeg(count))
 /** Przebieg, w którym lotki drugiej strony to same pudła. */
-const alone = (...visits: string[][]) =>
-  followLeg('player', visits.flatMap((visit, i) => (i < visits.length - 1 ? [...visit, '0', '0', '0'] : visit)))
+const alone = (...visits: string[][]) => followLeg('player', aloneSegments(...visits))
+const aloneSegments = (...visits: string[][]) =>
+  visits.flatMap((visit, i) => (i < visits.length - 1 ? [...visit, '0', '0', '0'] : visit))
+/** Poprzednie podejście w legu, w którym lotki drugiej strony to same pudła. */
+const lastAlone = (side: Side, ...visits: string[][]) =>
+  lastVisit(alone(...visits), aloneSegments(...visits).map((segment) => ({ segment })), side)
 
 describe('średnia z 3 lotek', () => {
   it('to punkty zdobyte w legu na lotkę razy 3, także w środku podejścia', () => {
@@ -38,23 +42,32 @@ describe('podejścia', () => {
     expect(bestVisit(alone(['T20', 'T20', 'T20'], ['T20', 'T20', 'T20'], ['T20', 'T20', 'T20']), 'player')).toBe(180)
   })
 
-  it.each<[number, Side, number | null]>([
-    [0, 'player', null],
+  it.each<[number, Side, number | null, string]>([
+    [0, 'player', null, ''],
     // Pierwsze podejście jeszcze trwa.
-    [2, 'player', null],
-    [3, 'player', 45],
-    [25, 'rival', 33],
-    [58, 'player', 47],
-    [66, 'rival', 0],
+    [2, 'player', null, ''],
+    [3, 'player', 45, 'S19 S7 S19'],
+    [24, 'rival', 33, 'S7 S7 S19'],
+    [25, 'rival', 33, 'S7 S7 S19'],
+    [26, 'rival', 33, 'S7 S7 S19'],
+    // Gracz skończył podejście i rzuca Duch, więc jego poprzednie jest dalej to samo.
+    [27, 'rival', 33, 'S7 S7 S19'],
+    [58, 'player', 47, 'T3 S19 S19'],
+    [66, 'rival', 0, '0 0 0'],
     // Trzecia lotka podejścia zamyka je od razu.
-    [66, 'player', 57],
-  ])('poprzednie po %i lotkach, strona %s: %s', (count, side, points) => {
-    expect(lastVisit(after(count), side)).toBe(points)
+    [66, 'player', 57, 'S19 S19 S19'],
+  ])('poprzednie po %i lotkach, strona %s: %s, %s', (count, side, points, segments) => {
+    const last = lastVisit(after(count), exampleLeg(count).darts, side)
+    expect(last).toEqual(points === null ? null : { points, segments: segments.split(' ') })
   })
 
-  it('po „bust” zamiast punktów jest „bust”', () => {
-    const course = alone(['T20', 'T20', 'T20'], ['T20', 'T20', 'T20'], ['T20', 'T20', 'T20'])
-    expect(lastVisit(course, 'player')).toBe('bust')
-    expect(lastVisit(course, 'rival')).toBe(0)
+  it('po „bust” zamiast punktów jest „bust” i tylko rzucone lotki', () => {
+    const visit = ['T20', 'T20', 'T20']
+    expect(lastAlone('player', visit, visit, visit)).toEqual({ points: 'bust', segments: visit })
+    expect(lastAlone('rival', visit, visit, visit)).toEqual({ points: 0, segments: ['0', '0', '0'] })
+    // Zostaje 60.
+    const before = [visit, visit, ['T20', 'S20', 'S1']]
+    expect(lastAlone('player', ...before, ['T19', 'T20'])).toEqual({ points: 'bust', segments: ['T19', 'T20'] })
+    expect(lastAlone('player', ...before, ['S20', 'S20', 'S19'], ['T20'])).toEqual({ points: 'bust', segments: ['T20'] })
   })
 })

@@ -1,6 +1,9 @@
 import { expect, type Page } from '@playwright/test'
+import { BOARD_PORT } from '../playwright.config'
 import { segmentAt } from '../src/engine/board'
+import { exampleLeg } from '../src/game/exampleLeg'
 import type { LegDart, StoredLeg } from '../src/game/legs'
+import type * as LegCases from '../src/legCases'
 import { button, patterned, type Saved, seriesWith } from './seriesHelpers'
 
 export const TODAY = '2026-12-27T17:00:00.000Z'
@@ -38,6 +41,16 @@ export function legWith(segments: string, { sd = 25, seed = 7, over = false, ...
     ...rest,
   }
   return over ? leg : { ...leg, open: 1 }
+}
+
+/** Leg z wzoru ekranów: ziarno 267 i profil autora, więc następne lotki Ducha są takie jak na wzorze. */
+export async function authorLeg(page: Page, count: number): Promise<StoredLeg> {
+  await page.goto(`http://localhost:${BOARD_PORT}/rozrzut/tests/board.html`)
+  const profile = await page.evaluate(async (path) => {
+    const { PLAYERS }: typeof LegCases = await import(/* @vite-ignore */ path)
+    return PLAYERS.author
+  }, '/rozrzut/src/legCases.ts')
+  return { ...exampleLeg(count, profile), id: 'leg' }
 }
 
 /** Wkłada serie i legi do bazy i otwiera ekran. */

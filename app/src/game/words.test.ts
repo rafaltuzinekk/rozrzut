@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { LegView } from '../engine/legEngine'
 import { exampleLeg } from './exampleLeg'
 import type { StoredLeg } from './legs'
-import { balanceWords, lastWords, legWords, planBWords, replaceQuestion, rivalName, shares, throwsWords, unreadyWords, wayWords } from './words'
+import { balanceWords, legWords, planBWords, replaceQuestion, rivalName, shares, throwsWords, unreadyWords, wayWords } from './words'
 
 const aim = (name: string) => ({ name, point: [0, 0] as const })
 const view = (change: Partial<Omit<LegView, 'route' | 'planB'>> & { route?: string[]; planB?: [number, string][] }): LegView => ({
@@ -78,10 +78,6 @@ describe('rywal i leg', () => {
     expect(balanceWords(leg, new Date(2026, 11, 27, 23, 59))).toBe('Dziś z Duchem')
     expect(balanceWords(leg, new Date(2026, 11, 28, 0, 5))).toBe('27 grudnia z Duchem')
     expect(balanceWords({ ...leg, rival: level.rival }, start)).toBe('Dziś z rywalem')
-  })
-
-  it('poprzednie podejście', () => {
-    expect([lastWords(33), lastWords(0), lastWords('bust'), lastWords(null)]).toEqual(['ostatnio 33', 'ostatnio 0', 'ostatnio „bust”', ''])
   })
 
   it('szanse obu stron sumują się do 100%', () => {

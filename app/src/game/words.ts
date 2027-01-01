@@ -46,9 +46,6 @@ export function balanceWords({ start, rival }: StoredLeg, now: Date): string {
   return `${today ? 'Dziś' : dayOf(start, now)} z ${NAMES[rival.kind].with}`
 }
 
-export const lastWords = (last: number | 'bust' | null) =>
-  last === null ? '' : `ostatnio ${last === 'bust' ? '„bust”' : last}`
-
 /** Szansa gracza i rywala w pełnych procentach. Razem zawsze 100%. */
 export function shares(chance: number): [player: string, rival: string] {
   const own = Math.round(100 * chance)

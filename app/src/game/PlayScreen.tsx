@@ -9,10 +9,10 @@ import { LEG_CHART, legChart } from './charts'
 import { LegBoard } from './LegBoard'
 import { balance, type Rival, type StoredLeg } from './legs'
 import type { Course, Side } from './rules'
-import { average, lastVisit } from './stats'
+import { average, type LastVisit, lastVisit } from './stats'
 import type { Picture, ShownVisit, Turns } from './turns'
 import { keepScreenOn } from './wakeLock'
-import { lastWords, planBWords, rivalName, shares, throwsWords, wayWords } from './words'
+import { planBWords, rivalName, shares, throwsWords, wayWords } from './words'
 
 /** Wybór „Cała tarcza” zapisany w historii. Nowy leg to nowy wpis, więc zaczyna od zbliżenia. */
 const WHOLE = 'cała tarcza'
@@ -40,6 +40,16 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
     saveChoice(whole ? '' : WHOLE)
     setWhole(!whole)
   }
+  const panel = (side: Side, name: string) => (
+    <ScorePanel
+      side={side}
+      name={name}
+      won={won[side]}
+      score={scores[side]}
+      inHand={visit.side === side ? visit.inHand : null}
+      last={lastVisit(position, leg.darts, side)}
+    />
+  )
   return (
     <main className="play">
       {status === 'failed' && (
@@ -55,22 +65,10 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
         </button>
       </div>
       <Way view={visit.view} side={visit.side} average={average(position, 'player')} waiting={status !== 'failed'} />
-      <section className={mine ? 'rival-row' : 'rival-row rival-throws'} aria-label={rivalName(rival)}>
-        <span>{rivalName(rival)}</span>
-        <b className="won">{won.rival}</b>
-        {mine ? <span className="last">{lastWords(lastVisit(position, 'rival'))}</span> : <Pips inHand={visit.inHand} />}
-        <b className="rival-score">{scores.rival}</b>
-      </section>
-      <section className="counter" aria-label="Ty">
-        <div className="counter-player">
-          <strong>Ty</strong>
-          <b className="won">{won.player}</b>
-          {mine ? <Pips inHand={visit.inHand} /> : <span className="last">{lastWords(lastVisit(position, 'player'))}</span>}
-        </div>
-        <b className="counter-score" aria-live="polite">
-          {scores.player}
-        </b>
-      </section>
+      <div className="leg-scores">
+        {panel('rival', rivalName(rival))}
+        {panel('player', 'Ty')}
+      </div>
       <Chances chances={chances} rival={rival} />
       <div className="plan-b">
         {mine && visit.view && <PlanB view={visit.view} />}
@@ -90,6 +88,46 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
         </button>
       </div>
     </main>
+  )
+}
+
+interface ScorePanelProps {
+  side: Side
+  name: string
+  /** Legi wygrane tego dnia. */
+  won: number
+  score: number
+  /** Lotki w ręce tego, kto rzuca. null: rzuca druga strona, więc panel jest mały i ma poprzednie podejście. */
+  inHand: number | null
+  last: LastVisit | null
+}
+
+function ScorePanel({ side, name, won, score, inHand, last }: ScorePanelProps) {
+  const own = side === 'player' ? 'counter' : 'rival'
+  const throws = inHand !== null
+  return (
+    <section className={`panel ${side === 'player' ? 'counter' : 'rival-row'} ${throws ? `panel-throws ${own}-throws` : ''}`} aria-label={name}>
+      <div className="panel-player">
+        <strong>{name}</strong>
+        <span className="legs">
+          legi <b className="won">{won}</b>
+        </span>
+        {throws && <Pips inHand={inHand} />}
+      </div>
+      {!throws && last && (
+        <div className="last-visit">
+          <ol aria-label="Poprzednie podejście">
+            {[0, 1, 2].map((i) => (
+              <li key={i}>{last.segments[i] && segmentName(last.segments[i])}</li>
+            ))}
+          </ol>
+          <b className={last.points === 'bust' ? 'bust' : undefined}>{last.points}</b>
+        </div>
+      )}
+      <b className={`panel-score ${own}-score`} aria-live={side === 'player' ? 'polite' : undefined}>
+        {score}
+      </b>
+    </section>
   )
 }
 
