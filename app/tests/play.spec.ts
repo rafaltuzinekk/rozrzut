@@ -14,7 +14,7 @@ import {
   stopClock,
   tap,
 } from './legHelpers'
-import { button, checkLayout, link, SCREENS } from './seriesHelpers'
+import { button, checkLayout, link, moves, SCREENS, slide } from './seriesHelpers'
 
 test.setTimeout(90_000)
 
@@ -76,6 +76,40 @@ test('cały leg od 501 do zera dotknięciami: w zbliżeniu i na całej tarczy', 
   await button(page, 'Cofnij').click()
   await expect(counter(page)).toHaveText('36')
   expect((await savedLegs(page))[0].open).toBe(1)
+})
+
+test('lupa w legu stoi w rogu, gdy palec przechodzi przez środek, i jest nad przyciskami', async ({ page }) => {
+  await page.setViewportSize({ width: 393, height: 793 })
+  await put(page, { legs: [legWith('')] }, '#leg/leg')
+  await expect(button(page, 'Pudło')).toBeEnabled(COMPUTING)
+  await settled(page)
+  const [left, right] = [[4, 4], [239, 4]]
+  await page.mouse.move(230, 150)
+  await page.mouse.down()
+  const across = [...(await slide(page, 230, 186, 150)), ...(await slide(page, 190, 206, 150))]
+  expect(moves(across)).toEqual([left])
+  expect(new Set(across.map(({ center }) => center)).size, 'wnętrze zmienia się przy każdym ruchu').toBe(12)
+  /** Co widać na środku przycisku: lupa przepuszcza dotknięcia, więc na chwilę je przyjmuje. */
+  const covers = (name: string) =>
+    button(page, name).evaluate((element) => {
+      const loupe = document.querySelector<HTMLElement>('.loupe')!
+      const { left, top, width, height } = element.getBoundingClientRect()
+      loupe.style.pointerEvents = 'auto'
+      const shown = document.elementFromPoint(left + width / 2, top + height / 2)
+      loupe.style.pointerEvents = ''
+      return loupe.contains(shown)
+    })
+  expect(await covers('Wstecz')).toBe(true)
+  expect(moves(await slide(page, 202, 90, 150))).toEqual([left, right])
+  expect(await covers('Cała tarcza')).toBe(true)
+  const back = await slide(page, 94, 206, 150)
+  expect(moves(back), 'po powrocie na środek zostaje').toEqual([right])
+  await page.mouse.up()
+  await expect(thrown(page).first()).not.toBeEmpty()
+  const [x, y, width] = back.at(-1)!.center.split(' ').map(Number)
+  const [dart, ...others] = await savedDarts(page)
+  expect(others).toEqual([])
+  expect([dart.x, dart.y]).toEqual([expect.closeTo(x + width / 2, 6), expect.closeTo(-(y + width / 2), 6)])
 })
 
 test('podejście rywala: rzuca sam co 0,9 s, a potem wraca cel gracza', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { expect, type Page, test } from '@playwright/test'
 import { BOARD_PORT } from '../playwright.config'
+import { moves, slide } from './seriesHelpers'
 
 // Tarcza serii z lupą, na stronie tests/board.html?seria.
 test.beforeEach(async ({ page }) => {
@@ -23,7 +24,7 @@ const inLoupe = async (page: Page) => {
   return [x + width / 2, -(y + width / 2)]
 }
 
-test('lupa idzie za palcem, a puszczenie zapisuje dokładnie ten punkt, który pokazuje', async ({ page }) => {
+test('wnętrze lupy idzie za palcem, a puszczenie zapisuje dokładnie ten punkt, który pokazuje', async ({ page }) => {
   await page.mouse.move(...(await onScreen(page, 60, -40)))
   await page.mouse.down()
   await expect(loupe(page)).toHaveText('S15')
@@ -39,6 +40,60 @@ test('lupa idzie za palcem, a puszczenie zapisuje dokładnie ten punkt, który p
   expect(point[1]).toBeCloseTo(shown[1], 6)
   expect(Math.hypot(point[0], point[1] - 103)).toBeLessThan(1)
   expect(point.map((value) => Math.round(value * 10) / 10)).toEqual(point)
+})
+
+/** Lupa przy tarczy o szerokości 390 px, która zaczyna się 200 px od góry. */
+const [LEFT, RIGHT] = [[4, 100], [236, 100]]
+const place = async (page: Page) => {
+  const { x, y } = (await loupe(page).boundingBox())!
+  return [x, y]
+}
+
+test('lupa stoi w rogu nad tarczą, a po podejściu palca raz przechodzi na drugą stronę', async ({ page }) => {
+  await page.mouse.move(230, 290)
+  await page.mouse.down()
+  const across = [...(await slide(page, 230, 186, 290)), ...(await slide(page, 190, 206, 290))]
+  expect(moves(across)).toEqual([LEFT])
+  expect(new Set(across.map(({ center }) => center)).size, 'wnętrze zmienia się przy każdym ruchu').toBe(12)
+  expect(moves(await slide(page, 202, 90, 290))).toEqual([LEFT, RIGHT])
+  expect(moves(await slide(page, 94, 206, 290)), 'po powrocie na środek zostaje').toEqual([RIGHT])
+  const shown = await inLoupe(page)
+  await page.mouse.up()
+  const [point] = await points(page)
+  expect(point[0]).toBeCloseTo(shown[0], 6)
+  expect(point[1]).toBeCloseTo(shown[1], 6)
+})
+
+test('po puszczeniu i po przerwanym geście lupa znów zaczyna od lewej', async ({ page }) => {
+  await page.locator('.board').evaluate((board) => {
+    board.addEventListener('pointerdown', (event) => {
+      board.setAttribute('data-pointer', String((event as PointerEvent).pointerId))
+    })
+  })
+  const toTheRight = async () => {
+    await page.mouse.move(195, 290)
+    await page.mouse.down()
+    await expect.poll(() => place(page)).toEqual(LEFT)
+    await page.mouse.move(120, 290)
+    await page.mouse.move(195, 290)
+    await expect.poll(() => place(page)).toEqual(RIGHT)
+  }
+  await toTheRight()
+  await page.mouse.up()
+  expect(await points(page)).toHaveLength(1)
+
+  await toTheRight()
+  await page.locator('.board').evaluate((board) => {
+    const pointerId = Number(board.getAttribute('data-pointer'))
+    board.dispatchEvent(new PointerEvent('pointercancel', { pointerId, isPrimary: true, bubbles: true }))
+  })
+  await expect(loupe(page)).toHaveCount(0)
+  await page.mouse.up()
+  expect(await points(page), 'przerwany gest nic nie zapisuje').toHaveLength(1)
+
+  await toTheRight()
+  await page.mouse.up()
+  expect(await points(page)).toHaveLength(2)
 })
 
 test('zapisuje się punkt z lupy, nawet gdy palec przesunie się przy odrywaniu', async ({ page }) => {
@@ -84,15 +139,20 @@ test('obrzeże sięga prawdziwej krawędzi i mieści się na ekranie telefonu', 
   }
 })
 
+type Finger = { x: number; y: number; id: number }
+/** Prawdziwy dotyk, tylko w Chromium. */
+async function touching(page: Page) {
+  const devtools = await page.context().newCDPSession(page)
+  return (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', touchPoints: Finger[]) =>
+    devtools.send('Input.dispatchTouchEvent', { type, touchPoints })
+}
+
 test('palec: przesuwanie nie przewija strony, drugi palec i przerwany gest nic nie zapisują', async ({
   page,
   browserName,
 }) => {
   test.skip(browserName !== 'chromium', 'gesty palcami da się wykonać tylko w Chromium')
-  const devtools = await page.context().newCDPSession(page)
-  type Finger = { x: number; y: number; id: number }
-  const touch = (type: 'touchStart' | 'touchMove' | 'touchEnd' | 'touchCancel', touchPoints: Finger[]) =>
-    devtools.send('Input.dispatchTouchEvent', { type, touchPoints })
+  const touch = await touching(page)
   const [x, y] = await onScreen(page, 0, -60)
   await touch('touchStart', [{ x, y, id: 1 }])
   for (let step = 1; step <= 8; step++) await touch('touchMove', [{ x, y: y - 17 * step, id: 1 }])
@@ -113,4 +173,32 @@ test('palec: przesuwanie nie przewija strony, drugi palec i przerwany gest nic n
   await touch('touchCancel', [])
   await expect(loupe(page)).toHaveCount(0)
   expect(await points(page)).toHaveLength(1)
+})
+
+test('palec: lupa zapomina stronę po puszczeniu, przerwaniu i geście z drugim palcem', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'gesty palcami da się wykonać tylko w Chromium')
+  const touch = await touching(page)
+  const [first, second] = [{ x: 195, y: 290, id: 1 }, { x: 320, y: 420, id: 2 }]
+  let saved = 0
+  for (const [fingers, end] of [[1, 'touchEnd'], [1, 'touchCancel'], [2, 'touchEnd'], [2, 'touchCancel']] as const) {
+    await test.step(`palce: ${fingers}, ${end}`, async () => {
+      await touch('touchStart', [first])
+      await expect.poll(() => place(page)).toEqual(LEFT)
+      await touch('touchMove', [{ ...first, x: 120 }])
+      await touch('touchMove', [first])
+      await expect.poll(() => place(page)).toEqual(RIGHT)
+      if (fingers === 2) {
+        await touch('touchStart', [first, second])
+        await touch('touchMove', [first, { ...second, x: 90, y: 250 }])
+        expect(await place(page), 'lupa zostaje przy pierwszym palcu').toEqual(RIGHT)
+      }
+      await touch(end, [])
+      await expect(loupe(page)).toHaveCount(0)
+      if (end === 'touchEnd') saved += 1
+      expect(await points(page)).toHaveLength(saved)
+    })
+  }
+  await touch('touchStart', [first])
+  await expect.poll(() => place(page)).toEqual(LEFT)
+  await touch('touchEnd', [])
 })

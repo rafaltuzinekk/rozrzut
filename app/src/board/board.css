@@ -108,10 +108,10 @@
   fill: var(--soft);
 }
 
-/* Lupa stoi nad palcem, więc nie może przejmować dotknięć. */
+/* Lupa stoi w rogu tarczy, nad strzałką i przyciskiem. Zasłania je, więc nie może przejmować dotknięć. */
 .loupe {
   position: fixed;
-  z-index: 1;
+  z-index: 4;
   width: 150px;
   pointer-events: none;
 }

@@ -22,6 +22,8 @@ export interface Held {
   point: Point
   clientX: number
   clientY: number
+  /** Rysunek tarczy na ekranie. */
+  board: DOMRect
 }
 
 interface BoardProps {
@@ -80,12 +82,13 @@ export function Board({
 
   // Transformacja, którą widać, a nie docelowa: w trakcie przejazdu obraz jest między nimi.
   const seen = () => getComputedStyle(group.current!).transform
-  const pointAt = (event: PointerEvent<SVGSVGElement>) =>
-    pointFromScreen([event.clientX, event.clientY], event.currentTarget.getBoundingClientRect(), size, new DOMMatrixReadOnly(seen()))
+  const pointAt = (event: PointerEvent<SVGSVGElement>, board = event.currentTarget.getBoundingClientRect()) =>
+    pointFromScreen([event.clientX, event.clientY], board, size, new DOMMatrixReadOnly(seen()))
   const move = (event: PointerEvent<SVGSVGElement>) => {
     if (pressed.current?.id !== event.pointerId || !pressed.current.onHold) return
-    held.current = pointAt(event)
-    pressed.current.onHold({ point: held.current, clientX: event.clientX, clientY: event.clientY })
+    const board = event.currentTarget.getBoundingClientRect()
+    held.current = pointAt(event, board)
+    pressed.current.onHold({ point: held.current, clientX: event.clientX, clientY: event.clientY, board })
   }
   const press = (event: PointerEvent<SVGSVGElement>) => {
     const first = event.isPrimary && event.button === 0

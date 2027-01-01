@@ -1,5 +1,4 @@
 import { expect, it } from 'vitest'
-import { loupePlace } from '../board/Loupe'
 import { segmentAt } from '../engine/board'
 import { formatThrows, parseThrows } from '../engine/throws'
 import { markAt, type Mark, segmentName } from './marks'
@@ -35,15 +34,4 @@ it('każdy zaznaczony punkt daje poprawny plik', () => {
 
 it('pokazuje polskie nazwy lotek bez punktów', () => {
   expect(['T20', 'DB', '0', 'X'].map(segmentName)).toEqual(['T20', 'DB', 'pudło', 'odbita'])
-})
-
-it('lupa stoi nad palcem, obok niego i w całości na ekranie', () => {
-  expect(loupePlace(100, 500, 390)).toEqual({ left: 130, top: 310 })
-  expect(loupePlace(300, 500, 390)).toEqual({ left: 120, top: 310 })
-  expect(loupePlace(200, 60, 390)).toEqual({ left: 20, top: 4 })
-  for (let x = 0; x <= 360; x += 10) {
-    const { left } = loupePlace(x, 20, 360)
-    expect(left).toBeGreaterThanOrEqual(4)
-    expect(left + 150).toBeLessThanOrEqual(356)
-  }
 })

@@ -86,6 +86,26 @@ export async function store(page: Page, series: Saved[], hash = '#serie'): Promi
   await page.reload()
 }
 
+/** Prowadzi wciśnięty palec w poziomie i po każdym kroku zwraca miejsce lupy oraz punkt tarczy w jej środku. */
+export async function slide(page: Page, from: number, to: number, y: number): Promise<{ place: [number, number]; center: string }[]> {
+  const seen: { place: [number, number]; center: string }[] = []
+  const step = Math.sign(to - from) * 4
+  for (let x = from; step > 0 ? x <= to : x >= to; x += step) {
+    await page.mouse.move(x, y)
+    seen.push(
+      await page.evaluate(async () => {
+        await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)))
+        const { left, top } = document.querySelector('.loupe')!.getBoundingClientRect()
+        return { place: [left, top] as [number, number], center: document.querySelector('.loupe svg')!.getAttribute('viewBox')! }
+      }),
+    )
+  }
+  return seen
+}
+/** Kolejne miejsca lupy, bez powtórzeń obok siebie. */
+export const moves = (seen: { place: [number, number] }[]) =>
+  seen.map(({ place }) => place).filter(([left, top], i, all) => !i || left !== all[i - 1][0] || top !== all[i - 1][1])
+
 /** Nic nie wystaje poza ekran, a każdy przycisk i link da się trafić palcem. */
 export async function checkLayout(page: Page): Promise<void> {
   const width = page.viewportSize()!.width
