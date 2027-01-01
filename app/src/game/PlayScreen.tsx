@@ -9,7 +9,7 @@ import { LEG_CHART, legChart } from './charts'
 import { LegBoard } from './LegBoard'
 import { balance, type Rival, type StoredLeg } from './legs'
 import type { Course, Side } from './rules'
-import { average, type LastVisit, lastVisit } from './stats'
+import { average, lastVisit, latestVisit, type Visit } from './stats'
 import type { Picture, ShownVisit, Turns } from './turns'
 import { keepScreenOn } from './wakeLock'
 import { planBWords, rivalName, shares, throwsWords, wayWords } from './words'
@@ -40,16 +40,20 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
     saveChoice(whole ? '' : WHOLE)
     setWhole(!whole)
   }
-  const panel = (side: Side, name: string) => (
-    <ScorePanel
-      side={side}
-      name={name}
-      won={won[side]}
-      score={scores[side]}
-      inHand={visit.side === side ? visit.inHand : null}
-      last={lastVisit(position, leg.darts, side)}
-    />
-  )
+  const running = visit.darts.length ? latestVisit(position, leg.darts) : null
+  const panel = (side: Side, name: string) => {
+    const throws = visit.side === side
+    return (
+      <ScorePanel
+        side={side}
+        name={name}
+        won={won[side]}
+        score={scores[side]}
+        inHand={throws ? visit.inHand : null}
+        visit={throws ? running : lastVisit(position, leg.darts, side)}
+      />
+    )
+  }
   return (
     <main className="play">
       {status === 'failed' && (
@@ -74,12 +78,7 @@ export function PlayScreen({ status, leg, position, visit, scores, chances, acce
         {mine && visit.view && <PlanB view={visit.view} />}
         {!mine && <span>{throwsWords(rival)}</span>}
       </div>
-      <div className={mine ? 'leg-darts' : 'leg-darts leg-darts-rival'}>
-        <ol className="thrown" aria-label="To podejście">
-          {[0, 1, 2].map((i) => (
-            <li key={i}>{visit.darts[i] && segmentName(visit.darts[i].segment)}</li>
-          ))}
-        </ol>
+      <div className="leg-buttons">
         <button type="button" className="button" disabled={!accepts || slow} onClick={() => mark(OFF_BOARD)}>
           Pudło
         </button>
@@ -97,12 +96,13 @@ interface ScorePanelProps {
   /** Legi wygrane tego dnia. */
   won: number
   score: number
-  /** Lotki w ręce tego, kto rzuca. null: rzuca druga strona, więc panel jest mały i ma poprzednie podejście. */
+  /** Lotki w ręce tego, kto rzuca. null: rzuca druga strona, więc panel jest mały. */
   inHand: number | null
-  last: LastVisit | null
+  /** W dużym panelu to podejście, a w małym poprzednie. null: jeszcze bez lotek. */
+  visit: Visit | null
 }
 
-function ScorePanel({ side, name, won, score, inHand, last }: ScorePanelProps) {
+function ScorePanel({ side, name, won, score, inHand, visit }: ScorePanelProps) {
   const own = side === 'player' ? 'counter' : 'rival'
   const throws = inHand !== null
   return (
@@ -112,16 +112,17 @@ function ScorePanel({ side, name, won, score, inHand, last }: ScorePanelProps) {
         <span className="legs">
           legi <b className="won">{won}</b>
         </span>
-        {throws && <Pips inHand={inHand} />}
+        {throws && <Thrown visit={visit} />}
       </div>
-      {!throws && last && (
+      {throws && <span className="in-hand">Lotki w ręce: {inHand}</span>}
+      {!throws && visit && (
         <div className="last-visit">
           <ol aria-label="Poprzednie podejście">
             {[0, 1, 2].map((i) => (
-              <li key={i}>{last.segments[i] && segmentName(last.segments[i])}</li>
+              <li key={i}>{visit.segments[i] && segmentName(visit.segments[i])}</li>
             ))}
           </ol>
-          <b className={last.points === 'bust' ? 'bust' : undefined}>{last.points}</b>
+          <b className={visit.points === 'bust' ? 'bust' : undefined}>{visit.points}</b>
         </div>
       )}
       <b className={`panel-score ${own}-score`} aria-live={side === 'player' ? 'polite' : undefined}>
@@ -131,14 +132,28 @@ function ScorePanel({ side, name, won, score, inHand, last }: ScorePanelProps) {
   )
 }
 
-/** Znaczniki lotek, które zostały w ręce. */
-const Pips = ({ inHand }: { inHand: number }) => (
-  <span className="pips" role="img" aria-label={`Lotki w ręce: ${inHand}`}>
-    {[3, 2, 1].map((n) => (
-      <i key={n} className={n <= inHand ? 'on' : undefined} />
-    ))}
-  </span>
-)
+/** Trwające podejście: pola wypełniają się po każdej lotce, a puste to lotki w ręce. */
+function Thrown({ visit }: { visit: Visit | null }) {
+  const segments = visit?.segments ?? []
+  const look = (i: number) => [i === segments.length - 1 && 'latest', segments[i] === '0' && 'miss'].filter(Boolean).join(' ')
+  return (
+    <>
+      <ol className="thrown" aria-label="To podejście">
+        {[0, 1, 2].map((i) => (
+          <li key={i} className={look(i)}>
+            {segments[i] && segmentName(segments[i])}
+          </li>
+        ))}
+      </ol>
+      {visit && (
+        <b className="sum">
+          {visit.points !== 'bust' && <span>razem </span>}
+          {visit.points}
+        </b>
+      )}
+    </>
+  )
+}
 
 interface WayProps {
   view: LegView | null

@@ -23,7 +23,9 @@ test.setTimeout(90_000)
 const counter = (page: Page) => page.locator('.counter-score')
 const rivalScore = (page: Page) => page.locator('.rival-score')
 const cells = (page: Page) => page.locator('.cell')
+/** Pola dużego panelu. */
 const thrown = (page: Page) => page.locator('.thrown li')
+const filled = (page: Page) => page.locator('.thrown li:not(:empty)')
 const heading = (page: Page, name: string) => page.getByRole('heading', { name })
 const savedDarts = async (page: Page) => (await savedLegs(page))[0].darts
 /** Leg z bazy, z policzoną drogą i stojącym zegarem. */
@@ -42,19 +44,23 @@ async function small(page: Page, panel: Panel, fields: string[], sum: string, sc
   await expect(page.locator(`${panel} .last-visit b`)).toHaveText(sum)
   await expect(page.locator(`${panel} .panel-score`)).toHaveText(score)
   await expect(page.locator(`${panel} .panel-score`)).toHaveCSS('font-size', '54px')
-  await expect(page.locator(`${panel} .pips`)).toHaveCount(0)
+  await expect(page.locator(`${panel} .thrown`)).toHaveCount(0)
+  await expect(page.locator(`${panel} .in-hand`)).toHaveCount(0)
 }
-/** Duży panel tego, kto rzuca: licznik i lotki w ręce. */
-async function big(page: Page, panel: Panel, score: string, inHand: number): Promise<void> {
+/** Duży panel tego, kto rzuca: licznik, trafienia z tego podejścia i ich suma, np. „razem 22”. '' to brak sumy. */
+async function big(page: Page, panel: Panel, score: string, hits: string[], sum: string): Promise<void> {
   await expect(page.locator(`${panel} .panel-score`)).toHaveText(score)
   await expect(page.locator(`${panel} .panel-score`)).toHaveCSS('font-size', '160px')
-  await expect(page.locator(`${panel} .pips .on`)).toHaveCount(inHand)
+  await expect(page.locator(`${panel} .thrown li`)).toHaveText([...hits, '', '', ''].slice(0, 3))
+  await expect(page.locator(`${panel} .thrown .latest`)).toHaveText(hits.slice(-1))
+  await expect(page.locator(`${panel} .sum`)).toHaveText(sum ? [sum] : [])
+  await expect(page.locator(`${panel} .in-hand`)).toHaveText(`Lotki w ręce: ${3 - hits.length}`)
   await expect(page.locator(`${panel} .last-visit`)).toHaveCount(0)
 }
 /** Następna lotka rywala po podanym czasie. */
 async function rivalThrows(page: Page, delay: number, thrownNow: number): Promise<void> {
   await page.clock.runFor(delay)
-  await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(thrownNow)
+  await expect(filled(page)).toHaveCount(thrownNow)
 }
 const panelsStill = (page: Page) =>
   page.locator('.leg-scores').evaluate((scores) => Promise.all(scores.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => {}))
@@ -85,6 +91,8 @@ const measure = (page: Page) =>
     }
   })
 
+const S3 = [0, -130] as const
+const S19 = [-40.2, -123.6] as const
 const T19 = [-31.8, -98] as const
 const T20 = [0, 103] as const
 const T18 = [60.5, 83.3] as const
@@ -111,7 +119,7 @@ test('cały leg od 501 do zera dotknięciami: w zbliżeniu i na całej tarczy', 
   const rival = async () => {
     await expect(button(page, 'Pomiń')).toBeVisible()
     await button(page, 'Pomiń').click()
-    await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(0)
+    await expect(filled(page)).toHaveCount(0)
   }
   await expect(cells(page)).toHaveText(['S19'])
   await visit([T19, T19, T19], [444, 387, 330])
@@ -165,30 +173,96 @@ test('lupa w legu stoi w rogu, gdy palec przechodzi przez środek, i jest nad pr
   expect([dart.x, dart.y]).toEqual([expect.closeTo(x + width / 2, 6), expect.closeTo(-(y + width / 2), 6)])
 })
 
-test('panele jak we wzorze: po 24, 60 i 66 lotkach', async ({ page }) => {
+test('panele jak we wzorze: po 24 i 66 lotkach', async ({ page }) => {
   for (const [count, check] of [
     [24, async () => {
       await small(page, '.rival-row', ['S7', 'S7', 'S19'], '33', '283')
-      await big(page, '.counter', '372', 3)
-    }],
-    [60, async () => {
-      await big(page, '.rival-row', '16', 0)
-      await small(page, '.counter', ['T3', 'S19', 'S19'], '47', '113')
+      await big(page, '.counter', '372', [], '')
     }],
     [66, async () => {
       await small(page, '.rival-row', ['pudło', 'pudło', 'pudło'], '0', '16')
-      await big(page, '.counter', '56', 3)
+      await big(page, '.counter', '56', [], '')
     }],
   ] as const) {
     await test.step(`${count} lotek`, async () => {
       // Trzy ostatnie lotki rzuca Duch w aplikacji.
       await openLegs(page, [await authorLeg(page, count - 3)])
       for (const [i, delay] of [800, 900, 900].entries()) await rivalThrows(page, delay, i + 1)
-      if (count !== 60) await page.clock.runFor(900)
+      await page.clock.runFor(900)
       await check()
       expect((await savedDarts(page)).length).toBe(count)
     })
   }
+})
+
+/** Tło i tekst pól dużego panelu. */
+const colors = (page: Page) =>
+  thrown(page).evaluateAll((all) => all.map((one) => [getComputedStyle(one).backgroundColor, getComputedStyle(one).color]))
+const [SAND, DEEP, CREAM, ROW] = ['rgb(220, 201, 166)', 'rgb(52, 8, 18)', 'rgb(243, 230, 200)', 'rgb(107, 36, 52)']
+
+test('pole gracza wypełnia się po każdej lotce, a „Cofnij” je opróżnia, po 24, 25 i 26 lotkach wzoru', async ({ page }) => {
+  await openLegs(page, [await authorLeg(page, 24)])
+  await big(page, '.counter', '372', [], '')
+  expect(await colors(page)).toEqual([[SAND, DEEP], [SAND, DEEP], [SAND, DEEP]])
+  await tap(page, ...S3)
+  await big(page, '.counter', '369', ['S3'], 'razem 3')
+  expect(await colors(page)).toEqual([[DEEP, CREAM], [SAND, DEEP], [SAND, DEEP]])
+  await expect(button(page, 'Pudło')).toBeEnabled()
+  await tap(page, ...S19)
+  await big(page, '.counter', '350', ['S3', 'S19'], 'razem 22')
+  expect(await colors(page)).toEqual([[SAND, DEEP], [DEEP, CREAM], [SAND, DEEP]])
+  await button(page, 'Cofnij').click()
+  await big(page, '.counter', '369', ['S3'], 'razem 3')
+  expect(await colors(page)).toEqual([[DEEP, CREAM], [SAND, DEEP], [SAND, DEEP]])
+  await button(page, 'Cofnij').click()
+  await big(page, '.counter', '372', [], '')
+})
+
+test('pole Ducha wypełnia się razem z jego lotką, po 58, 59 i 60 lotkach wzoru', async ({ page }) => {
+  await openLegs(page, [await authorLeg(page, 57)])
+  await big(page, '.rival-row', '55', [], '')
+  expect(await colors(page)).toEqual([[ROW, CREAM], [ROW, CREAM], [ROW, CREAM]])
+  const hits = ['S19', 'S1', 'S19']
+  for (const [i, [delay, score, sum]] of ([[800, '36', 'razem 19'], [900, '35', 'razem 20'], [900, '16', 'razem 39']] as const).entries()) {
+    await page.clock.runFor(delay - 1)
+    await expect(filled(page), 'przed lotką pole jest puste').toHaveCount(i)
+    await page.clock.runFor(1)
+    await big(page, '.rival-row', score, hits.slice(0, i + 1), sum)
+    await small(page, '.counter', ['T3', 'S19', 'S19'], '47', '113')
+    expect(await colors(page)).toEqual(hits.map((_, k) => (k === i ? [CREAM, DEEP] : [ROW, CREAM])))
+    expect(await savedDarts(page)).toHaveLength(58 + i)
+  }
+  await page.clock.runFor(900)
+  await small(page, '.rival-row', hits, '39', '16')
+  await big(page, '.counter', '113', [], '')
+})
+
+test('czytnik ekranu słyszy trafienia, sumę i lotki w ręce', async ({ page }) => {
+  await open(page, '0 0 0 T20 T20 T20 S20 0', { rival: { kind: 'level', sd: 20 } })
+  for (const width of [393, 360]) {
+    await page.setViewportSize({ width, height: 740 })
+    await expect(page.getByRole('region', { name: 'Ty' })).toMatchAriaSnapshot(`
+      - region "Ty":
+        - strong: Ty
+        - text: legi 0
+        - list "To podejście":
+          - listitem: S20
+          - listitem: pudło
+          - listitem
+        - text: "razem 20 Lotki w ręce: 1 481"
+    `)
+  }
+  await button(page, 'Pudło').click()
+  await expect(page.getByRole('region', { name: 'Rywal' })).toMatchAriaSnapshot(`
+    - region "Rywal":
+      - strong: Rywal
+      - text: legi 0
+      - list "To podejście":
+        - listitem
+        - listitem
+        - listitem
+      - text: "Lotki w ręce: 3 321"
+  `)
 })
 
 test('podejście Ducha zostaje po każdej lotce gracza, a duży licznik Ducha maleje po każdej jego lotce', async ({ page }) => {
@@ -196,24 +270,25 @@ test('podejście Ducha zostaje po każdej lotce gracza, a duży licznik Ducha ma
   const ghost = () => small(page, '.rival-row', ['S7', 'S7', 'S19'], '33', '283')
   await ghost()
   await tap(page, ...T19)
-  await big(page, '.counter', '315', 2)
+  await big(page, '.counter', '315', ['T19'], 'razem 57')
   await ghost()
   await button(page, 'Pudło').click()
-  await big(page, '.counter', '315', 1)
+  await big(page, '.counter', '315', ['T19', 'pudło'], 'razem 57')
   await ghost()
   await expect(button(page, 'Pudło')).toBeEnabled()
   await button(page, 'Pudło').click()
-  await big(page, '.rival-row', '283', 3)
+  await big(page, '.rival-row', '283', [], '')
   await small(page, '.counter', ['T19', 'pudło', 'pudło'], '57', '315')
   // S7, T19 i S19 ze wzoru: lotki Ducha nie zależą od gracza.
-  for (const [i, score] of ['276', '219', '200'].entries()) {
+  const hits = ['S7', 'T19', 'S19']
+  for (const [i, [score, sum]] of [['276', 'razem 7'], ['219', 'razem 64'], ['200', 'razem 83']].entries()) {
     await rivalThrows(page, i ? 900 : 800, i + 1)
-    await big(page, '.rival-row', score, 2 - i)
+    await big(page, '.rival-row', score, hits.slice(0, i + 1), sum)
     await small(page, '.counter', ['T19', 'pudło', 'pudło'], '57', '315')
   }
   await page.clock.runFor(900)
-  await small(page, '.rival-row', ['S7', 'T19', 'S19'], '83', '200')
-  await big(page, '.counter', '315', 3)
+  await small(page, '.rival-row', hits, '83', '200')
+  await big(page, '.counter', '315', [], '')
 })
 
 test('„bust” w małym panelu: zamiast sumy, a pola nierzuconych lotek są puste', async ({ page }) => {
@@ -223,26 +298,51 @@ test('„bust” w małym panelu: zamiast sumy, a pola nierzuconych lotek są pu
   await small(page, '.rival-row', ['T19', 'T20', ''], 'bust', '60')
 })
 
+test('„bust” gracza od razu oddaje kolejkę, a po „bust” Ducha suma w przerwie to „bust”', async ({ page }) => {
+  await open(page, 'T20 T20 T20 0 0 0 T20 T20 T20 0 0 0 T20 T20')
+  await big(page, '.counter', '21', ['T20', 'T20'], 'razem 120')
+  // W zbliżeniu T20 jest poza ekranem.
+  await button(page, 'Cała tarcza').click()
+  await tap(page, ...T20)
+  await small(page, '.counter', ['T20', 'T20', 'T20'], 'bust', '141')
+  await big(page, '.rival-row', '501', [], '')
+  await button(page, 'Cofnij').click()
+  await big(page, '.counter', '21', ['T20', 'T20'], 'razem 120')
+
+  // Duchowi zostało 2, więc każde trafienie poza D1 to „bust”. Pierwsza jego lotka z tym ziarnem to pudło.
+  await open(page, 'T20 T20 T20 0 0 0 T20 T20 T20 0 0 0 T20 T20 S19 0 0 0', { starts: 'rival', seed: 5 })
+  await big(page, '.rival-row', '2', [], '')
+  await rivalThrows(page, 800, 1)
+  await big(page, '.rival-row', '2', ['pudło'], 'razem 0')
+  await rivalThrows(page, 900, 2)
+  await big(page, '.rival-row', '2', ['pudło', 'S18'], 'bust')
+  await page.clock.runFor(899)
+  await big(page, '.rival-row', '2', ['pudło', 'S18'], 'bust')
+  await page.clock.runFor(1)
+  await small(page, '.rival-row', ['pudło', 'S18', ''], 'bust', '2')
+  await big(page, '.counter', '501', [], '')
+})
+
 test('przed pierwszym podejściem jest imię, bilans i wynik, a „Cofnij” wraca do poprzedniego podejścia Ducha', async ({ page }) => {
   await open(page, 'T20 T20')
   const first = async () => {
     await expect(page.locator('.rival-row')).toHaveText('Duchlegi 0501')
     await expect(page.locator('.rival-row .last-visit')).toHaveCount(0)
-    await big(page, '.counter', '381', 1)
+    await big(page, '.counter', '381', ['T20', 'T20'], 'razem 120')
   }
   await first()
   await button(page, 'Pudło').click()
-  await big(page, '.rival-row', '501', 3)
+  await big(page, '.rival-row', '501', [], '')
   await rivalThrows(page, 800, 1)
   await button(page, 'Cofnij').click()
   await first()
 
   await openLegs(page, [await authorLeg(page, 27)])
   await rivalThrows(page, 800, 1)
-  await big(page, '.rival-row', '276', 2)
+  await big(page, '.rival-row', '276', ['S7'], 'razem 7')
   await button(page, 'Cofnij').click()
   await small(page, '.rival-row', ['S7', 'S7', 'S19'], '33', '283')
-  await expect(page.locator('.counter .pips .on')).toHaveCount(1)
+  await big(page, '.counter', '350', ['S3', 'S19'], 'razem 22')
 })
 
 test('przy zmianie kolejki wykres szans stoi, a w panelach nic na siebie nie nachodzi', async ({ page }) => {
@@ -265,9 +365,9 @@ test('przy zmianie kolejki wykres szans stoi, a w panelach nic na siebie nie nac
         const { chances } = await measure(page)
         if (next === '.counter-throws') await button(page, 'Pomiń').click()
         else {
-          for (let i = await page.locator('.thrown li:not(:empty)').count(); i < 3; i++) {
+          for (let i = await filled(page).count(); i < 3; i++) {
             await button(page, 'Pudło').click()
-            if (i < 2) await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(i + 1)
+            if (i < 2) await expect(filled(page)).toHaveCount(i + 1)
           }
         }
         await expect(page.locator(next)).toBeVisible()
@@ -279,6 +379,10 @@ test('przy zmianie kolejki wykres szans stoi, a w panelach nic na siebie nie nac
           expect(now.height).toBe(202)
           expect(now.panels[0] + now.panels[1]).toBeCloseTo(202, 1)
           expect(now.gap, `odstęp po ${time} ms`).toBeGreaterThan(3)
+          // Pola dużego panelu wchodzą 0,15 s po 0,25 s, a bez lotek nie ma sumy.
+          const opacity = await page.locator('.thrown').evaluate((fields) => Number(getComputedStyle(fields).opacity))
+          if (time <= 250) expect(opacity, `pola po ${time} ms`).toBe(0)
+          else if (time >= 400) expect(opacity, `pola po ${time} ms`).toBe(1)
           heights.push(now.panels[0])
         }
         expect([Math.round(heights[0]), heights.at(-1)]).toEqual(next === '.rival-throws' ? [62, 140] : [140, 62])
@@ -324,11 +428,65 @@ test('przy 360 px mieści się najciaśniejszy panel: „Rywal”, „legi 12”
   }
 })
 
+test('duży panel ma wymiary ze wzoru, a „pudło” mieści się w polu', async ({ page }) => {
+  const won = Array.from({ length: 12 }, (_, i) => legWith('T20 T20 T20 0 0 0 T20 T20 T20 0 0 0 T20 T19 D12', { id: `${i}`, over: true }))
+  for (const [segments, sum] of [['0 0', 'razem 0'], ['T20 T20', 'razem 120']] as const) {
+    await openLegs(page, [legWith(segments), ...won])
+    await expect(page.locator('.counter .legs')).toHaveText('legi 12')
+    await expect(page.locator('.counter .sum')).toHaveText(sum)
+    for (const [width, size, between, font, missFont] of [[390, 42, 4, '26px', '21px'], [393, 42, 4, '26px', '21px'], [360, 32, 3, '21px', '16px'], [389, 32, 3, '21px', '16px']] as const) {
+      await test.step(`${sum}, ${width} px`, async () => {
+        await page.setViewportSize({ width, height: 740 })
+        await page.evaluate(() => document.fonts.ready.then(() => {}))
+        const { panel, name, legs, fields, texts, sumBox, word, score } = await page.locator('.counter').evaluate((panel) => {
+          const box = (element: Element) => {
+            const { left, right, top, bottom, width, height } = element.getBoundingClientRect()
+            return { left, right, top, bottom, width, height }
+          }
+          const text = (element: Element) => {
+            const range = document.createRange()
+            range.selectNodeContents(element)
+            const { left, right, top } = range.getBoundingClientRect()
+            return { left, right, top }
+          }
+          const one = (selector: string) => panel.querySelector(selector)!
+          return {
+            panel: box(panel),
+            name: box(one('strong')),
+            legs: text(one('.legs')),
+            fields: [...panel.querySelectorAll('.thrown li')].map(box),
+            texts: [...panel.querySelectorAll('.thrown li:not(:empty)')].map(text),
+            sumBox: text(one('.sum')),
+            word: getComputedStyle(one('.sum span')).clipPath,
+            score: text(one('.panel-score')),
+          }
+        })
+        expect(name.top - panel.top).toBe(14)
+        for (const [i, field] of fields.entries()) {
+          expect([field.width, field.height, panel.bottom - field.bottom]).toEqual([size, 42, 12])
+          expect(field.left - panel.left).toBe(20 + i * (size + between))
+        }
+        for (const [i, { left, right }] of texts.entries()) {
+          expect(left - fields[i].left, 'napis w polu').toBeGreaterThanOrEqual(2)
+          expect(fields[i].right - right, 'napis w polu').toBeGreaterThanOrEqual(2)
+        }
+        await expect(thrown(page).first()).toHaveCSS('font-size', sum === 'razem 0' ? missFont : font)
+        expect(sumBox.right, 'suma kończy się równo z polami').toBeCloseTo(fields[2].right, 0)
+        expect(sumBox.top - legs.top, 'suma stoi w wierszu bilansu, 4 px niżej jak we wzorze').toBeCloseTo(4, 0)
+        // Na wąskim ekranie słowo „razem” zostaje tylko dla czytnika.
+        expect(word).toBe(width < 390 ? 'inset(50%)' : 'none')
+        if (width >= 390) expect(sumBox.left - legs.right, 'suma obok bilansu').toBeGreaterThan(4)
+        expect(score.left - fields[2].right, 'od pól do licznika').toBeGreaterThanOrEqual(3)
+      })
+    }
+  }
+})
+
 test('podejście rywala: rzuca sam co 0,9 s, a potem wraca cel gracza', async ({ page }) => {
   await open(page, 'T20 S1 0')
   await expect(page.locator('.plan-b')).toHaveText('Rzuca Duch')
   await expect(page.locator('.rival-row')).toHaveClass(/rival-throws/)
-  await expect(page.locator('.rival-row .pips .on')).toHaveCount(3)
+  await big(page, '.rival-row', '501', [], '')
   await small(page, '.counter', ['T20', 'S1', 'pudło'], '61', '440')
   await expect(button(page, 'Pudło')).toBeDisabled()
   await expect(counter(page)).toHaveText('440')
@@ -337,16 +495,16 @@ test('podejście rywala: rzuca sam co 0,9 s, a potem wraca cel gracza', async ({
   const top = (await chances.boundingBox())!.y
   for (const [i, delay] of [800, 900, 900].entries()) {
     await page.clock.runFor(delay - 1)
-    await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(i)
+    await expect(filled(page)).toHaveCount(i)
     await page.clock.runFor(1)
-    await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(i + 1)
-    await expect(page.locator('.rival-row .pips .on')).toHaveCount(2 - i)
+    await expect(filled(page)).toHaveCount(i + 1)
+    await expect(page.locator('.rival-row .in-hand')).toHaveText(`Lotki w ręce: ${2 - i}`)
   }
   await expect(page.locator('.board-rival')).toBeVisible()
   await page.clock.runFor(900)
   await expect(button(page, 'Cała tarcza')).toBeVisible()
   await expect(thrown(page)).toHaveText(['', '', ''])
-  await expect(page.locator('.counter .pips .on')).toHaveCount(3)
+  await big(page, '.counter', '440', [], '')
   expect((await chances.boundingBox())!.y).toBe(top)
   const own = (await savedDarts(page)).slice(3)
   const sum = own.reduce((all, { segment }) => all + points(segment), 0)
@@ -358,7 +516,7 @@ const points = (segment: string) =>
 test('„Cofnij” w podejściu rywala zatrzymuje go i zabiera jego lotki', async ({ page }) => {
   await open(page, 'T20 T20 S1')
   await page.clock.runFor(800)
-  await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(1)
+  await expect(filled(page)).toHaveCount(1)
   await button(page, 'Cofnij').click()
   await expect(counter(page)).toHaveText('381')
   await expect(thrown(page)).toHaveText(['T20', 'T20', ''])
@@ -380,9 +538,9 @@ test('nieudany zapis lotki rywala czeka na „Spróbuj ponownie”', async ({ pa
   expect(await savedDarts(page)).toHaveLength(3)
   await button(page, 'Spróbuj ponownie').click()
   await expect(alert).toHaveCount(0)
-  await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(1)
+  await expect(filled(page)).toHaveCount(1)
   await page.clock.runFor(900)
-  await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(2)
+  await expect(filled(page)).toHaveCount(2)
 })
 
 test('nieudany zapis lotki gracza wygląda jak w serii', async ({ page }) => {
@@ -502,6 +660,14 @@ async function fits(page: Page, screen: (typeof SCREENS)[number]): Promise<void>
   const { height, panels, gap } = await measure(page)
   expect([height, ...panels]).toEqual(mine ? [202, 62, 140] : [202, 140, 62])
   expect(gap).toBeGreaterThanOrEqual(4)
+  const darts = (await page.locator('.thrown').boundingBox())!
+  const large = (await page.locator('.panel-throws .panel-score').boundingBox())!
+  expect(large.x - (darts.x + darts.width), 'od pól do licznika').toBeGreaterThanOrEqual(3)
+  const buttons = await page.locator('.leg-buttons button').evaluateAll((all) =>
+    all.map((one) => [one.textContent, one.getBoundingClientRect().width, one.getBoundingClientRect().height]),
+  )
+  expect(buttons).toEqual([['Pudło', buttons[0][1], 52], ['Cofnij', buttons[0][1], 52]])
+  expect((await page.locator('.leg-buttons').boundingBox())!.height).toBe(74)
   const score = (await counter(page).boundingBox())!
   const low = screen.height < 700 && screen.width < 900
   expect((await page.locator('.chances').boundingBox())!.height).toBe(low ? 44 : 118)
@@ -518,7 +684,7 @@ test('leg mieści się na każdym ekranie, w podejściu rywala i gracza', async 
   // Graczowi zostało 141 i rzuca słabo, więc droga ma trzy pola, a obok jest najdłuższy napis.
   await open(page, '0 0 0 T20 T20 T20 0 0 0 T20 T20 T20 0 0', { starts: 'rival', sd: 40 })
   await page.clock.runFor(900)
-  await expect(page.locator('.thrown li:not(:empty)')).toHaveCount(3)
+  await expect(filled(page)).toHaveCount(3)
   for (const screen of LEG_SCREENS) await test.step(`rywal, ${screen.width} × ${screen.height}`, () => fits(page, screen))
   await page.clock.runFor(900)
   await expect(cells(page)).toHaveCount(3)

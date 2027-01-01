@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { exampleLeg } from './exampleLeg'
 import { courseOf } from './legs'
 import { followLeg, type Side } from './rules'
-import { average, bestVisit, lastVisit } from './stats'
+import { average, bestVisit, lastVisit, latestVisit } from './stats'
 
 const after = (count?: number) => courseOf(exampleLeg(count))
 /** Przebieg, w którym lotki drugiej strony to same pudła. */
@@ -69,5 +69,27 @@ describe('podejścia', () => {
     const before = [visit, visit, ['T20', 'S20', 'S1']]
     expect(lastAlone('player', ...before, ['T19', 'T20'])).toEqual({ points: 'bust', segments: ['T19', 'T20'] })
     expect(lastAlone('player', ...before, ['S20', 'S20', 'S19'], ['T20'])).toEqual({ points: 'bust', segments: ['T20'] })
+  })
+
+  it.each<[number, number, string]>([
+    [1, 19, 'S19'],
+    [25, 3, 'S3'],
+    [26, 22, 'S3 S19'],
+    [27, 43, 'S3 S19 T7'],
+    [58, 19, 'S19'],
+    [59, 20, 'S19 S1'],
+    [60, 39, 'S19 S1 S19'],
+    // Ostatnia lotka kończy lega na D20.
+    [68, 56, 'S16 D20'],
+  ])('z ostatnią lotką po %i lotkach: %i, %s', (count, points, segments) => {
+    expect(latestVisit(after(count), exampleLeg(count).darts)).toEqual({ points, segments: segments.split(' ') })
+  })
+
+  it('przed pierwszą lotką lega nie ma podejścia, a „bust” zastępuje sumę', () => {
+    expect(latestVisit(after(0), [])).toBeNull()
+    const segments = ['T20', 'T20', 'T20', '0', '0', '0', 'T20', 'T20', 'T20', '0', '0', '0', 'T20', 'S20', 'T20']
+    expect(latestVisit(followLeg('player', segments), segments.map((segment) => ({ segment })))).toEqual({
+      points: 'bust', segments: ['T20', 'S20', 'T20'],
+    })
   })
 })

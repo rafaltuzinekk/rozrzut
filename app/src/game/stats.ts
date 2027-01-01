@@ -1,7 +1,7 @@
 // Liczby o przebiegu lega: średnia z 3 lotek i podejścia.
 
 import { START_SCORE } from '../engine/strategy'
-import type { Course, Side } from './rules'
+import type { Course, Side, Step } from './rules'
 
 /** Wynik każdej strony w tej chwili, także w środku podejścia. */
 export const currentScores = ({ side, scores, remaining }: Course): Record<Side, number> =>
@@ -25,17 +25,30 @@ export function bestVisit(course: Course, side: Side): number | null {
   return visits.size ? Math.max(...[...visits].map((visit) => visitPoints(course, side, visit))) : null
 }
 
-export interface LastVisit {
+export interface Visit {
   /** Trafione pola, po „bust” czasem mniej niż trzy. */
   segments: string[]
   points: number | 'bust'
 }
 
-/** Ostatnie skończone podejście tej strony. null, gdy go nie ma. darts to wszystkie lotki lega. */
-export function lastVisit(course: Course, darts: readonly { segment: string }[], side: Side): LastVisit | null {
+/** Wszystkie lotki lega, po kolei. */
+type Darts = readonly { segment: string }[]
+
+/** Podejście, które kończy się tą lotką. */
+function visitOf(course: Course, darts: Darts, { side, visit, bust }: Step): Visit {
+  const own = darts.filter((_, i) => course.steps[i].side === side && course.steps[i].visit === visit)
+  return { segments: own.map(({ segment }) => segment), points: bust ? 'bust' : visitPoints(course, side, visit) }
+}
+
+/** Ostatnie skończone podejście tej strony. null, gdy go nie ma. */
+export function lastVisit(course: Course, darts: Darts, side: Side): Visit | null {
   const running = course.side === side && !course.winner ? course.visit : null
   const last = course.steps.findLast((step) => step.side === side && step.visit !== running)
-  if (!last) return null
-  const own = darts.filter((_, i) => course.steps[i].side === side && course.steps[i].visit === last.visit)
-  return { segments: own.map(({ segment }) => segment), points: last.bust ? 'bust' : visitPoints(course, side, last.visit) }
+  return last ? visitOf(course, darts, last) : null
+}
+
+/** Podejście z ostatnią rzuconą lotką, także nieskończone. null przed pierwszą lotką lega. */
+export function latestVisit(course: Course, darts: Darts): Visit | null {
+  const last = course.steps.at(-1)
+  return last ? visitOf(course, darts, last) : null
 }
