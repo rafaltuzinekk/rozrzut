@@ -4,7 +4,7 @@
 // Leg i wybór rywala korzystają z jednego Workera, ale każdy ma swój dostęp i pyta zawsze o swoją parę.
 // Naraz liczy się jeden gracz i nic go nie przerywa, bo z Workerem zginęliby też gracze już policzeni.
 
-import type { LegReply, LegRequest, LegState, LegView, PlayerProfile, Players, PlayerTiming } from './legEngine'
+import type { AimChoice, ChosenAim, LegReply, LegRequest, LegState, LegView, PlayerProfile, Players, PlayerTiming } from './legEngine'
 
 export type LegWorker = Pick<Worker, 'postMessage' | 'terminate' | 'onmessage' | 'onerror'>
 
@@ -17,8 +17,10 @@ export interface Prepared {
 export interface Leg {
   /** Przygotowuje obu graczy przed legiem. null, gdy zastąpiło je następne z tego dostępu albo go zamknięto. */
   prepare(players: Players): Promise<Prepared | null>
-  /** Szanse, droga i plan B dla stanu. null, gdy w międzyczasie padło następne pytanie. */
-  view(state: LegState): Promise<LegView | null>
+  /** Szanse, droga i plan B dla stanu, także od wybranego celu. null, gdy w międzyczasie padło następne pytanie. */
+  view(state: LegState, aim?: ChosenAim): Promise<LegView | null>
+  /** Pola do zmiany celu w tym stanie. null, gdy w międzyczasie padło następne pytanie o listę. */
+  choices(state: LegState): Promise<AimChoice[] | null>
   /** Zwalnia graczy. Worker kończy się, gdy żaden dostęp ich nie potrzebuje. */
   dispose(): void
 }
@@ -36,8 +38,10 @@ interface Preparing extends Pending<Prepared> {
   done: PreparedPlayer[]
 }
 
-interface Viewing extends Pending<LegView> {
-  state: LegState
+type Question = Pick<Extract<LegRequest, { type: 'view' }>, 'type' | 'state' | 'aim'> | Pick<Extract<LegRequest, { type: 'choices' }>, 'type' | 'state'>
+
+interface Asking<T> extends Pending<T> {
+  question: Question
   /** 0, dopóki pytanie czeka na przygotowanie graczy. */
   id: number
 }
@@ -46,7 +50,8 @@ interface Viewing extends Pending<LegView> {
 interface Access {
   pair: readonly [number, number] | null
   preparing: Preparing | null
-  viewing: Viewing | null
+  viewing: Asking<LegView> | null
+  choosing: Asking<AimChoice[]> | null
   /** Gracze, których Worker ma pamiętać: obecna para, a w trakcie zmiany także następna. */
   pinned: Set<number>
 }
@@ -74,10 +79,10 @@ export function createLegs(start = startWorker): { game: Leg; lineup: Leg } {
     known.clear()
   }
 
-  /** Kończy oba czekające pytania: bez błędu dostają null. */
+  /** Kończy wszystkie czekające pytania: bez błędu dostają null. */
   function settle(access: Access, error?: Error): void {
-    const waiting = [access.preparing, access.viewing]
-    access.pair = access.preparing = access.viewing = null
+    const waiting = [access.preparing, access.viewing, access.choosing]
+    access.pair = access.preparing = access.viewing = access.choosing = null
     for (const one of waiting) {
       if (error) one?.reject(error)
       else one?.resolve(null)
@@ -110,11 +115,12 @@ export function createLegs(start = startWorker): { game: Leg; lineup: Leg } {
     send({ type: 'prepare', id, player: preparing.players[preparing.done.length] })
   }
 
-  function ask(access: Access, viewing: Viewing): void {
-    if (!access.pair) return
+  /** Pytanie zadane w trakcie przygotowania czeka na parę. */
+  function ask<T>({ pair }: Access, asking: Asking<T> | null): void {
+    if (!pair || !asking) return
     id += 1
-    viewing.id = id
-    send({ type: 'view', id, players: access.pair, state: viewing.state })
+    asking.id = id
+    send({ ...asking.question, id, players: pair })
   }
 
   /** Gdy pytanie o gracza jest w drodze, Worker nie może go zapomnieć, więc wtedy czekamy na odpowiedź. */
@@ -133,7 +139,8 @@ export function createLegs(start = startWorker): { game: Leg; lineup: Leg } {
       access.pinned.clear()
       preparing.reject(new Error(reply.message))
       access.viewing?.reject(notPrepared())
-      access.viewing = null
+      access.choosing?.reject(notPrepared())
+      access.viewing = access.choosing = null
     } else if (reply.type === 'prepared') {
       const { players, done } = preparing
       done.push(reply)
@@ -148,7 +155,8 @@ export function createLegs(start = startWorker): { game: Leg; lineup: Leg } {
         profiles: [first.profile, second.profile],
         milliseconds: done.flatMap(({ timing }) => timing ?? []),
       })
-      if (access.viewing) ask(access, access.viewing)
+      ask(access, access.viewing)
+      ask(access, access.choosing)
     }
   }
 
@@ -167,16 +175,22 @@ export function createLegs(start = startWorker): { game: Leg; lineup: Leg } {
       return
     }
     // Odpowiedź na pytanie, które zastąpiło następne, nie pasuje do żadnego.
-    const access = accesses.find(({ viewing }) => viewing?.id === reply.id)
-    if (!access?.viewing) return
-    const { resolve, reject } = access.viewing
-    access.viewing = null
-    if (reply.type === 'view') resolve(reply.view)
-    else if (reply.type === 'error') reject(new Error(reply.message))
+    for (const access of accesses) {
+      const { viewing, choosing } = access
+      if (viewing?.id === reply.id) {
+        access.viewing = null
+        if (reply.type === 'view') viewing.resolve(reply.view)
+        else if (reply.type === 'error') viewing.reject(new Error(reply.message))
+      } else if (choosing?.id === reply.id) {
+        access.choosing = null
+        if (reply.type === 'choices') choosing.resolve(reply.choices)
+        else if (reply.type === 'error') choosing.reject(new Error(reply.message))
+      }
+    }
   }
 
   function open(): Leg {
-    const access: Access = { pair: null, preparing: null, viewing: null, pinned: new Set() }
+    const access: Access = { pair: null, preparing: null, viewing: null, choosing: null, pinned: new Set() }
     accesses.push(access)
     return {
       prepare(players) {
@@ -186,12 +200,20 @@ export function createLegs(start = startWorker): { game: Leg; lineup: Leg } {
           next()
         })
       },
-      view(state) {
+      view(state, aim) {
         if (!access.pair && !access.preparing) return Promise.reject(notPrepared())
         access.viewing?.resolve(null)
         return new Promise((resolve, reject) => {
-          access.viewing = { state, id: 0, resolve, reject }
+          access.viewing = { question: { type: 'view', state, aim }, id: 0, resolve, reject }
           ask(access, access.viewing)
+        })
+      },
+      choices(state) {
+        if (!access.pair && !access.preparing) return Promise.reject(notPrepared())
+        access.choosing?.resolve(null)
+        return new Promise((resolve, reject) => {
+          access.choosing = { question: { type: 'choices', state }, id: 0, resolve, reject }
+          ask(access, access.choosing)
         })
       },
       dispose() {

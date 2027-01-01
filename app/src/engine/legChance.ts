@@ -5,7 +5,7 @@
 // trwa. Z niej P(N_s = n) = S[n − 1][s] − S[n][s], a szansa tego, kto zaczyna podejście, to
 // Σ P(N_a = n) · S_b[n − 1][b]. Po lotce zostaje średnia po wynikach do końca podejścia.
 
-import type { Point } from './board'
+import { namedAims, type Point } from './board'
 import type { Profile, Targets } from './profile'
 import {
   canReach,
@@ -50,7 +50,11 @@ export interface LegPlayer {
   aims: Aims
   /** S[n][s], n od 0. */
   unfinished: readonly Float64Array[]
+  /** Środki pól z namedAims, w które gracz może celować zamiast strategii: WIDTH liczb na cel. */
+  centers: Float64Array
 }
+
+const CENTERS = Float64Array.from(Object.values(namedAims()).flat())
 
 /** Cele telefonu: do 170 strategia, wyżej punkt above. */
 export function strategyAims(solution: Solution, above: Point, shared: Profile, targets: Targets): Aims {
@@ -125,7 +129,7 @@ export function legPlayer(shared: Profile, targets: Targets, aims: Aims): LegPla
     }
     unfinished.push(next)
   }
-  return { shared, targets, aims, unfinished }
+  return { shared, targets, aims, unfinished, centers: groupedProbabilities(CENTERS, shared, targets) }
 }
 
 function checkScore(score: number): void {
@@ -150,36 +154,40 @@ export function visitChances({ unfinished }: LegPlayer, score: number): Float64A
   return Float64Array.from({ length: unfinished.length - 1 }, (_, n) => unfinished[n][score] - unfinished[n + 1][score])
 }
 
-/** Średnia po wynikach kolejnych lotek: end(s′) to wartość po podejściu, a end(0) po wygranej. */
-function visitValue({ aims }: LegPlayer, [start, remaining, darts]: State, end: (score: number) => number): number {
+/** Średnia wartość podejścia, gdy ta lotka leci w cel z tego wiersza grouped, a następne według strategii. */
+type AimValue = (grouped: Float64Array, row: number) => number
+
+/**
+ * Średnia po wynikach kolejnych lotek: end(s′) to wartość po podejściu, a end(0) po wygranej.
+ * Wartości po tej lotce nie zależą od jej celu, więc liczymy je raz dla wszystkich.
+ */
+function visitValues({ aims }: LegPlayer, [start, remaining, darts]: State, end: (score: number) => number): AimValue {
   const [bust, won] = [end(start), end(0)]
-  /** null to wartości po ostatniej lotce. */
-  let known: Map<number, number> | null = null
-  const levels = [...reachable(start).slice(0, darts - 1), [remaining]]
-  for (const [i, scores] of levels.entries()) {
-    const values = new Map<number, number>()
-    const ends = new Map<number, number>()
-    for (const score of scores) {
-      const row = aims.rowOf(start, score, i + 1) * WIDTH
-      let sum = 0
-      for (let j = 0; j < COLUMNS; j++) {
-        const left = score - DART_SCORES[j]
-        let value = bust
-        if (left >= MIN_SCORE) {
-          const from: Map<number, number> = known ?? ends
-          if (!known && !ends.has(left)) ends.set(left, end(left))
-          value = from.get(left)!
-        }
-        sum += aims.grouped[row + j] * value
-      }
-      const finish = finishColumn(score)
-      if (finish >= 0) sum += aims.grouped[row + finish] * (won - bust)
-      values.set(score, sum)
-    }
-    known = values
+  /** Wartości wyników po lotce. Po ostatniej liczymy je dopiero wtedy, gdy są potrzebne. */
+  let known = new Map<number, number>()
+  const valueAt = (left: number) => {
+    let value = known.get(left)
+    if (value === undefined) known.set(left, (value = end(left)))
+    return value
   }
-  return known!.get(remaining)!
+  const valuesFrom = (score: number): AimValue => {
+    const after = DART_SCORES.map((points) => (score - points >= MIN_SCORE ? valueAt(score - points) : bust))
+    const finish = finishColumn(score)
+    return (grouped, row) => {
+      let sum = 0
+      for (let j = 0; j < COLUMNS; j++) sum += grouped[row * WIDTH + j] * after[j]
+      return finish < 0 ? sum : sum + grouped[row * WIDTH + finish] * (won - bust)
+    }
+  }
+  for (const [i, scores] of reachable(start).slice(0, darts - 1).entries()) {
+    known = new Map(scores.map((score) => [score, valuesFrom(score)(aims.grouped, aims.rowOf(start, score, i + 1))]))
+  }
+  return valuesFrom(remaining)
 }
+
+/** To samo, gdy także ta lotka leci według strategii. */
+const visitValue = (player: LegPlayer, state: State, end: (score: number) => number) =>
+  visitValues(player, state, end)(player.aims.grouped, player.aims.rowOf(...state))
 
 /** Σ P(N_a = n) · S_b[n − 1][b], do krótszego z rozkładów: szansa tego, kto zaczyna podejście. */
 function starterChance(chances: Float64Array, { unfinished }: LegPlayer, score: number): number {
@@ -189,14 +197,31 @@ function starterChance(chances: Float64Array, { unfinished }: LegPlayer, score: 
   return sum
 }
 
+/** Szansa na lega po tym podejściu: zaczyna rywal, a gracz wygrywa, gdy rywalowi się to nie uda. */
+function legEnd(player: LegPlayer, rival: LegPlayer, rivalScore: number): (score: number) => number {
+  const chances = visitChances(rival, rivalScore)
+  return (score) => (score ? 1 - starterChance(chances, player, score) : 1)
+}
+
 /** Szansa na lega gracza, który jest w podejściu w stanie state, gdy rywal ma rivalScore. */
 export function legChance(player: LegPlayer, state: State, rival: LegPlayer, rivalScore: number): number {
   checkState(state)
   checkScore(rivalScore)
   if (state[2] === DARTS) return starterChance(visitChances(player, state[0]), rival, rivalScore)
-  // Po tym podejściu zaczyna rywal, a gracz wygrywa, gdy rywalowi się to nie uda.
-  const chances = visitChances(rival, rivalScore)
-  return visitValue(player, state, (score) => (score ? 1 - starterChance(chances, player, score) : 1))
+  return visitValue(player, state, legEnd(player, rival, rivalScore))
+}
+
+/**
+ * Szanse na lega, gdy ta jedna lotka leci w wybrany cel, a dalej jest strategia. own to cel strategii,
+ * a centers to środki pól w kolejności z namedAims. Wszystkie liczy jedno przejście przez podejście.
+ */
+export function aimChances(player: LegPlayer, state: State, rival: LegPlayer, rivalScore: number): { own: number; centers: Float64Array } {
+  checkState(state)
+  const value = visitValues(player, state, legEnd(player, rival, rivalScore))
+  return {
+    own: value(player.aims.grouped, player.aims.rowOf(...state)),
+    centers: Float64Array.from({ length: CENTERS.length / 2 }, (_, i) => value(player.centers, i)),
+  }
 }
 
 /** Szansa na zejście, czyli na zakończenie lega w tym podejściu. */

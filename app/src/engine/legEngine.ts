@@ -5,7 +5,7 @@ import { prepareMap } from './aimMap'
 import { playerProfile, stageOf } from './estimate'
 import { finishChance, legChance, type LegPlayer, legPlayer, strategyAims } from './legChance'
 import type { Profile, Targets } from './profile'
-import { findRoute, type Route } from './route'
+import { type FieldAim, fieldAims, findRoute, type Route } from './route'
 import { bestStrategy } from './strategy'
 import type { Series } from './throws'
 
@@ -24,11 +24,27 @@ export interface LegState {
   darts: 1 | 2 | 3
 }
 
+/** Pole wybrane zamiast celu programu. */
+export interface ChosenAim {
+  name: string
+  /** Co polecał program w chwili zmiany. Gdy poleca już co innego, wybór przestaje obowiązywać. */
+  instead?: string
+}
+
+/** Pole do wyboru i różnica szansy na lega względem celu programu. */
+export interface AimChoice {
+  name: string
+  gain: number
+}
+
+/** Szanse są zawsze dla strategii programu, a droga i plan B dla celu, który obowiązuje. */
 export interface LegView extends Route {
   /** Szanse obu graczy na lega. Suma to 1. */
   chances: readonly [number, number]
   /** Szansa rzucającego na zejście w tym podejściu. */
   finish: number
+  /** Przy wybranym celu: pole programu i o ile zmienia się szansa na lega. null: obowiązuje cel programu. */
+  instead: AimChoice | null
 }
 
 /** Czas przygotowania jednego gracza w ms. */
@@ -41,7 +57,9 @@ export interface PlayerTiming {
 /** Gracze mają w Workerze numery, a każde pytanie o szansę mówi, o których dwóch chodzi. */
 export type LegRequest =
   | { type: 'prepare'; id: number; player: PlayerInput }
-  | { type: 'view'; id: number; players: readonly [number, number]; state: LegState }
+  | { type: 'view'; id: number; players: readonly [number, number]; state: LegState; aim?: ChosenAim }
+  /** Lista pól do zmiany celu. */
+  | { type: 'choices'; id: number; players: readonly [number, number]; state: LegState }
   /** Tych graczy nikt już nie potrzebuje. Bez odpowiedzi. */
   | { type: 'forget'; players: readonly number[] }
 
@@ -49,6 +67,8 @@ export type LegReply =
   /** Ten sam profil to ten sam numer. Czasu nie ma, gdy gracz był już policzony. */
   | { type: 'prepared'; id: number; player: number; profile: PlayerProfile; timing: PlayerTiming | null }
   | { type: 'view'; id: number; view: LegView }
+  /** Wszystkie pola oprócz pola programu, od największej szansy. */
+  | { type: 'choices'; id: number; choices: AimChoice[] }
   | { type: 'error'; id: number; message: string }
 
 /** Profil do wyboru celu: wspólny i profile celów. */
@@ -84,16 +104,47 @@ export function preparePlayer({ shared, targets }: PlayerProfile): { player: Leg
   return { player, timing: { strategy: strategy - begin, map: map - strategy, visits: performance.now() - map } }
 }
 
-function viewFor(players: readonly [LegPlayer, LegPlayer], { thrower, scores, remaining, darts }: LegState): LegView {
+type Pair = readonly [LegPlayer, LegPlayer]
+
+/** Rzucający, jego stan, rywal i wynik rywala: tak pytają o nie funkcje z legChance i route. */
+function seenBy(players: Pair, { thrower, scores, remaining, darts }: LegState) {
   if (thrower !== 0 && thrower !== 1) throw new Error(`rzuca gracz 0 albo 1, a nie ${String(thrower)}`)
   const other = thrower ? 0 : 1
-  const [player, state] = [players[thrower], [scores[thrower], remaining, darts] as const]
-  const chance = legChance(player, state, players[other], scores[other])
+  return [players[thrower], [scores[thrower], remaining, darts], players[other], scores[other]] as const
+}
+
+const BULL = ['SB', 'DB']
+/** Środek tarczy to jedno pole, choć przy 50 nazywa się DB, a przy innych wynikach SB. */
+const sameField = (a: string, b: string) => a === b || (BULL.includes(a) && BULL.includes(b))
+
+/** Wybrane pole i różnica szansy. null, gdy to pole programu albo program poleca już co innego niż w chwili zmiany. */
+function chosenField(players: Pair, state: LegState, { name, instead }: ChosenAim, own: string): { field: FieldAim; gain: number } | null {
+  if (sameField(name, own) || (instead !== undefined && !sameField(instead, own))) return null
+  const { own: chance, fields } = fieldAims(...seenBy(players, state))
+  const field = fields.find((one) => sameField(one.name, name))
+  if (!field) throw new Error(`nieznane pole: ${name}`)
+  return { field, gain: field.chance - chance }
+}
+
+function viewFor(players: Pair, state: LegState, aim?: ChosenAim): LegView {
+  const [player, own, rival, rivalScore] = seenBy(players, state)
+  const chance = legChance(player, own, rival, rivalScore)
+  const route = findRoute(player, own)
+  const [{ name }] = route.route
+  const chosen = aim ? chosenField(players, state, aim, name) : null
   return {
-    chances: thrower ? [1 - chance, chance] : [chance, 1 - chance],
-    finish: finishChance(player, state),
-    ...findRoute(player, state),
+    chances: state.thrower ? [1 - chance, chance] : [chance, 1 - chance],
+    finish: finishChance(player, own),
+    ...(chosen ? findRoute(player, own, chosen.field) : route),
+    instead: chosen && { name, gain: chosen.gain },
   }
+}
+
+function choicesFor(players: Pair, state: LegState): AimChoice[] {
+  const seen = seenBy(players, state)
+  const [{ name: own }] = findRoute(seen[0], seen[1]).route
+  const { own: chance, fields } = fieldAims(...seen)
+  return fields.filter(({ name }) => !sameField(name, own)).map((one) => ({ name: one.name, gain: one.chance - chance }))
 }
 
 /** Odpowiada na wiadomości i trzyma przygotowanych graczy, dopóki nie każą mu ich zapomnieć. */
@@ -130,8 +181,9 @@ export function createLegEngine(reply: (message: LegReply) => void): (request: L
     const { id } = request
     try {
       if (request.type === 'prepare') return reply(prepare(id, request.player))
-      const [first, second] = request.players
-      reply({ type: 'view', id, view: viewFor([find(first), find(second)], request.state) })
+      const pair = [find(request.players[0]), find(request.players[1])] as const
+      if (request.type === 'choices') reply({ type: 'choices', id, choices: choicesFor(pair, request.state) })
+      else reply({ type: 'view', id, view: viewFor(pair, request.state, request.aim) })
     } catch (error) {
       reply({ type: 'error', id, message: error instanceof Error ? error.message : String(error) })
     }

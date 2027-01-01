@@ -24,6 +24,7 @@ export const CONTROL = {
   visits: control.visits,
   chances: control.chances,
   inVisit: control.in_visit,
+  aims: control.aims,
   routes: control.routes.map((one) => ({ ...one, plan_b: one.plan_b as PlanBCase })),
 }
 
@@ -61,12 +62,7 @@ export function simplePlayer(shared: Profile): LegPlayer {
   return legPlayer(shared, {}, { points, grouped, rowOf: (_, remaining) => remaining - 2 })
 }
 
-export interface StateCase {
-  /** Początek podejścia, obecny wynik, lotki w ręce. */
-  state: [number, number, number]
-  rival_score: number
-  chance: number
-  finish: number
+export interface RouteCase {
   route: string[]
   points: number[][]
   leaves: number | null
@@ -74,9 +70,28 @@ export interface StateCase {
   plan_b: PlanBCase
 }
 
+export interface StateCase extends RouteCase {
+  /** Początek podejścia, obecny wynik, lotki w ręce. */
+  state: [number, number, number]
+  rival_score: number
+  chance: number
+  finish: number
+}
+
+/** Cel wybrany zamiast strategii. own to cel strategii, a obok szansy na lega jest szansa na zejście. */
+export interface AimCase {
+  players: [string, string]
+  state: [number, number, number]
+  rival_score: number
+  own: [chance: number, finish: number]
+  fields: Record<string, [chance: number, finish: number]>
+  routes: Record<string, RouteCase>
+}
+
 export const GRID = {
   visits: file.visits as Record<string, Record<string, number[]>>,
   pairs: file.pairs as unknown as { players: [string, string]; states: StateCase[] }[],
+  aims: file.aims as unknown as AimCase[],
 }
 
 /** Autor z autorem na siatce silnika zagęszczanej do 1 mm. */

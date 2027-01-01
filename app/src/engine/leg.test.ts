@@ -161,6 +161,53 @@ describe('przygotowanie lega', () => {
   })
 })
 
+describe('zmiana celu', () => {
+  const choices = (name: string) => ({ type: 'choices', choices: [{ name, gain: 0 }] })
+  async function ready() {
+    const leg = createLeg(start)
+    void leg.prepare([ann, bob])
+    workers[0].reply(prepared(1))
+    workers[0].reply(prepared(2))
+    return leg
+  }
+
+  it('wybrany cel idzie razem z pytaniem o widok', async () => {
+    const leg = await ready()
+    void leg.view(state(40), { name: 'T20', instead: 'T19' })
+    expect(workers[0].sent.at(-1)).toMatchObject({ type: 'view', players: [1, 2], state: state(40), aim: { name: 'T20', instead: 'T19' } })
+  })
+
+  it('lista i widok nie odwołują się nawzajem, a nowa lista zastępuje poprzednią', async () => {
+    const leg = await ready()
+    const [found, old, last] = [leg.view(state(40)), leg.choices(state(40)), leg.choices(state(20))]
+    expect(workers[0].sent.at(-1)).toMatchObject({ type: 'choices', players: [1, 2], state: state(20) })
+    expect(await old).toBeNull()
+    workers[0].answer(3, choices('T5'))
+    workers[0].answer(4, choices('T7'))
+    workers[0].answer(2, view(0.3))
+    expect(await last).toEqual([{ name: 'T7', gain: 0 }])
+    expect(await found).toEqual({ finish: 0.3 })
+  })
+
+  it('lista bez przygotowania, po błędzie i po awarii', async () => {
+    await expect(createLeg(start).choices(state(40))).rejects.toThrow('leg nie jest przygotowany')
+    const leg = await ready()
+    const wrong = leg.choices(state(1))
+    workers[0].reply({ type: 'error', message: 'do tego stanu nie da się dojść' })
+    await expect(wrong).rejects.toThrow('nie da się dojść')
+    const found = leg.choices(state(40))
+    workers[0].crash()
+    await expect(found).rejects.toThrow('awaria')
+  })
+
+  it('zamknięcie gry kończy czekającą listę', async () => {
+    const leg = await ready()
+    const found = leg.choices(state(40))
+    leg.dispose()
+    expect(await found).toBeNull()
+  })
+})
+
 describe('leg i wybór rywala w jednym Workerze', () => {
   it('każdy pyta o swoją parę i nie rusza cudzej', async () => {
     const { game, lineup } = createLegs(start)

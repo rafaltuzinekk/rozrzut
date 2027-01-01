@@ -15,8 +15,13 @@ test('prawdziwy Worker przygotowuje lega i odpowiada po każdej lotce', async ({
       leg.view({ thrower: 0, scores: [40, 60], remaining: 20, darts: 2 }),
     ])
     const wrong = await leg.view({ thrower: 1, scores: [40, 60], remaining: 61, darts: 2 }).catch((error: Error) => error.message)
+    // Lista celów i widok z wybranym celem nie przeszkadzają sobie nawzajem.
+    const state = { thrower: 0, scores: [60, 60], remaining: 60, darts: 3 }
+    const [choices, chosen] = await Promise.all([leg.choices(state), leg.view(state, { name: 'T5' })])
     leg.dispose()
     return {
+      choices: choices.length,
+      chosen: [chosen.route[0].name, chosen.instead.gain === choices.find(({ name }: { name: string }) => name === 'T5').gain],
       players: milliseconds.length,
       sum: Math.round(1e9 * (start.chances[0] + start.chances[1])),
       better: start.chances[0] > 0.6,
@@ -28,6 +33,8 @@ test('prawdziwy Worker przygotowuje lega i odpowiada po każdej lotce', async ({
     }
   }, '/rozrzut/src/engine/leg.ts')
   expect(found).toEqual({
+    choices: 60,
+    chosen: ['T5', true],
     players: 2,
     sum: 1e9,
     better: true,

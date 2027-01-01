@@ -6,7 +6,7 @@ import { balanceWords, legWords, planBWords, replaceQuestion, rivalName, shares,
 
 const aim = (name: string) => ({ name, point: [0, 0] as const })
 const view = (change: Partial<Omit<LegView, 'route' | 'planB'>> & { route?: string[]; planB?: [number, string][] }): LegView => ({
-  chances: [0.5, 0.5], finish: 0, leaves: 0, endsInBust: false,
+  chances: [0.5, 0.5], finish: 0, leaves: 0, endsInBust: false, instead: null,
   ...change,
   route: (change.route ?? ['D20']).map(aim),
   planB: (change.planB ?? []).map(([points, next]) => ({ points, next: aim(next) })),

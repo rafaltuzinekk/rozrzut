@@ -1,10 +1,11 @@
 import { describe, expect, it } from 'vitest'
+import { levelProfile } from '../game/simulate'
 import { ABOVE, PLAYERS } from '../legCases'
 import { type Dart, SERIES_CASES, seriesOf } from '../profileCases'
 import { estimateProfile, mapTargets } from './estimate'
 import { finishChance, legChance, legPlayer, strategyAims } from './legChance'
-import { createLegEngine, type LegReply, type LegRequest, type LegState, type LegView, type PlayerInput } from './legEngine'
-import { findRoute } from './route'
+import { type ChosenAim, createLegEngine, type LegReply, type LegRequest, type LegState, type LegView, type PlayerInput } from './legEngine'
+import { fieldAims, findRoute } from './route'
 import { bestStrategy } from './strategy'
 
 const { author, '9x7_drift': drift } = PLAYERS
@@ -25,14 +26,20 @@ function start() {
     if (reply.type !== 'prepared') throw new Error(JSON.stringify(reply))
     return reply
   }
-  const askView = (players: readonly [number, number], state: LegState) => answer({ type: 'view', id: ++id, players, state })
-  const view = (players: readonly [number, number], state: LegState): LegView => {
-    const reply = askView(players, state)
+  const askView = (players: readonly [number, number], state: LegState, aim?: ChosenAim) =>
+    answer({ type: 'view', id: ++id, players, state, aim })
+  const view = (players: readonly [number, number], state: LegState, aim?: ChosenAim): LegView => {
+    const reply = askView(players, state, aim)
     if (reply.type !== 'view') throw new Error(JSON.stringify(reply))
     return reply.view
   }
+  const choices = (players: readonly [number, number], state: LegState) => {
+    const reply = answer({ type: 'choices', id: ++id, players, state })
+    if (reply.type !== 'choices') throw new Error(JSON.stringify(reply))
+    return reply.choices
+  }
   const forget = (players: number[]) => handle({ type: 'forget', players })
-  return { ask, prepare, askView, view, forget }
+  return { ask, prepare, askView, view, choices, forget }
 }
 
 const player = ({ shared, targets }: typeof author, above = ABOVE.author) =>
@@ -86,6 +93,79 @@ describe('leg dwóch różnych graczy', () => {
       expect(askView(players, wrong).type).toBe('error')
     }
     expect(view(players, { thrower: 0, scores: [40, 40], remaining: 40, darts: 3 }).route[0].name).toBe('D20')
+  })
+})
+
+/** Stany gracza z lega o ziarnie 267, na którym narysowano wzór: po 26 i po 66 lotkach. */
+const AFTER_26: LegState = { thrower: 0, scores: [372, 283], remaining: 350, darts: 1 }
+const AFTER_66: LegState = { thrower: 0, scores: [56, 16], remaining: 56, darts: 3 }
+
+describe('wybrany cel', () => {
+  const { prepare, askView, view, choices } = start()
+  const number = prepare(author).player
+  const ghost = [number, number] as const
+  const shown = (state: LegState) => choices(ghost, state).slice(0, 5).map(({ name, gain }) => [name, (100 * gain).toFixed(1)])
+
+  it('lista po 26 i 66 lotkach wzoru, bez pola programu', () => {
+    expect(view(ghost, AFTER_26).route[0].name).toBe('T19')
+    expect(shown(AFTER_26)).toEqual([['T7', '-0.1'], ['T16', '-0.1'], ['T20', '-0.1'], ['T14', '-0.1'], ['T11', '-0.1']])
+    expect(view(ghost, AFTER_66).route[0].name).toBe('S16')
+    expect(shown(AFTER_66)).toEqual([['T16', '-0.1'], ['S20', '-0.2'], ['T20', '-0.3'], ['T1', '-0.5'], ['S1', '-0.6']])
+    for (const state of [AFTER_26, AFTER_66]) {
+      const names = choices(ghost, state).map(({ name }) => name)
+      expect(names).toHaveLength(60)
+      expect(names).not.toContain(view(ghost, state).route[0].name)
+    }
+  })
+
+  it('droga i plan B są od wybranego celu, a szanse zostają od programu', () => {
+    const own = view(ghost, AFTER_66)
+    expect(own.instead).toBeNull()
+    const found = view(ghost, AFTER_66, { name: 'S20', instead: 'S16' })
+    expect(found.route.map(({ name }) => name)).toEqual(['S20', 'D18'])
+    expect(found.planB.map(({ points, next }) => [points, next.name])).not.toEqual(own.planB.map(({ points, next }) => [points, next.name]))
+    expect([found.chances, found.finish]).toEqual([own.chances, own.finish])
+    const { gain } = choices(ghost, AFTER_66).find(({ name }) => name === 'S20')!
+    expect(found.instead).toEqual({ name: 'S16', gain })
+  })
+
+  it('gdy program poleca już co innego niż w chwili zmiany, zostaje jego cel', () => {
+    expect(view(ghost, AFTER_66, { name: 'S20', instead: 'T19' })).toEqual(view(ghost, AFTER_66))
+  })
+
+  it('bez pola z chwili zmiany, czyli po cofnięciu, wybór obowiązuje i wiadomo, co poleca program', () => {
+    expect(view(ghost, AFTER_66, { name: 'S20' }).instead).toMatchObject({ name: 'S16' })
+  })
+
+  it('wybór pola programu to jego dokładny punkt, a nie środek pola', () => {
+    expect(view(ghost, AFTER_66, { name: 'S16', instead: 'S16' })).toEqual(view(ghost, AFTER_66))
+    expect(view(ghost, AFTER_66, { name: 'S16' })).toEqual(view(ghost, AFTER_66))
+  })
+
+  it('środek tarczy ma jedną nazwę w danym stanie, obojętnie pod którą przyszedł', () => {
+    const at = (remaining: number): LegState => ({ thrower: 0, scores: [remaining, 40], remaining, darts: 3 })
+    expect(view(ghost, at(50), { name: 'SB' }).route.map(({ name }) => name)).toEqual(['DB'])
+    expect(view(ghost, at(75), { name: 'DB' }).route[0].name).toBe('SB')
+  })
+
+  it('różnica bywa dodatnia: 10 mm przeciw 10 mm, zostało 72, a rywalowi 32', () => {
+    const level = prepare(levelProfile(10)).player
+    const state: LegState = { thrower: 0, scores: [72, 32], remaining: 72, darts: 3 }
+    expect(view([level, level], state).route[0].name).toBe('S20')
+    const [best] = choices([level, level], state)
+    expect(best.name).toBe('T16')
+    expect(100 * best.gain).toBeCloseTo(1.85, 1)
+  })
+
+  it('nieznane pole to błąd', () => {
+    expect(askView(ghost, AFTER_66, { name: 'T21' })).toMatchObject({ type: 'error' })
+    expect(askView(ghost, AFTER_66, { name: '0' })).toMatchObject({ type: 'error' })
+  })
+
+  it('liczy to samo co fieldAims', () => {
+    const own = player(author)
+    const { own: chance, fields } = fieldAims(own, [56, 56, 3], own, 16)
+    expect(choices(ghost, AFTER_66)[0].gain).toBe(fields.find(({ name }) => name === 'T16')!.chance - chance)
   })
 })
 

@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { ABOVE, CONTROL, GRID, gridPlayer, PLAYERS, REFERENCE, simplePlayer } from '../legCases'
 import { CASES } from '../phoneCases'
 import { isBust } from './aimMap'
-import { SEGMENTS, segmentScore } from './board'
+import { namedAims, SEGMENTS, segmentScore } from './board'
 import { segmentProbabilities } from './fields'
-import { finishChance, legChance, legPlayer, type LegPlayer, type State, strategyAims, visitChances } from './legChance'
+import { aimChances, finishChance, legChance, legPlayer, type LegPlayer, type State, strategyAims, visitChances } from './legChance'
 import { profilesAt } from './profile'
 import { bestStrategy } from './strategy'
 
@@ -48,6 +48,30 @@ describe('zgodność z silnikiem na siatce 8 mm', () => {
       close(legChance(onGrid[name], state as State, onGrid[rival], rival_score), chance, 1e-6)
       close(finishChance(onGrid[name], state as State), finish, 1e-6)
     }
+  })
+})
+
+describe('wybrany cel', () => {
+  const places = Object.keys(namedAims())
+
+  it.each(CONTROL.aims)('wartości kontrolne: $player od $visit_start, zostało $remaining, lotki $darts, $aim', (one) => {
+    const state: State = [one.visit_start, one.remaining, one.darts as 1 | 2 | 3]
+    const { centers } = aimChances(simple[one.player], state, simple[one.rival], one.rival_score)
+    close(centers[places.indexOf(one.aim)], one.chance, CONTROL.tolerance)
+  })
+
+  it('w celu strategii to szansa na lega', () => {
+    for (const { players: [name, rival], states } of GRID.pairs) {
+      for (const { state, rival_score } of states) {
+        const { own } = aimChances(onGrid[name], state as State, onGrid[rival], rival_score)
+        close(own, legChance(onGrid[name], state as State, onGrid[rival], rival_score), CUT)
+      }
+    }
+  })
+
+  it('odrzuca niemożliwy stan i wynik rywala', () => {
+    expect(() => aimChances(onGrid.author, [501, 40, 1], onGrid.author, 40)).toThrow('nie da się dojść')
+    expect(() => aimChances(onGrid.author, [40, 40, 3], onGrid.author, 1)).toThrow('od 2 do 501')
   })
 })
 

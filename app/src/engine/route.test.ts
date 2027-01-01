@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { CONTROL, GRID, gridPlayer, PLAYERS, simplePlayer } from '../legCases'
-import { segmentAt } from './board'
+import { CONTROL, GRID, gridPlayer, PLAYERS, type RouteCase, simplePlayer } from '../legCases'
+import { segmentAt, SEGMENTS } from './board'
 import type { State } from './legChance'
-import { findRoute, type Route } from './route'
+import { fieldAims, findRoute, type Route } from './route'
 
 const onGrid = Object.fromEntries(Object.keys(PLAYERS).map((name) => [name, gridPlayer(name)]))
 const { author } = onGrid
@@ -44,6 +44,37 @@ describe('droga i plan B', () => {
 
   it('odrzuca stan, do którego nie da się dojść', () => {
     expect(() => findRoute(author, [501, 40, 1])).toThrow('nie da się dojść')
+  })
+})
+
+describe('wybrany cel', () => {
+  it.each(GRID.aims)('szanse i drogi zgadzają się z silnikiem: $players, $state', ({ players: [name, rival], state, rival_score, own, fields, routes }) => {
+    const player = onGrid[name]
+    const found = fieldAims(player, state as State, onGrid[rival], rival_score)
+    expect(Math.abs(found.own - own[0])).toBeLessThan(1e-6)
+    expect(found.fields.map((one) => one.name).sort()).toEqual(Object.keys(fields).sort())
+    for (const { name: field, chance } of found.fields) {
+      expect(Math.abs(chance - fields[field][0]), field).toBeLessThan(1e-6)
+    }
+    for (const [field, expected] of Object.entries<RouteCase>(routes)) {
+      const way = findRoute(player, state as State, found.fields.find((one) => one.name === field))
+      expect([field, names(way), planB(way)]).toEqual([field, expected.route, expected.plan_b])
+      expect(way).toMatchObject({ leaves: expected.leaves, endsInBust: expected.ends_in_bust })
+      way.route.forEach(({ point: [x, y] }, i) => {
+        expect(Math.hypot(x - expected.points[i][0], y - expected.points[i][1])).toBeLessThan(1e-9)
+      })
+    }
+  })
+
+  it('każde pole jest raz, od największej szansy, a środek to DB tylko przy 50', () => {
+    const at = (score: number) => fieldAims(author, [score, score, 3], author, 40).fields
+    for (const [score, middle, other] of [[50, 'DB', 'SB'], [75, 'SB', 'DB']] as const) {
+      const fields = at(score)
+      expect(fields.map(({ name }) => name).sort()).toEqual(SEGMENTS.filter((name) => name !== other && name !== '0').sort())
+      expect(fields.find(({ name }) => name === middle)!.point).toEqual([0, 0])
+      const chances = fields.map(({ chance }) => chance)
+      expect(chances).toEqual([...chances].sort((a, b) => b - a))
+    }
   })
 })
 

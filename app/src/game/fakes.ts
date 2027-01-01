@@ -85,7 +85,7 @@ export class EngineWorker implements LegWorker {
   }
 
   private reply(request: Exclude<LegRequest, { type: 'forget' }>): LegReply {
-    if (request.type === 'view') {
+    if (request.type !== 'prepare') {
       const [first, second] = request.players.map((number) => this.numbers.get(number) ?? 0)
       engine({ ...request, players: [first, second] })
       return replies.pop()!

@@ -32,6 +32,9 @@ const LEG_STATES: LegState[] = [
   { thrower: 1, scores: [16, 2], remaining: 2, darts: 3 },
 ]
 
+// „Zmień cel” z trzema lotkami w ręce, czyli najdłuższa lista.
+const CHOICE_STATES = LEG_STATES.filter(({ darts }) => darts === 3)
+
 /** Zawsze te same liczby losowe od 0 do 1 (mulberry32). */
 function randomNumbers(seed: number): () => number {
   let state = seed
@@ -162,6 +165,8 @@ interface LegRun extends PlayerTiming {
   total: number
   /** Od pytania do szansy, drogi i planu B, dla LEG_STATES. */
   darts: number[]
+  /** Od pytania do listy pól przy zmianie celu, dla CHOICE_STATES. */
+  choices: number[]
 }
 
 /** Przygotowanie w nowym Workerze, tak jak przed legiem. Rywal ma ten sam profil, więc liczy się raz. */
@@ -178,7 +183,13 @@ async function runLeg(series: readonly Series[]): Promise<LegRun> {
       await leg.view(state)
       darts.push(performance.now() - asked)
     }
-    return { ...timings[0], total, darts }
+    const choices: number[] = []
+    for (const state of CHOICE_STATES) {
+      const asked = performance.now()
+      await leg.choices(state)
+      choices.push(performance.now() - asked)
+    }
+    return { ...timings[0], total, darts, choices }
   } finally {
     leg.dispose()
   }
@@ -224,6 +235,7 @@ async function measure(probe: number): Promise<string> {
       `  zmiana wyniku, najdłuższa: ${each(longest)}`,
       `  gracz do lega: ${eachLeg(({ total }) => total)}, w tym rozkład podejść: ${eachLeg(({ visits }) => visits)}`,
       `  szansa po lotce, najdłuższa: ${eachLeg(longestDart)}`,
+      `  lista pól na trzy lotki, pierwsza: ${eachLeg(({ choices }) => choices[0])}, najdłuższa: ${eachLeg(({ choices }) => Math.max(...choices))}`,
     )
   }
   lines.push(

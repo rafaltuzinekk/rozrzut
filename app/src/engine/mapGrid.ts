@@ -1,7 +1,7 @@
 // Siatka mapy celowania i nazwy miejsc. Osobno, bo korzysta z nich też ekran, a obliczenia mapy
 // zostają w Workerze.
 
-import { type Point, R_DOUBLE_OUTER, segmentAt } from './board'
+import { namedAims, type Point, R_DOUBLE_OUTER, segmentAt } from './board'
 
 export const MAP_RADIUS_MM = 190
 /** Punktów co 1 mm w jednej osi mapy. */
@@ -20,4 +20,12 @@ export function doubleOf([x, y]: Point): string {
 export function placeName(point: Point): string {
   const name = segmentAt(...point)
   return name === '0' ? doubleOf(point) : name
+}
+
+/** Pole, którego środek jest najbliżej dotkniętego miejsca, albo null dalej niż 190 mm. Środek tarczy to SB. */
+export function nearestField([x, y]: Point): string | null {
+  if (Math.hypot(x, y) > MAP_RADIUS_MM) return null
+  const distance = ([cx, cy]: Point) => Math.hypot(cx - x, cy - y)
+  const [name] = Object.entries(namedAims()).reduce((a, b) => (distance(b[1]) < distance(a[1]) ? b : a))
+  return name === 'BULL' ? 'SB' : name.toUpperCase()
 }
