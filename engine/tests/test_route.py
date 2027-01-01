@@ -9,9 +9,9 @@ import pytest
 
 from rozrzut.board import segment_at, single_center, target_center
 from rozrzut.fields import SEGMENT_ORDER
-from rozrzut.leg_chance import LegPlayer, leg_player
+from rozrzut.leg_chance import LegPlayer, aim_chances, leg_player
 from rozrzut.profile import Profile
-from rozrzut.route import Route, find_route, name_aim
+from rozrzut.route import FieldAim, Route, field_aims, find_route, name_aim
 from rozrzut.strategy import (
     aim_grid,
     aim_probabilities,
@@ -201,3 +201,100 @@ def test_plan_b_with_a_tie_starts_from_more_points() -> None:
 def test_impossible_state_is_an_error() -> None:
     with pytest.raises(ValueError, match="nie da się dojść"):
         find_route(author(), (501, 40, 1))
+
+
+# --- wybrany cel ---------------------------------------------------------------------------
+
+
+@cache
+def round_player(sd: float) -> LegPlayer:
+    aims = np.concatenate([aim_grid(8.0), [*named_aims().values()]])
+    solution = solve(aims, round_profile(sd), {})
+    return leg_player(
+        switch_at(170, lambda *_: target_center("T20"), solution.aim), round_profile(sd), {}
+    )
+
+
+def fields(sd: float, state: tuple[int, int, int]) -> dict[str, FieldAim]:
+    rows = aim_probabilities(np.array([*named_aims().values()]), round_profile(sd), {})
+    return field_aims(round_player(sd), state, round_player(sd), 40, rows)
+
+
+def test_every_field_is_offered_once() -> None:
+    found = fields(20.0, (501, 501, 3))
+    assert set(found) == set(SEGMENT_ORDER) - {"DB", "0"}
+    assert all(name == one.aim.name for name, one in found.items())
+
+
+def test_a_single_takes_its_better_half() -> None:
+    state = (60, 60, 3)
+    rows = aim_probabilities(np.array([*named_aims().values()]), round_profile(20.0), {})
+    player = round_player(20.0)
+    chances = dict(
+        zip(named_aims(), aim_chances(player, state, player, 40, rows)[0].tolist(), strict=True)
+    )
+    found = fields(20.0, state)
+    halves = set()
+    for number in range(1, 21):
+        better = max(f"S{number}", f"s{number}", key=chances.__getitem__)
+        halves.add(better[0])
+        assert found[f"S{number}"].chance == chances[better]
+        assert found[f"S{number}"].aim.point == named_aims()[better]
+    assert halves == {"S", "s"}
+
+
+def test_the_middle_is_a_double_only_at_50() -> None:
+    at_50, at_75 = fields(20.0, (50, 50, 3)), fields(20.0, (75, 75, 3))
+    assert ("DB" in at_50, "SB" in at_50) == (True, False)
+    assert ("DB" in at_75, "SB" in at_75) == (False, True)
+    assert at_50["DB"].aim.point == at_75["SB"].aim.point == (0.0, 0.0)
+
+
+def test_another_field_may_be_better_than_the_strategy() -> None:
+    # Strategia skraca lega, a nie patrzy na to, że rywalowi zostało 32. Na siatce 8 mm wygrywa
+    # jeszcze T16, więc bierzemy gęstszą, tylko do 72.
+    state, profile = (72, 72, 3), round_profile(10.0)
+    centers = np.array([*named_aims().values()])
+    solution = solve(np.concatenate([aim_grid(6.0), centers]), profile, {}, max_score=72)
+    player = leg_player(
+        lambda start, *rest: solution.aim(start, *rest) if start <= 72 else target_center("T20"),
+        profile,
+        {},
+    )
+    own = aim_chances(player, state, player, 32, player.probabilities[[player.table.index[state]]])
+    found = field_aims(player, state, player, 32, aim_probabilities(centers, profile, {}))
+    assert names(find_route(player, state))[0] == "S20"
+    assert 100 * (found["T16"].chance - own[0][0]) == pytest.approx(1.85, abs=0.02)
+
+
+@pytest.mark.parametrize(
+    ("state", "first", "expected", "leaves", "bust"),
+    [
+        ((56, 56, 3), "S20", ["S20", "D18"], 0, False),
+        ((56, 56, 3), "T20", ["T20"], 56, True),  # pole daje „bust”
+        ((40, 40, 3), "D20", ["D20"], 0, False),
+        ((40, 40, 3), "T20", ["T20"], 40, True),
+        ((50, 50, 1), "DB", ["DB"], 0, False),
+        ((60, 60, 1), "S20", ["S20"], 40, False),
+        ((501, 501, 3), "D5", ["D5"], None, False),  # powyżej 170 tylko następny cel
+        ((181, 181, 3), "T20", ["T20"], None, False),
+    ],
+    ids=str,
+)
+def test_route_from_a_chosen_field(
+    state: tuple[int, int, int], first: str, expected: list[str], leaves: int | None, bust: bool
+) -> None:
+    chosen = fields(10.0, state)[first]
+    route = find_route(round_player(10.0), state, chosen)
+    assert route.aims[0] == chosen.aim
+    assert (names(route), route.leaves, route.ends_in_bust) == (expected, leaves, bust)
+    assert bool(route.plan_b) == (state[2] > 1 and state[1] <= 170 and not bust)
+
+
+def test_plan_b_of_a_chosen_field_is_about_its_neighbours() -> None:
+    chosen = fields(10.0, (60, 60, 3))["S16"]
+    route = find_route(round_player(10.0), (60, 60, 3), chosen)
+    assert {option.points for option in route.plan_b} <= {7, 8, 14, 32, 48}
+    for option in route.plan_b:
+        after = find_route(round_player(10.0), (60, 60 - option.points, 2))
+        assert option.next == after.aims[0]

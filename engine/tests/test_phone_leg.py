@@ -36,6 +36,17 @@ def test_grid_matches_code(saved: dict) -> None:
             assert a == {**b, **close}
 
 
+def test_chosen_aims_match_code(saved: dict) -> None:
+    now = cases_script.aims_part(prepared())
+    for a, b in zip(saved["aims"], now, strict=True):
+        assert a["fields"].keys() == b["fields"].keys()
+        for name, chances in b["fields"].items():
+            assert a["fields"][name] == pytest.approx(chances, abs=1e-9)
+        assert a["own"] == pytest.approx(b["own"], abs=1e-9)
+        rest = b.keys() - {"fields", "own"}
+        assert {key: a[key] for key in rest} == {key: b[key] for key in rest}
+
+
 def test_reference_is_close_to_the_grid(saved: dict) -> None:
     now = cases_script.reference_part(prepared()["author"])
     for old, new in zip(saved["reference"], now, strict=True):

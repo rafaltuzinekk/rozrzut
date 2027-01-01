@@ -9,8 +9,9 @@ from numpy.typing import NDArray
 from rozrzut.board import R_DOUBLE_TARGET, segment_at, segment_score
 from rozrzut.fields import SEGMENT_ORDER
 from rozrzut.leg import Point
-from rozrzut.leg_chance import LegPlayer, State
+from rozrzut.leg_chance import LegPlayer, State, aim_chances
 from rozrzut.rules import score_after
+from rozrzut.strategy import named_aims
 
 # Od tego wyniku w dół pokazujemy całą drogę i plan B.
 TOP_FINISH = 170
@@ -33,6 +34,16 @@ class AimName:
 class NamedAim:
     name: str
     point: Point  # w mm
+
+
+@dataclass(frozen=True, eq=False)
+class FieldAim:
+    """Pole do wyboru zamiast celu strategii."""
+
+    aim: NamedAim
+    chance: float  # szansa na lega, gdy ta lotka leci tutaj
+    finish: float  # szansa na zejście
+    probabilities: NDArray[np.float64]  # szanse pól w kolejności SEGMENT_ORDER
 
 
 @dataclass(frozen=True)
@@ -87,11 +98,12 @@ def _aim(player: LegPlayer, state: State) -> tuple[NamedAim, bool]:
     return NamedAim(found.name, point), found.bust
 
 
-def _plan_b(player: LegPlayer, state: State, planned: str) -> tuple[PlanB, ...]:
+def _plan_b(
+    player: LegPlayer, state: State, planned: str, probabilities: NDArray[np.float64]
+) -> tuple[PlanB, ...]:
     start, remaining, darts = state
     chances: dict[int, float] = {}
-    row = player.table.index[state]
-    for segment, p in zip(SEGMENT_ORDER, player.probabilities[row], strict=True):
+    for segment, p in zip(SEGMENT_ORDER, probabilities, strict=True):
         points = segment_score(segment)
         # Bez „bust”, zakończenia lega i wyniku planowanego.
         if score_after(remaining, segment) and points != segment_score(planned):
@@ -105,13 +117,42 @@ def _plan_b(player: LegPlayer, state: State, planned: str) -> tuple[PlanB, ...]:
     return tuple(options)
 
 
-def find_route(player: LegPlayer, state: State) -> Route:
-    """Cele kolejnych lotek, jeśli każda trafi w nazwane pole, i co po innym wyniku następnej."""
+def field_aims(
+    player: LegPlayer,
+    state: State,
+    rival: LegPlayer,
+    rival_score: int,
+    probabilities: NDArray[np.float64],
+) -> dict[str, FieldAim]:
+    """Wszystkie pola do wyboru. probabilities to szanse pól dla 81 środków z named_aims.
+
+    Pojedyncze pole ma dwa środki i bierzemy ten z większą szansą na lega.
+    """
+    chances, finishes = aim_chances(player, state, rival, rival_score, probabilities)
+    middle = "DB" if state[1] == 50 else "SB"
+    found: dict[str, FieldAim] = {}
+    for i, (key, point) in enumerate(named_aims().items()):
+        name = middle if key == "BULL" else key.upper()
+        if name not in found or chances[i] > found[name].chance:
+            aim = NamedAim(name, point)
+            found[name] = FieldAim(aim, float(chances[i]), float(finishes[i]), probabilities[i])
+    return found
+
+
+def find_route(player: LegPlayer, state: State, chosen: FieldAim | None = None) -> Route:
+    """Cele kolejnych lotek, jeśli każda trafi w nazwane pole, i co po innym wyniku następnej.
+
+    chosen zastępuje cel tylko tej lotki. Wybrane pole zachowuje nazwę, także gdy daje „bust”.
+    """
     start, remaining, darts = state
     first, bust = _aim(player, state)
+    probabilities = player.probabilities[player.table.index[state]]
+    if chosen:
+        first, bust = chosen.aim, score_after(remaining, chosen.aim.name) is None
+        probabilities = chosen.probabilities
     if remaining > TOP_FINISH:
         return Route((first,), None, False, ())
-    plan_b = () if bust or darts == 1 else _plan_b(player, state, first.name)
+    plan_b = () if bust or darts == 1 else _plan_b(player, state, first.name, probabilities)
     aims, left = [first], remaining
     while not bust:
         left = score_after(left, aims[-1].name)

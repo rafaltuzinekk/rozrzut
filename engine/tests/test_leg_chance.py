@@ -12,7 +12,7 @@ import pytest
 
 from rozrzut.board import target_center
 from rozrzut.fields import SEGMENT_ORDER
-from rozrzut.leg_chance import LegPlayer, finish_chance, leg_chance, leg_player
+from rozrzut.leg_chance import LegPlayer, aim_chances, finish_chance, leg_chance, leg_player
 from rozrzut.profile import Profile
 from rozrzut.rules import BUST, after_table, score_after
 from rozrzut.strategy import (
@@ -120,6 +120,22 @@ def test_control_in_visit(case: dict) -> None:
     assert finish_chance(player, state) == pytest.approx(case["finish"], abs=TOL)
 
 
+@pytest.mark.parametrize(
+    "case",
+    CONTROL["aims"],
+    ids=lambda c: f"{c['player']}-{c['visit_start']}-{c['remaining']}-{c['darts']}-{c['aim']}",
+)
+def test_control_aims(case: dict) -> None:
+    player, rival = simple_player(case["player"]), simple_player(case["rival"])
+    state = (case["visit_start"], case["remaining"], case["darts"])
+    point = named_aims()[case["aim"]]
+    assert point == pytest.approx(case["point"], abs=1e-4)
+    row = aim_probabilities(np.array([point]), control_profile(case["player"]), {})
+    chances, finishes = aim_chances(player, state, rival, case["rival_score"], row)
+    assert chances == pytest.approx([case["chance"]], abs=TOL)
+    assert finishes == pytest.approx([case["finish"]], abs=TOL)
+
+
 # --- zależności ----------------------------------------------------------------------------
 
 STATES = [(501, 501, 3), (501, 441, 2), (181, 181, 3), (181, 121, 2), (181, 61, 1), (170, 170, 3)]
@@ -148,6 +164,43 @@ def test_chance_before_a_dart_is_the_mean_after_it(pair: Pair, state: State) -> 
                 finish += p * finish_chance(player, after)
         assert leg_chance(player, state, rival, rival_score) == pytest.approx(mean, abs=TOL_CUT)
         assert finish_chance(player, state) == pytest.approx(finish, abs=1e-9)
+
+
+@pytest.mark.parametrize("pair", PAIRS)
+@pytest.mark.parametrize("state", STATES, ids=str)
+def test_the_strategy_aim_has_the_chance_of_the_leg(pair: Pair, state: State) -> None:
+    player, rival = pair()
+    row = player.probabilities[[player.table.index[state]]]
+    for rival_score in (501, 40, 2):
+        chances, finishes = aim_chances(player, state, rival, rival_score, row)
+        assert chances == pytest.approx(
+            [leg_chance(player, state, rival, rival_score)], abs=TOL_CUT
+        )
+        assert finishes == pytest.approx([finish_chance(player, state)], abs=1e-12)
+
+
+@pytest.mark.parametrize("pair", PAIRS)
+@pytest.mark.parametrize("state", STATES, ids=str)
+def test_aims_together_are_the_same_as_one_by_one(pair: Pair, state: State) -> None:
+    player, rival = pair()
+    start, remaining, darts = state
+    rows = aim_probabilities(np.array(list(named_aims().values())), pair.profiles[0], {})
+    # Szansa po trafieniu w każde pole, policzona osobno.
+    chance, finish = np.zeros(len(SEGMENT_ORDER)), np.zeros(len(SEGMENT_ORDER))
+    for i, segment in enumerate(SEGMENT_ORDER):
+        left = score_after(remaining, segment)
+        if left == 0:
+            chance[i] = finish[i] = 1.0
+        elif left is None or darts == 1:
+            own = start if left is None else left
+            chance[i] = 1 - leg_chance(rival, (40, 40, 3), player, own)
+        else:
+            after = (start, left, darts - 1)
+            chance[i] = leg_chance(player, after, rival, 40)
+            finish[i] = finish_chance(player, after)
+    chances, finishes = aim_chances(player, state, rival, 40, rows)
+    assert chances == pytest.approx(rows @ chance, abs=TOL_CUT)
+    assert finishes == pytest.approx(rows @ finish, abs=1e-9)
 
 
 @pytest.mark.parametrize("pair", PAIRS)
@@ -187,6 +240,8 @@ def test_impossible_states_are_errors() -> None:
             leg_chance(player, state, player, 40)
         with pytest.raises(ValueError, match="nie da się dojść"):
             finish_chance(player, state)
+        with pytest.raises(ValueError, match="nie da się dojść"):
+            aim_chances(player, state, player, 40, player.probabilities[:1])
     for score in (1, 0, 502):
         with pytest.raises(ValueError, match="od 2 do 501"):
             leg_chance(player, (40, 40, 3), player, score)

@@ -38,19 +38,42 @@ class LegPlayer:
         return -np.diff(self.unfinished[:, new_visit(score).start])
 
 
-def _visit_values(player: LegPlayer, state: State, ends: NDArray[np.float64]) -> float:
-    """Średnia wartość końca podejścia. ends to wartości dla wyniku, a ends[0] dla wygranej."""
+def _after_dart(player: LegPlayer, state: State, ends: NDArray[np.float64]) -> NDArray[np.float64]:
+    """Średnia wartość końca podejścia po trafieniu tą lotką w każde z pól.
+
+    ends to wartości dla wyniku, a ends[0] dla wygranej.
+    """
     start, remaining, darts = state
     player.table(*state)  # stan, do którego nie da się dojść, to błąd
     after = after_table()
     values = ends.copy()
     values[BUST] = ends[start]
-    for in_hand in range(1, darts + 1):
-        # Po tylu lotkach, ile zostaje przed tym stanem, wyniki są wśród osiągalnych od start.
-        scores = np.array([remaining]) if in_hand == darts else reachable(start)[in_hand - 1]
+    for in_hand in range(1, darts):
+        scores = reachable(start)[in_hand - 1]
         rows = player.table.index[start, scores, in_hand]
         values[scores] = (player.probabilities[rows] * values[after[scores]]).sum(axis=1)
-    return float(values[remaining])
+    return values[after[remaining]]
+
+
+def _visit_value(player: LegPlayer, state: State, ends: NDArray[np.float64]) -> float:
+    """Średnia wartość końca podejścia, gdy także ta lotka leci według strategii."""
+    values = _after_dart(player, state, ends)
+    return float((player.probabilities[player.table.index[state]] * values).sum())
+
+
+def _leg_ends(player: LegPlayer, rival: LegPlayer, rival_score: int) -> NDArray[np.float64]:
+    """Szansa na lega po tym podejściu: zaczyna rywal, a gracz wygrywa, gdy mu się to nie uda."""
+    chances = rival.visit_chances(rival_score)
+    n = min(len(chances), len(player.unfinished) - 1)
+    ends = np.zeros(_SIZE)
+    ends[:-1] = 1.0 - chances[:n] @ player.unfinished[:n]
+    return ends
+
+
+def _finish_ends() -> NDArray[np.float64]:
+    ends = np.zeros(_SIZE)
+    ends[0] = 1.0
+    return ends
 
 
 def _transitions(table: StrategyTable, probabilities: NDArray) -> NDArray[np.float64]:
@@ -93,21 +116,32 @@ def leg_player(
 def leg_chance(player: LegPlayer, state: State, rival: LegPlayer, rival_score: int) -> float:
     """Szansa na lega gracza, który jest w podejściu w stanie state, gdy rywal ma rival_score."""
     start, _, darts = state
-    chances = rival.visit_chances(rival_score)
     if darts == DARTS_PER_VISIT:
         player.table(*state)
+        new_visit(rival_score)
         own = player.visit_chances(start)
-        n = min(len(own), len(chances))
+        n = min(len(own), len(rival.unfinished) - 1)
         return float(own[:n] @ rival.unfinished[:n, rival_score])
-    # Po tym podejściu zaczyna rywal, a gracz wygrywa, gdy rywalowi się to nie uda.
-    n = min(len(chances), len(player.unfinished) - 1)
-    ends = np.zeros(_SIZE)
-    ends[:-1] = 1.0 - chances[:n] @ player.unfinished[:n]
-    return _visit_values(player, state, ends)
+    return _visit_value(player, state, _leg_ends(player, rival, rival_score))
 
 
 def finish_chance(player: LegPlayer, state: State) -> float:
     """Szansa na zejście, czyli na zakończenie lega w tym podejściu."""
-    ends = np.zeros(_SIZE)
-    ends[0] = 1.0
-    return _visit_values(player, state, ends)
+    return _visit_value(player, state, _finish_ends())
+
+
+def aim_chances(
+    player: LegPlayer,
+    state: State,
+    rival: LegPlayer,
+    rival_score: int,
+    probabilities: NDArray[np.float64],
+) -> tuple[NDArray[np.float64], NDArray[np.float64]]:
+    """Szansa na lega i na zejście, gdy ta jedna lotka leci w wybrany cel, a dalej jest strategia.
+
+    probabilities to szanse pól [cel, pole], jak w aim_probabilities. Wartości po lotce nie zależą
+    od celu, więc liczymy je raz dla wszystkich.
+    """
+    after_leg = _after_dart(player, state, _leg_ends(player, rival, rival_score))
+    after_finish = _after_dart(player, state, _finish_ends())
+    return probabilities @ after_leg, probabilities @ after_finish
