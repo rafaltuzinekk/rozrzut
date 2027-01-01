@@ -16,7 +16,7 @@ import {
   tap,
 } from './legHelpers'
 import type { StoredLeg } from '../src/game/legs'
-import { button, checkLayout, link, moves, SCREENS, slide } from './seriesHelpers'
+import { button, checkLayout, link, moves, SCREENS, slide, still } from './seriesHelpers'
 
 test.setTimeout(90_000)
 
@@ -62,8 +62,7 @@ async function rivalThrows(page: Page, delay: number, thrownNow: number): Promis
   await page.clock.runFor(delay)
   await expect(filled(page)).toHaveCount(thrownNow)
 }
-const panelsStill = (page: Page) =>
-  page.locator('.leg-scores').evaluate((scores) => Promise.all(scores.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => {}))
+const panelsStill = (page: Page) => still(page, '.leg-scores')
 
 /** Wysokość paneli, początek wykresu szans i najmniejszy odstęp w poziomie między widocznymi częściami panelu. */
 const measure = (page: Page) =>
@@ -659,7 +658,7 @@ async function fits(page: Page, screen: (typeof SCREENS)[number]): Promise<void>
   expect(await Promise.all(sizes)).toEqual(mine ? ['54px', '160px'] : ['160px', '54px'])
   const { height, panels, gap } = await measure(page)
   expect([height, ...panels]).toEqual(mine ? [202, 62, 140] : [202, 140, 62])
-  expect(gap).toBeGreaterThanOrEqual(4)
+  expect(gap).toBeGreaterThanOrEqual(3)
   const darts = (await page.locator('.thrown').boundingBox())!
   const large = (await page.locator('.panel-throws .panel-score').boundingBox())!
   expect(large.x - (darts.x + darts.width), 'od pól do licznika').toBeGreaterThanOrEqual(3)

@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { BOARD_PORT } from '../playwright.config'
+import { still } from './seriesHelpers'
 
 // Tarcza lega z lupą i następnym celem, na stronie tests/board.html?leg.
 test.beforeEach(async ({ page }) => {
@@ -21,8 +22,7 @@ const marker = (circle: Locator) =>
   })
 /** Trafienie [12, 96]: widać je i w zbliżeniu na T20, i na całej tarczy. */
 const hit = (page: Page) => marker(page.locator('.hit').nth(1))
-const settled = (page: Page) =>
-  page.locator('.board-camera').evaluate((group) => Promise.all(group.getAnimations().map((a) => a.finished)))
+const settled = (page: Page) => still(page, '.board-camera')
 const frames = (page: Page) =>
   page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))))
 

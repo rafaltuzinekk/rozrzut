@@ -1,5 +1,6 @@
 import { expect, type Locator, type Page, test } from '@playwright/test'
 import { BOARD_PORT } from '../playwright.config'
+import { still } from './seriesHelpers'
 
 type Point = readonly [number, number]
 declare global {
@@ -48,8 +49,7 @@ async function checkMarkers(page: Page): Promise<number> {
   return checked
 }
 
-const settled = (page: Page) =>
-  page.locator('.board-camera').evaluate((group) => Promise.all(group.getAnimations().map((a) => a.finished)))
+const settled = (page: Page) => still(page, '.board-camera')
 
 for (const width of [360, 390, 1440]) {
   test(`dotknięty znacznik zwraca swoje milimetry przy ${width} px i każdym zbliżeniu`, async ({ page }) => {

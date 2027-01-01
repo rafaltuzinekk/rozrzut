@@ -1,7 +1,7 @@
 import { expect, type Page, test } from '@playwright/test'
 import type { StoredLeg } from '../src/game/legs'
 import { authorLeg, COMPUTING, holdWorkers, type LegOptions, legWith, pause, put, release, savedLegs, settled, stopClock, tap } from './legHelpers'
-import { button, checkLayout } from './seriesHelpers'
+import { button, checkLayout, still } from './seriesHelpers'
 
 // Zmiana celu w trakcie lega: lista pól, dotknięcie tarczy i układ ekranu.
 test.setTimeout(90_000)
@@ -233,7 +233,7 @@ test('wybór mieści się na każdym ekranie, a nad nim nic się nie przesuwa', 
   for (const [width, height] of SCREENS) {
     await test.step(`${width} × ${height}`, async () => {
       await page.setViewportSize({ width, height })
-      await page.locator('.leg-scores').evaluate((scores) => Promise.all(scores.getAnimations({ subtree: true }).map((a) => a.finished)).then(() => {}))
+      await still(page, '.leg-scores')
       const before = await places(page)
       const end = async (selector: string) => {
         const { y, height } = (await page.locator(selector).boundingBox())!

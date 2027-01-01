@@ -4,7 +4,7 @@ import { segmentAt } from '../src/engine/board'
 import { exampleLeg } from '../src/game/exampleLeg'
 import type { LegDart, StoredLeg } from '../src/game/legs'
 import type * as LegCases from '../src/legCases'
-import { button, patterned, type Saved, seriesWith } from './seriesHelpers'
+import { button, patterned, type Saved, seriesWith, still } from './seriesHelpers'
 
 export const TODAY = '2026-12-27T17:00:00.000Z'
 const EARLIER = '2026-12-20T10:00:00.000Z'
@@ -141,8 +141,7 @@ export async function pause(page: Page): Promise<void> {
   await page.clock.pauseAt(new Date(Date.parse(TODAY) + 3_600_000))
 }
 
-export const settled = (page: Page) =>
-  page.locator('.board-camera').evaluate((group) => Promise.all(group.getAnimations().map((a) => a.finished)))
+export const settled = (page: Page) => still(page, '.board-camera')
 
 /** Stuka w punkt tarczy podany w mm i zwraca punkt, który naprawdę wypadł pod pikselem. */
 export async function tap(page: Page, x: number, y: number): Promise<[number, number]> {

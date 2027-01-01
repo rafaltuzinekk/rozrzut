@@ -14,6 +14,14 @@ export const link = (page: Page, name: string) => page.getByRole('link', { name,
 export const count = (page: Page) => page.locator('.series .count b')
 export const visit = (page: Page) => page.locator('.visit li')
 
+/** Czeka, aż w elemencie nic się nie rusza, także gdy następna zmiana ekranu przerwie trwającą animację. */
+export const still = (page: Page, selector: string) =>
+  page.locator(selector).evaluate(async (element) => {
+    // Skończona animacja z „both” zostaje na liście, więc liczą się tylko trwające.
+    const running = () => element.getAnimations({ subtree: true }).filter((one) => one.playState === 'running')
+    for (let now = running(); now.length; now = running()) await Promise.allSettled(now.map((one) => one.finished))
+  })
+
 /** Otwiera wybór celu i zaczyna serię. */
 export async function startSeries(page: Page, target: string, hash = '#cel'): Promise<void> {
   await page.goto(`./${hash}`)
