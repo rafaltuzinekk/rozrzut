@@ -499,6 +499,345 @@ describe('druga karta', () => {
   })
 })
 
+describe('zmiana celu', () => {
+  const T19 = markAt(targetCenter('T19'))!
+  /** Graczowi zostało 141, więc cel programu zależy od wyniku. */
+  const near141 = (): StoredLeg => {
+    const aim = { name: 'T19', x: -31.83, y: -97.96 }
+    const marks = [TOP, TOP, TOP, OFF_BOARD, OFF_BOARD, OFF_BOARD, TOP, TOP, TOP, OFF_BOARD, OFF_BOARD, OFF_BOARD]
+    return { ...saved(), darts: marks.map((mark) => ({ ...mark, time: '2026-12-27T17:00:00.000Z', aim, chance: 0.5, finish: 0 })) }
+  }
+  const aimed = (game: Game) => game.state().view!.route[0].name
+  const instead = (game: Game) => game.state().view!.instead?.name ?? null
+  const pause = () => new Promise((resolve) => setTimeout(resolve, 5))
+  async function choose(game: Game, name: string): Promise<void> {
+    game.choose(name)
+    await expect.poll(() => aimed(game)).toBe(name)
+  }
+  async function mark(game: Game, hit: Mark): Promise<void> {
+    expect(await game.mark(hit)).toBe(true)
+    await settled(game)
+  }
+  async function undo(game: Game): Promise<void> {
+    expect(await game.undo()).toBe(true)
+    await settled(game)
+  }
+
+  it('widok dotyczy wybranego pola, a szanse dalej strategii programu', async () => {
+    const game = await resumed()
+    const before = game.state().view!
+    expect(before).toMatchObject({ instead: null, route: [{ name: 'T19' }] })
+    await choose(game, 'T20')
+    const { view } = game.state()
+    expect(view).toMatchObject({ chances: before.chances, finish: before.finish, instead: { name: 'T19' } })
+    expect(view!.instead!.gain).toBeLessThan(0)
+    expect(view!.route[0].point).toEqual(targetCenter('T20'))
+  })
+
+  it('zostaje przy następnej lotce podejścia, gdy program poleca to samo pole, i znika z końcem podejścia', async () => {
+    const game = await resumed()
+    await choose(game, 'T20')
+    for (const left of [2, 1]) {
+      await mark(game, OFF_BOARD)
+      expect(game.state().position!.darts).toBe(left)
+      expect([aimed(game), instead(game)]).toEqual(['T20', 'T19'])
+    }
+    await mark(game, OFF_BOARD)
+    expect(instead(game)).toBeNull()
+    await play(game, 6)
+    expect(game.state().position).toMatchObject({ side: 'player', visit: 2 })
+    expect([aimed(game), instead(game)]).toEqual(['T19', null])
+  })
+
+  it('znika, gdy program poleca inne pole, i nie wraca w tym podejściu', async () => {
+    const game = await resumed(near141())
+    await mark(game, TOP)
+    const own = aimed(game)
+    const other = own === 'T18' ? 'T17' : 'T18'
+    await choose(game, other)
+    await mark(game, T19)
+    expect(game.state().position).toMatchObject({ side: 'player', remaining: 24, darts: 1 })
+    expect(instead(game)).toBeNull()
+    expect(aimed(game)).not.toBe(other)
+    expect(aimed(game)).not.toBe(own)
+    expect(workers.at(-1)!.asked.at(-1)).toMatchObject({ aim: { name: other, instead: own } })
+  })
+
+  it('znika po „bust” i po końcu lega', async () => {
+    const game = await resumed(near141())
+    await mark(game, TOP)
+    await mark(game, T19)
+    await choose(game, 'S1')
+    await mark(game, TOP)
+    expect(game.state().position).toMatchObject({ side: 'rival', scores: { player: 141 } })
+    expect(instead(game)).toBeNull()
+    expect(workers.at(-1)!.asked.at(-1)).not.toHaveProperty('aim.name')
+
+    store.legs.clear()
+    const won = await resumed(near141())
+    await mark(won, TOP)
+    await mark(won, T19)
+    await choose(won, 'S1')
+    await mark(won, markAt(targetCenter('D12'))!)
+    expect(won.state()).toMatchObject({ status: 'finished', view: null })
+    await undo(won)
+    expect(aimed(won)).toBe('S1')
+  })
+
+  it('wybranie pola programu przywraca jego dokładny punkt', async () => {
+    const game = await resumed()
+    const before = game.state().view
+    await choose(game, 'T20')
+    await choose(game, 'T19')
+    expect(game.state().view).toEqual(before)
+    await mark(game, OFF_BOARD)
+    expect(workers[0].asked.at(-1)).not.toHaveProperty('aim.name')
+  })
+
+  it('środek tarczy można wybrać przy każdym wyniku', async () => {
+    const game = await resumed()
+    await choose(game, 'SB')
+    await mark(game, OFF_BOARD)
+    expect([aimed(game), instead(game)]).toEqual(['SB', 'T19'])
+  })
+
+  describe('„Cofnij”', () => {
+    it('przywraca cel z cofniętej lotki, także po podejściu rywala', async () => {
+      const game = await resumed()
+      await choose(game, 'T20')
+      await mark(game, OFF_BOARD)
+      await choose(game, 'T17')
+      await mark(game, OFF_BOARD)
+      await choose(game, 'T18')
+      await mark(game, OFF_BOARD)
+      await play(game, 5)
+      for (const name of ['T18', 'T17', 'T20']) {
+        await undo(game)
+        expect([aimed(game), instead(game)]).toEqual([name, 'T19'])
+      }
+    })
+
+    it('po lotce w cel programu zostawia cel programu, choć potem był wybrany inny', async () => {
+      const game = await resumed()
+      const before = game.state().view
+      await mark(game, OFF_BOARD)
+      await choose(game, 'T20')
+      await undo(game)
+      expect(game.state().view).toEqual(before)
+    })
+
+    it('przywrócony wybór zostaje przy następnej lotce, gdy program poleca to samo pole', async () => {
+      const game = await resumed()
+      await choose(game, 'T20')
+      await mark(game, OFF_BOARD)
+      await undo(game)
+      await mark(game, TOP)
+      expect([aimed(game), instead(game)]).toEqual(['T20', 'T19'])
+    })
+
+    it('przywrócony wybór znika przy następnej lotce, gdy program poleca już inne pole', async () => {
+      const game = await resumed(near141())
+      await mark(game, TOP)
+      const own = aimed(game)
+      await choose(game, 'S1')
+      await mark(game, OFF_BOARD)
+      await undo(game)
+      expect([aimed(game), instead(game)]).toEqual(['S1', own])
+      await mark(game, T19)
+      expect(instead(game)).toBeNull()
+      expect(aimed(game)).not.toBe(own)
+      expect(aimed(game)).not.toBe('S1')
+    })
+
+    it('z drugiej karty też przywraca cel cofniętej lotki', async () => {
+      const mine = await resumed()
+      await choose(mine, 'T20')
+      await mark(mine, OFF_BOARD)
+      const other = await resumed(store.legs.get('leg'))
+      expect([aimed(other), instead(other)]).toEqual(['T19', null])
+      await undo(other)
+      expect([aimed(other), instead(other)]).toEqual(['T20', 'T19'])
+      store.announce()
+      await expect.poll(() => thrown(mine).length).toBe(0)
+      await settled(mine)
+      expect(seen(mine)).toEqual(seen(other))
+    })
+
+    it('wybór bez odpowiedzi Workera przepada, gdy lega zmieni druga karta', async () => {
+      const mine = await resumed()
+      await choose(mine, 'T20')
+      await mark(mine, OFF_BOARD)
+      const other = await resumed(store.legs.get('leg'))
+      workers[0].held = []
+      await mine.undo()
+      expect(mine.state().view).toBeNull()
+      store.announce()
+      await expect.poll(() => thrown(other).length).toBe(0)
+      await mark(other, TOP)
+      store.announce()
+      await expect.poll(() => thrown(mine).length).toBe(1)
+      workers[0].release()
+      await settled(mine)
+      expect([aimed(mine), instead(mine)]).toEqual(['T19', null])
+    })
+  })
+
+  it('po odświeżeniu jest cel programu, a późniejsze „Cofnij” przywraca wybrany', async () => {
+    const game = await resumed()
+    await choose(game, 'T20')
+    await mark(game, OFF_BOARD)
+    expect(aimed(game)).toBe('T20')
+    game.close()
+    const again = await resumed(store.legs.get('leg'))
+    expect([aimed(again), instead(again)]).toEqual(['T19', null])
+    await undo(again)
+    expect([aimed(again), instead(again)]).toEqual(['T20', 'T19'])
+    // Wznowienie w tej samej grze też zaczyna od celu programu.
+    await again.resume(store.legs.get('leg')!)
+    await settled(again)
+    expect([aimed(again), instead(again)]).toEqual(['T19', null])
+  })
+
+  it('po awarii Workera i ponowieniu jest cel programu', async () => {
+    const game = await resumed()
+    await choose(game, 'T20')
+    workers[0].crash()
+    // Worker nie miał pytania, więc o awarii mówi dopiero następne.
+    await game.mark(OFF_BOARD)
+    await settled(game)
+    await game.retry()
+    await settled(game)
+    expect(game.state().status).toBe('playing')
+    expect([aimed(game), instead(game)]).toEqual(['T19', null])
+  })
+
+  it('rywal rzuca to samo co bez wyboru i nigdy nie ma wybranego celu', async () => {
+    const plain = await resumed()
+    for (let i = 0; i < 3; i++) await mark(plain, OFF_BOARD)
+    await play(plain, 6)
+    store.legs.clear()
+    const game = await resumed()
+    await choose(game, 'D3')
+    for (let i = 0; i < 3; i++) await mark(game, OFF_BOARD)
+    game.choose('T20')
+    expect(await game.choices()).toBeNull()
+    await play(game, 6)
+    expect(thrown(game).slice(3)).toEqual(thrown(plain).slice(3))
+    const asked = workers.at(-1)!.asked.filter((request) => request.type === 'view' && request.state.thrower === 1)
+    expect(asked).toHaveLength(3)
+    for (const request of asked) expect(request).not.toHaveProperty('aim.name')
+  })
+
+  it('lotka zapisuje się z wybranym celem i szansą programu, a leg przechodzi przez plik', async () => {
+    const game = await resumed()
+    for (const name of ['T20', 'S20', 'D16', 'SB']) {
+      while (game.state().position!.side === 'rival') await step(game).then(() => settled(game))
+      const { chances, finish } = game.state().view!
+      await choose(game, name)
+      const [{ point }] = game.state().view!.route
+      await mark(game, OFF_BOARD)
+      const dart = thrown(game).at(-1)!
+      expect(dart.aim.name).toBe(name)
+      expect(dart.aim.x).toBeCloseTo(point[0], 1)
+      expect(dart.aim.y).toBeCloseTo(point[1], 1)
+      expect(dart.chance).toBeCloseTo(chances[0], 6)
+      expect(dart.finish).toBeCloseTo(finish, 6)
+    }
+    await play(game)
+    const { play: _, ...leg } = game.state().leg!
+    expect(parseLegs(formatLegs([leg]))).toEqual([leg])
+  })
+
+  it('lotka zaraz po wyborze czeka na nowy cel, a do odpowiedzi widać poprzedni', async () => {
+    const game = await resumed()
+    const before = game.state().view
+    workers[0].held = []
+    game.choose('T17')
+    game.choose('T20')
+    const marked = game.mark(OFF_BOARD)
+    await pause()
+    expect(game.state().view).toBe(before)
+    expect(thrown(game)).toHaveLength(0)
+    workers[0].release()
+    expect(await marked).toBe(true)
+    expect(thrown(game)[0]).toMatchObject({ aim: { name: 'T20' } })
+  })
+
+  it('wybór zmieniony, gdy lotka czeka na poprzedni, też się z nią zapisuje', async () => {
+    const game = await resumed()
+    workers[0].held = []
+    game.choose('T17')
+    const marked = game.mark(OFF_BOARD)
+    await pause()
+    game.choose('T20')
+    await pause()
+    workers[0].release()
+    expect(await marked).toBe(true)
+    expect(thrown(game)[0]).toMatchObject({ aim: { name: 'T20' } })
+  })
+
+  it('spóźniona odpowiedź na wybór po cofnięciu przepada', async () => {
+    const game = await resumed()
+    await mark(game, OFF_BOARD)
+    workers[0].held = []
+    game.choose('T20')
+    await game.undo()
+    const [late] = workers[0].held.splice(0, 1)
+    late()
+    await pause()
+    expect(game.state().view).toBeNull()
+    workers[0].release()
+    await settled(game)
+    expect([aimed(game), instead(game)]).toEqual(['T19', null])
+  })
+
+  it('bez policzonego celu wybór nic nie robi', async () => {
+    const game = await resumed()
+    await mark(game, OFF_BOARD)
+    workers[0].held = []
+    await game.undo()
+    const asked = workers[0].asked.length
+    game.choose('T20')
+    expect(workers[0].asked).toHaveLength(asked)
+    workers[0].release()
+    await settled(game)
+    expect(instead(game)).toBeNull()
+  })
+
+  describe('lista pól', () => {
+    it('ma wszystkie pola oprócz pola programu, od największej szansy, także przy wybranym celu', async () => {
+      const game = await resumed()
+      const list = (await game.choices())!
+      expect(list).toHaveLength(60)
+      expect(list.map(({ name }) => name)).not.toContain('T19')
+      expect(list.map(({ gain }) => gain)).toEqual(list.map(({ gain }) => gain).sort((a, b) => b - a))
+      await choose(game, 'T20')
+      expect(await game.choices()).toEqual(list)
+      expect(game.state().view!.instead!.gain).toBe(list.find(({ name }) => name === 'T20')!.gain)
+    })
+
+    it('spóźniona po cofnięciu przepada', async () => {
+      const game = await resumed()
+      await mark(game, OFF_BOARD)
+      workers[0].held = []
+      const list = game.choices()
+      await game.undo()
+      workers[0].release()
+      expect(await list).toBeNull()
+    })
+
+    it('awaria Workera przy liście daje stan failed', async () => {
+      const game = await resumed()
+      workers[0].held = []
+      const list = game.choices()
+      workers[0].crash()
+      expect(await list).toBeNull()
+      expect(game.state()).toMatchObject({ status: 'failed', error: { message: 'awaria' } })
+      expect(await game.choices()).toBeNull()
+    })
+  })
+})
+
 describe('życie Workera', () => {
   it('powstaje przy starcie, zostaje po końcu lega i znika przy wyjściu', async () => {
     const game = newGame()

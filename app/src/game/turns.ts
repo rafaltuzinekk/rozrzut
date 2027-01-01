@@ -1,7 +1,7 @@
 // Tempo podejść i to, które podejście widać. Słucha gry i daje ekranowi gotowy obraz: jedno ogłoszenie na
 // lotkę, zawsze z kompletem liczb. Reguły są w docs/SPEC.md, sekcja „Ekrany gry”.
 
-import type { LegView } from '../engine/legEngine'
+import type { AimChoice, LegView } from '../engine/legEngine'
 import type { Mark } from '../series/marks'
 import { closeProblem, save } from '../series/saving'
 import type { Game, GameState } from './game'
@@ -55,6 +55,9 @@ export interface Turns {
   /** Lotka gracza. Mówi, czy się zapisała. */
   mark(mark: Mark): Promise<boolean>
   undo(): Promise<void>
+  /** Zmiana celu i lista pól do wyboru, tak jak w grze. */
+  choose(name: string): void
+  choices(): Promise<AimChoice[] | null>
   /** Reszta podejścia rywala bez odstępów, a w przerwie po nim koniec przerwy. */
   skip(): void
   /** Po awarii obliczeń. */
@@ -262,6 +265,8 @@ export function createTurns(game: Game, page: Page = browserPage): Turns {
       skipping = true
       pace()
     },
+    choose: (name) => game.choose(name),
+    choices: () => game.choices(),
     retry: () => game.retry(),
   }
 }

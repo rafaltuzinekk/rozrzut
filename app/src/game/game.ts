@@ -5,7 +5,7 @@
 // utrata niczego nie zabiera.
 
 import { createLeg, type Leg } from '../engine/leg'
-import type { LegState, LegView, PlayerProfile } from '../engine/legEngine'
+import type { AimChoice, LegState, LegView, PlayerProfile } from '../engine/legEngine'
 import type { Series } from '../engine/throws'
 import type { Mark } from '../series/marks'
 import { courseOf, legDart, type Rival, type StoredLeg } from './legs'
@@ -59,6 +59,13 @@ export interface Game {
   /** Następna lotka rywala. Kiedy ma polecieć, decyduje ekran. */
   throwRival(): Promise<boolean>
   undo(): Promise<boolean>
+  /**
+   * Gracz celuje w to pole zamiast w cel programu. Do odpowiedzi Workera widać poprzedni cel. Pole programu
+   * kasuje wybór. Nic nie robi, gdy rzuca rywal albo cel jeszcze się liczy.
+   */
+  choose(name: string): void
+  /** Pola do zmiany celu, od największej szansy, bez pola programu. null, gdy leg zmienił się w międzyczasie. */
+  choices(): Promise<AimChoice[] | null>
   /** Po błędzie Workera przygotowuje graczy jeszcze raz. */
   retry(): Promise<void>
   /** Wyjście z gry: zwalnia graczy w Workerze. Leg zostaje w bazie. */
@@ -72,6 +79,12 @@ interface Dependencies {
   now(): Date
   newId(): string
   newSeed(): number
+}
+
+/** Pole wybrane przez gracza. instead to pole programu z chwili zmiany, a po cofnięciu null do odpowiedzi Workera. */
+interface Choice {
+  name: string
+  instead: string | null
 }
 
 const IDLE: GameState = { status: 'idle', leg: null, position: null, view: null, canUndo: false, error: null }
@@ -117,6 +130,7 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
   /** Sesja, której nowy leg właśnie się zapisuje. */
   let saving: number | null = null
   let viewing: Promise<void> = Promise.resolve()
+  let choice: Choice | null = null
   /** Ostatnia akcja w kolejce. Nigdy nie kończy się błędem. */
   let queue: Promise<unknown> = Promise.resolve()
   /** Rośnie po błędzie zapisu: lotki, które już czekały, przepadają. */
@@ -131,14 +145,29 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
   function begin(): number {
     session += 1
     prepared = crashed = false
+    choice = null
     stopWatching ??= store.watchLegs(() => void enqueue(refresh).catch(() => {}))
     return session
+  }
+
+  /** Co zostaje z wyboru celu po zmianie lega. Czy program poleca dalej to samo pole, sprawdza Worker. */
+  function choiceAfter({ darts }: StoredLeg, { side, visit, winner }: Course): Choice | null {
+    const { leg, position } = state
+    if (!leg || !position || winner || side !== 'player') return null
+    const count = darts.length
+    if (count < leg.darts.length) {
+      // Druga karta mogła po cofnięciu rzucić inną lotkę. Wtedy to już nie jest stan sprzed tej z naszego lega.
+      const undone = position.steps[count].side === 'player' && darts.at(-1)?.time === leg.darts[count - 1]?.time
+      return undone ? { name: leg.darts[count].aim.name, instead: null } : null
+    }
+    return choice?.instead && position.side === 'player' && position.visit === visit ? choice : null
   }
 
   /** Pokazuje leg w stanie z bazy i pyta o jego szansę. */
   function show(leg: StoredLeg): void {
     if (leg.updated === state.leg?.updated && leg.id === state.leg.id) return
     const position = courseOf(leg)
+    choice = choiceAfter(leg, position)
     const waiting = crashed ? 'failed' : prepared ? 'playing' : 'preparing'
     publish({
       status: position.winner ? 'finished' : waiting,
@@ -154,9 +183,12 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
   function ask(): void {
     const { leg, position } = state
     if (!prepared || !leg || !position || position.winner) return
-    viewing = worker.view(legState(position)).then(
+    const aim = choice ? { name: choice.name, instead: choice.instead ?? undefined } : undefined
+    viewing = worker.view(legState(position), aim).then(
       (view) => {
-        if (view && state.leg === leg) publish({ view })
+        if (!view || state.leg !== leg) return
+        choice = choice && view.instead && { name: choice.name, instead: view.instead.name }
+        publish({ view })
       },
       (error) => {
         if (state.leg === leg) fail(error)
@@ -207,10 +239,33 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
     })
   }
 
+  /** Stan, w którym gracz może zmienić cel. */
+  function choosing() {
+    const { status, leg, position, view } = state
+    return status === 'playing' && leg && position?.side === 'player' && view ? { leg, position, view } : null
+  }
+
+  async function choices(): Promise<AimChoice[] | null> {
+    const now = choosing()
+    if (!now) return null
+    try {
+      const list = await worker.choices(legState(now.position))
+      return state.leg === now.leg ? list : null
+    } catch (error) {
+      if (state.leg === now.leg) fail(error)
+      return null
+    }
+  }
+
   const throwDart = (side: Side, hit: (leg: StoredLeg, position: Course, view: LegView) => Mark) =>
     change(async (leg, position) => {
       // Lotka zapisuje się z celem i szansą sprzed rzutu. Cofnięcie ich nie potrzebuje, więc nie czeka.
-      await viewing
+      // Wybór celu w trakcie czekania zastępuje pytanie następnym.
+      let asked: Promise<void>
+      do {
+        asked = viewing
+        await asked
+      } while (asked !== viewing)
       if (state.leg !== leg) return null
       if (state.status === 'failed') throw state.error
       const { view } = state
@@ -243,6 +298,7 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
   function close(): void {
     session += 1
     prepared = false
+    choice = null
     worker.dispose()
     stopWatching?.()
     stopWatching = null
@@ -290,6 +346,14 @@ export function createGame(given: Partial<Dependencies> = {}): Game {
         const last = lastPlayerDart(position)
         return last === null || !leg.play ? null : store.undoDart(leg.id, last, leg.darts[last])
       }),
+    choose(name) {
+      const now = choosing()
+      if (!now) return
+      const { instead, route } = now.view
+      choice = { name, instead: instead?.name ?? route[0].name }
+      ask()
+    },
+    choices,
     async retry() {
       if (state.status === 'failed' && state.leg) await resume(state.leg)
     },
