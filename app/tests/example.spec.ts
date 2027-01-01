@@ -99,6 +99,8 @@ test.describe('w Ameryce', () => {
   test.use({ timezoneId: 'America/Los_Angeles' })
 
   test('data serii autora to nadal 22 grudnia', async ({ page }) => {
+    // Stały dzień: w innym roku niż seria przy dacie jest też rok.
+    await page.clock.setFixedTime(new Date('2026-12-28T12:00:00.000Z'))
     await page.goto('./#przyklad')
     await expect(page.locator('.chart-date')).toHaveText(['22 grudnia'])
   })
