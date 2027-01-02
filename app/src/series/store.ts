@@ -2,8 +2,8 @@
 // dwie otwarte karty nie nadpisują sobie lotek.
 
 import { run } from '../database'
-import type { Series, Throw } from '../engine/throws'
-import { type ImportPlan, planImport, type StoredSeries, withoutLast, withThrow } from './series'
+import type { Throw } from '../engine/throws'
+import { type StoredSeries, withoutLast, withThrow } from './series'
 
 /** Serię usunięto w międzyczasie, np. w drugiej karcie. */
 export class SeriesGoneError extends Error {}
@@ -37,13 +37,3 @@ export const deleteSeries = (id: string) =>
   run<void>('series', 'readwrite', ({ store }) => {
     store('series').delete(id)
   })
-
-/** Łączy serie z pliku z zapisanymi. Wszystko albo nic. */
-export const importSeries = (file: readonly Series[]) =>
-  run<ImportPlan>('series', 'readwrite', ({ store, read }, done) =>
-    read<StoredSeries[]>(store('series').getAll(), (stored) => {
-      const plan = planImport(stored, file)
-      for (const series of plan.changed) store('series').put(series)
-      done(plan)
-    }),
-  )

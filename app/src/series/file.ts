@@ -1,19 +1,30 @@
-// Kopia zapasowa: zapis i wczytanie pliku CSV.
+// Kopia zapasowa: pliki CSV z rzutami i legami, oddanie ich graczowi i odczyt treści.
 
-import { isApple, isInstalled } from '../device'
-import { decodeThrows, formatThrows, parseThrows, type Series, ThrowsError } from '../engine/throws'
-import type { StoredSeries } from './series'
+import { isApple } from '../device'
+import { decodeThrows, formatThrows, type Series, ThrowsError } from '../engine/throws'
+import { formatLegs } from '../game/legFile'
+import type { StoredLeg } from '../game/legs'
 
 /** Ok. 90 tys. lotek. Większy plik to pomyłka, a telefonowi mogłoby zabraknąć pamięci. */
 export const MAX_BYTES = 10_000_000
 
 const two = (value: number) => String(value).padStart(2, '0')
 
-export function fileName(now: Date): string {
-  return `rzuty-${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}.csv`
+function csv(name: string, text: string, now: Date): File {
+  const day = `${now.getFullYear()}-${two(now.getMonth() + 1)}-${two(now.getDate())}`
+  return new File([text], `${name}-${day}.csv`, { type: 'text/csv' })
 }
 
-function download(file: File): void {
+/** Pliki kopii, najpierw rzuty. Rodzaj, którego nie ma, nie dostaje pliku. */
+export function backupFiles(series: readonly Series[], legs: readonly StoredLeg[], now: Date): File[] {
+  const files: File[] = []
+  if (series.length) files.push(csv('rzuty', formatThrows(series), now))
+  if (legs.length) files.push(csv('legi', formatLegs(legs), now))
+  return files
+}
+
+/** Jedno dotknięcie to jedno pobranie, bo drugie przeglądarka potrafi zablokować bez żadnego błędu. */
+export function download(file: File): void {
   const link = document.createElement('a')
   link.href = URL.createObjectURL(file)
   link.download = file.name
@@ -22,29 +33,37 @@ function download(file: File): void {
 }
 
 /**
- * Oddaje plik ze wszystkimi seriami. Zwraca jego nazwę albo null, gdy gracz zamknął udostępnianie.
- *
- * W aplikacji z ekranu głównego iPhone'a pobieranie potrafi zawieść bez błędu (bugs.webkit.org,
- * zgłoszenie 209407), więc tam plik idzie przez udostępnianie. Trzeba je otworzyć od razu po
- * dotknięciu, dlatego serie muszą być już wczytane.
+ * Czy pliki idą przez udostępnianie. Na iPhonie i iPadzie mieszczą się w nim oba naraz, a pobieranie w aplikacji
+ * z ekranu głównego potrafi zawieść bez błędu (bugs.webkit.org, zgłoszenie 209407).
  */
-export async function saveFile(series: readonly StoredSeries[], now: Date): Promise<string | null> {
-  const file = new File([formatThrows(series)], fileName(now), { type: 'text/csv' })
-  if (!(isApple() && isInstalled() && navigator.canShare?.({ files: [file] }))) {
-    download(file)
-    return file.name
-  }
+export const canShare = (files: File[]) => isApple() && Boolean(navigator.canShare?.({ files }))
+
+/**
+ * Otwiera udostępnianie. Zwraca false, gdy gracz je zamknął.
+ *
+ * iPhone pozwala na to tylko od razu po dotknięciu, więc serie i legi muszą być już wczytane.
+ */
+export async function share(files: File[]): Promise<boolean> {
   try {
-    await navigator.share({ files: [file] })
-    return file.name
+    await navigator.share({ files })
+    return true
   } catch (error) {
-    if (error instanceof DOMException && error.name === 'AbortError') return null
+    if (error instanceof DOMException && error.name === 'AbortError') return false
     throw error
   }
 }
 
 /** Telefon nie oddał treści pliku, np. z dysku w chmurze bez internetu. */
-export class FileUnreadableError extends Error {}
+export class FileUnreadableError extends Error {
+  /** Nazwa pliku. */
+  readonly file: string
+
+  constructor(file: string, cause: unknown) {
+    super(`nie udało się odczytać pliku ${file}`, { cause })
+    this.name = 'FileUnreadableError'
+    this.file = file
+  }
+}
 
 /** Treść pliku. Za duży odrzuca, zanim go odczyta. */
 export async function readText(file: File, maxBytes: number): Promise<string> {
@@ -52,16 +71,14 @@ export async function readText(file: File, maxBytes: number): Promise<string> {
     const message = `plik ma ponad ${maxBytes / 1e6} MB, więc to nie jest kopia z tej aplikacji`
     throw new ThrowsError([{ line: null, message }])
   }
-  return decodeThrows(await readBytes(file))
+  return decodeThrows(await readBytes(file, file.name))
 }
 
-export async function readBytes(file: Blob): Promise<ArrayBuffer> {
+/** Bajty pliku name albo jego części. */
+export async function readBytes(part: Blob, name: string): Promise<ArrayBuffer> {
   try {
-    return await file.arrayBuffer()
+    return await part.arrayBuffer()
   } catch (cause) {
-    throw new FileUnreadableError('nie udało się odczytać pliku', { cause })
+    throw new FileUnreadableError(name, cause)
   }
 }
-
-/** Serie z pliku albo ThrowsError ze wszystkimi błędami. */
-export const readFile = async (file: File): Promise<Series[]> => parseThrows(await readText(file, MAX_BYTES))

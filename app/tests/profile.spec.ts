@@ -35,7 +35,7 @@ test('plik z rzutami daje profil celu z przedziałami', async ({ page }) => {
   const series = seriesWith('a', 'T20', patterned('T20', 40, [12, -9, 20, 35], DAY))
   await page.goto('./#serie')
   await expect(page.getByText('Nie ma tu jeszcze żadnej serii.')).toBeVisible()
-  await page.getByLabel('Plik z rzutami').setInputFiles(csvFile('rzuty.csv', formatThrows([series])))
+  await page.getByLabel('Pliki kopii').setInputFiles(csvFile('rzuty.csv', formatThrows([series])))
   await expect(page.locator('.row')).toHaveCount(1)
   await link(page, 'Twój profil').click()
   await expect(page.getByRole('heading', { name: 'Twój profil' })).toBeVisible()

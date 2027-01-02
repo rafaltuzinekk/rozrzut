@@ -1,24 +1,27 @@
 import { expect, type Page, test } from '@playwright/test'
 import { BOARD_PORT } from '../playwright.config'
+import type * as Backup from '../src/backup'
 import type * as Store from '../src/series/store'
 
-// Sam zapis w IndexedDB, bez ekranów. Moduł wczytuje strona z serwera deweloperskiego.
+// Sam zapis w IndexedDB, bez ekranów. Moduły wczytuje strona z serwera deweloperskiego.
 const ADDRESS = `http://localhost:${BOARD_PORT}/rozrzut/tests/board.html`
-const MODULE = '/rozrzut/src/series/store.ts'
+const MODULES = '/rozrzut/src/'
 
 declare global {
   interface Window {
     store: typeof Store
+    backup: typeof Backup
     dart: (n: number, x?: number) => { x: number; y: number; segment: string; time: string }
   }
 }
 
 async function open(page: Page): Promise<Page> {
   await page.goto(ADDRESS)
-  await page.evaluate(async (module) => {
-    window.store = await import(module)
+  await page.evaluate(async (modules) => {
+    window.store = await import(/* @vite-ignore */ `${modules}series/store.ts`)
+    window.backup = await import(/* @vite-ignore */ `${modules}backup.ts`)
     window.dart = (n, x = 0) => ({ x, y: 103, segment: 'T20', time: new Date(Date.UTC(2026, 11, 24, 10, 0, n)).toISOString() })
-  }, MODULE)
+  }, MODULES)
   return page
 }
 
@@ -82,7 +85,7 @@ test('nieudane wczytanie pliku nie zmienia żadnej serii', async ({ page }) => {
     }
     const updated = '2026-12-25T10:00:00.000Z'
     const file = ['a', 'b'].map((id) => ({ id, target: 'T20', updated, throws: [window.dart(1), window.dart(2)] }))
-    const failure = await window.store.importSeries(file).then(() => 'udało się', (error) => error.name)
+    const failure = await window.backup.importBackup({ series: file, legs: null, names: {} }).then(() => 'udało się', (error) => error.name)
     IDBObjectStore.prototype.put = put
     return failure
   })

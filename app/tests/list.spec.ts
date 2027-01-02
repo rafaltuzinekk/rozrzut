@@ -5,13 +5,13 @@ import { button, checkLayout, count, darts, link, saved, type Saved, SCREENS, st
 const rows = (page: Page) => page.locator('.row')
 const status = (page: Page) => page.getByRole('status')
 const load = (page: Page, file: string | ReturnType<typeof csvFile>) =>
-  page.getByLabel('Plik z rzutami').setInputFiles(file)
+  page.getByLabel('Pliki kopii').setInputFiles(file)
 
 const LONG_AGO = '2026-12-20T09:00:00.000Z'
 const series = (id: string, target: string, n: number, time = LONG_AGO): Saved => ({ id, target, updated: time, throws: darts(n, time) })
 
 async function download(page: Page): Promise<{ name: string; path: string }> {
-  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Zapisz plik').click()])
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Zapisz kopię').click()])
   return { name: file.suggestedFilename(), path: await file.path() }
 }
 
@@ -39,7 +39,7 @@ test('plik z aplikacji przechodzi sprawdzanie w Pythonie i ma te same rzuty', as
   await button(page, 'Wstecz').click()
   const { name, path } = await download(page)
   expect(name).toMatch(/^rzuty-\d{4}-\d\d-\d\d\.csv$/)
-  await expect(status(page)).toHaveText(`Plik ${name} jest gotowy.`)
+  await expect(status(page)).toHaveText('Kopia gotowa, jeden plik: 1 seria.')
 
   const [{ id, target, throws }] = await saved(page)
   expect(await readInPython(path)).toEqual([[id, target, throws.map(({ x, y, segment }) => [x, y, segment])]])
@@ -49,7 +49,7 @@ test('plik z aplikacji przechodzi sprawdzanie w Pythonie i ma te same rzuty', as
 test('wczytany plik dodaje serie, nowsza wersja zastępuje starszą, a zapis oddaje te same rzuty', async ({ page }) => {
   await page.goto('./#serie')
   await expect(page.getByText('Nie ma tu jeszcze żadnej serii.')).toBeVisible()
-  await expect(button(page, 'Zapisz plik')).toBeDisabled()
+  await expect(button(page, 'Zapisz kopię')).toBeDisabled()
   await expect(page.locator('.list-new a')).toHaveText(['Nowa seria'])
   await load(page, dataFile('export_b.csv'))
   await expect(status(page)).toHaveText('Dodano 3 serie.')
@@ -150,53 +150,6 @@ test('„Rzucaj dalej” otwiera wybraną serię, a „Nowa seria” wybór celu
   await button(page, 'Wstecz').click()
   await link(page, 'Nowa seria').click()
   await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
-})
-
-test.describe('iPhone, aplikacja z ekranu głównego', () => {
-  test.use({ userAgent: 'Mozilla/5.0 (iPhone; CPU iPhone OS 27_2 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Mobile/15E148' })
-
-  test.beforeEach(async ({ page }) => {
-    await page.addInitScript(() => {
-      const shared: { name: string; type: string; text: string; active: boolean }[] = []
-      Object.assign(window, { shared, shareError: '' })
-      Object.defineProperty(navigator, 'standalone', { value: true })
-      Object.defineProperty(navigator, 'canShare', { value: () => true })
-      Object.defineProperty(navigator, 'share', {
-        value: async ({ files: [file] }: { files: File[] }) => {
-          const active = navigator.userActivation?.isActive ?? true
-          const { shareError } = window as unknown as { shareError: string }
-          if (shareError) throw new DOMException('', shareError)
-          shared.push({ name: file.name, type: file.type, text: await file.text(), active })
-        },
-      })
-    })
-  })
-
-  test('zapis pliku otwiera udostępnianie zamiast pobierania', async ({ page }) => {
-    let downloads = 0
-    page.on('download', () => (downloads += 1))
-    await store(page, [series('a', 'T20', 4)])
-    await button(page, 'Zapisz plik').click()
-    await expect(status(page)).toHaveText(/^Plik rzuty-.*\.csv jest gotowy\.$/)
-    const [file] = await page.evaluate(() => (window as unknown as { shared: { type: string; text: string; active: boolean }[] }).shared)
-    expect(file.type).toBe('text/csv')
-    expect(file.text.trim().split('\n')).toHaveLength(5)
-    expect(file.active, 'iPhone pozwala udostępniać tylko od razu po dotknięciu').toBe(true)
-
-    const fail = (name: string) => page.evaluate((name) => Object.assign(window, { shareError: name }), name)
-    await fail('AbortError')
-    await button(page, 'Zapisz plik').click()
-    await expect(status(page), 'zamknięcie okna to nie błąd').toHaveText('')
-    await fail('NotAllowedError')
-    await button(page, 'Zapisz plik').click()
-    await expect(status(page)).toHaveText('Nie udało się zapisać pliku. Spróbuj jeszcze raz.')
-    expect(downloads).toBe(0)
-  })
-
-  test('pusta lista podpowiada, jak przenieść rzuty z Safari', async ({ page }) => {
-    await page.goto('./#serie')
-    await expect(page.locator('.list-empty')).toContainText('Rzuty z Safari nie przechodzą tu same')
-  })
 })
 
 for (const screen of SCREENS) {

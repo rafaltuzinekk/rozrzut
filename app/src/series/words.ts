@@ -36,17 +36,42 @@ export function deleteQuestion(count: number, target: string, day: string): stri
   return `Usunąć ${thrown} w ${target === 'BULL' ? 'środek' : target} z ${day}? Zostaną tylko w zapisanych plikach.`
 }
 
-/** Wynik wczytania pliku, np. „Dodano 2 serie, zaktualizowano 1 serię, bez zmian: 4.” */
-export function importResult({ added, updated, unchanged }: Omit<ImportPlan, 'changed'>): string {
-  if (!added && !updated) return unchanged ? 'Wszystkie serie z tego pliku są już zapisane.' : 'W tym pliku nie ma żadnej serii.'
-  const series = (count: number) => counted(count, 'serię', 'serie', 'serii')
+type Counts = Omit<ImportPlan, 'changed'>
+
+function kindResult({ added, updated, unchanged }: Counts, many: (count: number) => string, all: string, none: string): string {
+  if (!added && !updated) return unchanged ? `Wszystkie ${all} z tego pliku są już zapisane.` : `W tym pliku nie ma ${none}.`
   const parts = [
-    added && `dodano ${series(added)}`,
-    updated && `zaktualizowano ${series(updated)}`,
+    added && `dodano ${many(added)}`,
+    updated && `zaktualizowano ${many(updated)}`,
     unchanged && `bez zmian: ${unchanged}`,
   ]
   const text = parts.filter(Boolean).join(', ')
   return `${text[0].toUpperCase()}${text.slice(1)}.`
+}
+
+/** Wynik wczytania kopii, np. „Dodano 2 serie, bez zmian: 4. Dodano 1 lega.” null, gdy pliku tego rodzaju nie było. */
+export function importResult({ series, legs }: { series: Counts | null; legs: Counts | null }): string {
+  const sentences = [
+    series && kindResult(series, (n) => counted(n, 'serię', 'serie', 'serii'), 'serie', 'żadnej serii'),
+    legs && kindResult(legs, (n) => counted(n, 'lega', 'legi', 'legów'), 'legi', 'żadnego lega'),
+  ]
+  return sentences.filter(Boolean).join(' ')
+}
+
+/** Np. „7 serii i 4 legi”. Rodzaju, którego nie ma, nie wymienia. */
+const contents = (series: number, legs: number) =>
+  [series && counted(series, 'seria', 'serie', 'serii'), legs && counted(legs, 'leg', 'legi', 'legów')].filter(Boolean).join(' i ')
+
+/** Co jest na telefonie i po co kopia. */
+export const backupAdvice = (series: number, legs: number) =>
+  series || legs
+    ? `Tylko na tym telefonie: ${contents(series, legs)}. Zapisz kopię, zanim go zmienisz albo wyczyścisz przeglądarkę.`
+    : 'Masz kopię? Wczytaj ją tutaj, oba pliki naraz albo po jednym.'
+
+/** Co weszło do kopii. interrupted: trwa leg, w którym jest już lotka. */
+export function backupDone(series: number, legs: number, interrupted: boolean): string {
+  const done = `Kopia gotowa, ${series && legs ? 'dwa pliki' : 'jeden plik'}: ${contents(series, legs)}.`
+  return interrupted ? `${done} Leg, który trwa, wejdzie do następnej kopii.` : done
 }
 
 /** Następny etap profilu albo null, gdy profil jest już dokładny. */

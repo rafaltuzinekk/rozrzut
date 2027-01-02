@@ -355,6 +355,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 10px;
+  align-items: center;
 }
 
 .row-actions {
@@ -379,6 +380,11 @@
   color: var(--soft);
   font-size: 17px;
   line-height: 1.35;
+}
+
+/* Margines to dolny pasek i odstęp od niego, żeby po przewinięciu komunikat nie został pod paskiem. */
+.backup-message {
+  scroll-margin-bottom: 98px;
 }
 
 .backup-message:not(:empty) {

@@ -1,5 +1,5 @@
 import { expect, it } from 'vitest'
-import { darts, dayOf, deleteQuestion, importResult, progressWords, targetName } from './words'
+import { backupAdvice, backupDone, darts, dayOf, deleteQuestion, importResult, progressWords, targetName } from './words'
 
 it('odmienia lotki', () => {
   expect([0, 1, 2, 5, 12, 22, 99, 693].map(darts)).toEqual([
@@ -44,15 +44,37 @@ it('dopóki lotek do profilu jest mniej niż 99, mówi o następnym etapie całe
   expect(progressWords(99, 96)).toEqual(['z 99 lotek', 'do dokładnego: 3'])
 })
 
-it('pyta o usunięcie i podaje wynik wczytania pliku', () => {
+it('pyta o usunięcie', () => {
   expect(deleteQuestion(99, 'T19', '23 grudnia')).toBe(
     'Usunąć 99 lotek w T19 z 23 grudnia? Zostaną tylko w zapisanych plikach.',
   )
   expect(deleteQuestion(1, 'BULL', '2 maja')).toMatch(/^Usunąć 1 lotkę w środek z 2 maja\?/)
-  expect(importResult({ added: 2, updated: 1, unchanged: 4 })).toBe('Dodano 2 serie, zaktualizowano 1 serię, bez zmian: 4.')
-  expect(importResult({ added: 0, updated: 5, unchanged: 0 })).toBe('Zaktualizowano 5 serii.')
-  expect(importResult({ added: 0, updated: 0, unchanged: 7 })).toBe('Wszystkie serie z tego pliku są już zapisane.')
-  expect(importResult({ added: 0, updated: 0, unchanged: 0 })).toBe('W tym pliku nie ma żadnej serii.')
+})
+
+it('wynik wczytania ma osobne zdanie dla serii i dla legów', () => {
+  const plan = (added: number, updated = 0, unchanged = 0) => ({ added, updated, unchanged })
+  const series = (...counts: [number, number?, number?]) => importResult({ series: plan(...counts), legs: null })
+  const legs = (...counts: [number, number?, number?]) => importResult({ series: null, legs: plan(...counts) })
+  expect(series(2, 1, 4)).toBe('Dodano 2 serie, zaktualizowano 1 serię, bez zmian: 4.')
+  expect(series(0, 5)).toBe('Zaktualizowano 5 serii.')
+  expect(series(0, 0, 7)).toBe('Wszystkie serie z tego pliku są już zapisane.')
+  expect(series(0)).toBe('W tym pliku nie ma żadnej serii.')
+  expect([1, 2, 5].map((n) => legs(n))).toEqual(['Dodano 1 lega.', 'Dodano 2 legi.', 'Dodano 5 legów.'])
+  expect(legs(0, 1, 3)).toBe('Zaktualizowano 1 lega, bez zmian: 3.')
+  expect(legs(0, 0, 4)).toBe('Wszystkie legi z tego pliku są już zapisane.')
+  expect(legs(0)).toBe('W tym pliku nie ma żadnego lega.')
+  expect(importResult({ series: plan(7), legs: plan(4, 0, 1) })).toBe('Dodano 7 serii. Dodano 4 legi, bez zmian: 1.')
+})
+
+it('mówi, co jest tylko na telefonie i co weszło do kopii', () => {
+  const rest = ' Zapisz kopię, zanim go zmienisz albo wyczyścisz przeglądarkę.'
+  expect(backupAdvice(7, 4)).toBe(`Tylko na tym telefonie: 7 serii i 4 legi.${rest}`)
+  expect(backupAdvice(1, 0)).toBe(`Tylko na tym telefonie: 1 seria.${rest}`)
+  expect(backupAdvice(0, 5)).toBe(`Tylko na tym telefonie: 5 legów.${rest}`)
+  expect(backupAdvice(0, 0)).toBe('Masz kopię? Wczytaj ją tutaj, oba pliki naraz albo po jednym.')
+  expect(backupDone(7, 4, false)).toBe('Kopia gotowa, dwa pliki: 7 serii i 4 legi.')
+  expect(backupDone(7, 0, false)).toBe('Kopia gotowa, jeden plik: 7 serii.')
+  expect(backupDone(0, 1, true)).toBe('Kopia gotowa, jeden plik: 1 leg. Leg, który trwa, wejdzie do następnej kopii.')
 })
 
 it('środek ma polską nazwę', () => {

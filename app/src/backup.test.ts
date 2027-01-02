@@ -22,21 +22,21 @@ async function problems(files: File[]) {
 
 describe('rodzaj pliku', () => {
   it('poznaje po nagłówku, a nie po nazwie ani kolejności', async () => {
-    const both = { series: parseThrows(THROWS), legs: [leg] }
+    const both = { series: parseThrows(THROWS), legs: [leg], names: { series: 'legi.csv', legs: 'rzuty.csv' } }
     expect(await readBackup([file(THROWS, 'legi.csv'), file(LEGS, 'rzuty.csv')])).toEqual(both)
-    expect(await readBackup([file(LEGS), file(THROWS)])).toEqual(both)
+    expect(await readBackup([file(LEGS, 'rzuty.csv'), file(THROWS, 'legi.csv')])).toEqual(both)
   })
 
   it('jeden plik nie rusza drugiego rodzaju, a sam nagłówek to pusta lista', async () => {
-    expect(await readBackup([file(LEGS)])).toEqual({ series: null, legs: [leg] })
-    expect(await readBackup([file(THROWS)])).toEqual({ series: parseThrows(THROWS), legs: null })
-    expect(await readBackup([file(formatLegs([]))])).toEqual({ series: null, legs: [] })
-    expect(await readBackup([file(formatThrows([]))])).toEqual({ series: [], legs: null })
+    expect(await readBackup([file(LEGS)])).toEqual({ series: null, legs: [leg], names: { legs: 'plik.csv' } })
+    expect(await readBackup([file(THROWS)])).toEqual({ series: parseThrows(THROWS), legs: null, names: { series: 'plik.csv' } })
+    expect(await readBackup([file(formatLegs([]))])).toEqual({ series: null, legs: [], names: { legs: 'plik.csv' } })
+    expect(await readBackup([file(formatThrows([]))])).toEqual({ series: [], legs: null, names: { series: 'plik.csv' } })
   })
 
   it('rozumie BOM, CRLF, cudzysłowy, puste linie i inną kolejność kolumn', async () => {
     const reversed = LEGS.trimEnd().split('\n').map((line) => line.split(',').reverse().map((cell) => `"${cell}"`).join(','))
-    expect(await readBackup([file(`\uFEFF\r\n${reversed.join('\r\n')}`)])).toEqual({ series: null, legs: [leg] })
+    expect(await readBackup([file(`\uFEFF\r\n${reversed.join('\r\n')}`)])).toEqual({ series: null, legs: [leg], names: { legs: 'plik.csv' } })
   })
 })
 
@@ -47,6 +47,12 @@ describe('błędne pliki', () => {
     expect(await problems([file('co to jest', 'inny.csv'), file(spoiled, 'zle-legi.csv')])).toEqual([
       ['inny.csv', [1, 1]], ['zle-legi.csv', [2]],
     ])
+  })
+
+  it('podaje nazwę pliku, którego telefon nie oddał', async () => {
+    const lost = file(LEGS, 'z-chmury.csv')
+    lost.slice = () => Object.assign(new Blob(), { arrayBuffer: () => Promise.reject(new DOMException('', 'NotReadableError')) })
+    await expect(readBackup([file(THROWS), lost])).rejects.toMatchObject({ name: 'FileUnreadableError', file: 'z-chmury.csv' })
   })
 
   it('dwa pliki tego samego rodzaju to błąd', async () => {

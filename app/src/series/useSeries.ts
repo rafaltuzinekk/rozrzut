@@ -1,7 +1,7 @@
 // Serie z bazy dla ekranów. Po każdej zmianie, także w innej karcie, ekrany dostają aktualny stan.
 
 import { useSyncExternalStore } from 'react'
-import type { Series, Throw } from '../engine/throws'
+import type { Throw } from '../engine/throws'
 import type { StoredSeries } from './series'
 import * as store from './store'
 
@@ -71,4 +71,3 @@ export const addThrow = (series: { id: string; target: string }, one: Throw, isN
   change(store.saveThrow(series, one, isNew))
 export const undoThrow = (id: string, seen: Throw) => change(store.undoThrow(id, seen))
 export const deleteSeries = (id: string) => change(store.deleteSeries(id))
-export const importSeries = (file: readonly Series[]) => change(store.importSeries(file))

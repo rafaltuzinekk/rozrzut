@@ -66,7 +66,7 @@ test('gdy jeden plik jest zły albo zapis się nie uda, nie zmienia się nic', a
     const { backup, legText, throwText, saved, legs, leg } = window.kit
     const load = async (legs: string, series: string) => {
       const files = [new File([legs], 'legi.csv'), new File([series], 'rzuty.csv')]
-      const outcome = await backup.readBackup(files).then(backup.importBackup).then(() => 'wczytane', (error) => error.name)
+      const outcome = await backup.readBackup(files).then(backup.importBackup).then(() => 'wczytane', (error) => [error.name, ...(error.files ?? []).map(({ name }: { name: string }) => name)].join(' '))
       return [outcome, ...(await saved())]
     }
     const wrongSeries = await load(legText, throwText('seria', 'T1'))
@@ -84,8 +84,8 @@ test('gdy jeden plik jest zły albo zapis się nie uda, nie zmienia się nic', a
     return [wrongSeries, conflict, full]
   })
   expect(outcomes).toEqual([
-    ['BackupError', [], []],
-    ['ThrowsError', [], ['leg']],
+    ['BackupError rzuty.csv', [], []],
+    ['BackupError legi.csv', [], ['leg']],
     ['QuotaExceededError', [], ['inny']],
   ])
 })

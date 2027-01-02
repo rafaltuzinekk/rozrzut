@@ -232,7 +232,7 @@ test('kto ma plik z rzutami, trafia z wyboru celu do wczytania', async ({ page }
   await expect(page.getByRole('heading', { name: 'W co rzucasz?' })).toBeVisible()
   await checkLayout(page)
   await link(page, 'Masz plik z rzutami? Wczytaj go').click()
-  await expect(button(page, 'Wczytaj plik')).toBeVisible()
+  await expect(button(page, 'Wczytaj kopię')).toBeVisible()
   const time = '2026-12-20T10:00:00.000Z'
   await store(page, [{ id: 'a', target: 'T20', updated: time, throws: darts(1, time) }], '#cel')
   await expect(button(page, 'T20').first()).toBeEnabled()
