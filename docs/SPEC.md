@@ -285,7 +285,7 @@ Jeden wiersz to jedna lotka gracza albo rywala. Plik zawiera tylko zakończone l
 
 - Błąd to także leg niezgodny z zasadami 501: zła kolejność rzucających, wynik różny od wyliczonego z pól, lotka po „bust” albo po wygranej, leg bez zwycięzcy, a także szansa po lotce różna od szansy przed następną.
 - Pliki łączymy jak serie: dla każdego `leg_id` wygrywa najpóźniejszy `leg_updated_iso`, a ta sama chwila przy różnej treści to błąd.
-- Kopia zapasowa to dwa pliki, z rzutami i z legami, zapisywane jednym przyciskiem. Wczytać można jeden albo oba naraz, a rodzaj poznajemy po nagłówku. Gdy jeden jest błędny, nie zmienia się nic.
+- Kopia zapasowa to dwa pliki, z rzutami i z legami. Na iPhonie i iPadzie zapisuje je jeden przycisk, w jednym udostępnieniu. Inne przeglądarki potrafią bez błędu pominąć drugie pobranie po jednym dotknięciu, więc po pliku z rzutami pojawia się przycisk „Zapisz legi”. Wczytać można jeden albo oba naraz, a rodzaj poznajemy po nagłówku. Gdy jeden jest błędny, nie zmienia się nic. Ekran mówi, ile serii i zakończonych legów jest na telefonie, a trwający leg nie wchodzi do kopii.
 - Punkt celowania ma dokładność do 0,01 mm, a obie szanse do 6 cyfr po przecinku. Tak samo zaokrąglone są w bazie, żeby plik i telefon miały tę samą treść.
 - `X` w pliku z legami to błąd, bo gra zapisuje lotkę odbitą jako `0`.
 - Złe wartości w polach zgłaszamy wszystkie, a niezgodność z zasadami tylko w pierwszym takim wierszu lega, bo następne z niej wynikają.
