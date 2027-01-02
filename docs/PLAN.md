@@ -2,7 +2,9 @@
 
 Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scalenie do `main`. Następnego nie zaczynamy, dopóki warunek „Gotowe” nie jest spełniony. Rodzaje testów opisuje `TESTY.md`.
 
-**Bieżący etap: 4, część E, krok 3**
+**Bieżący etap: 5**
+
+**Kolejność:** 4E krok 3 → 5 → 6A → 4E krok 4 → 4F → 6B → 7. Najpierw analiza i raport, bo to główny wynik projektu, potem reszta aplikacji.
 
 ## 0. Pomiar (poza kodem)
 **Robimy:** 99 lotek w środek i 99 w T20 w prototypie, eksport CSV do `data/raw/` (tylko lokalnie).
@@ -76,10 +78,11 @@ Przy małej liczbie lotek cel wynika z profilu ostrożnego i mówimy to wprost. 
 **Gotowe:** telefon podaje szansę po każdej lotce bez zauważalnego czekania.
 
 ### E. Gra
-**Robimy:** w trzech krokach, każdy na osobnej gałęzi. Zasady są w SPEC, sekcje „Gra” i „Plik z legami”.
+**Robimy:** w czterech krokach, każdy na osobnej gałęzi. Zasady są w SPEC, sekcje „Gra” i „Plik z legami”.
 1. Zasady i zapis: przebieg lega, lotki rywala, cofanie, przerwany leg, zapis w IndexedDB i plik z legami. Bez ekranów.
 2. Rozgrywka: start, wybór rywala z szansą, leg z licznikiem, drogą, planem B, zbliżeniem na następny cel i wykresem szans, podejście rywala i koniec lega. Zasady są w SPEC, sekcja „Ekrany gry”.
-3. Dodatki: wspólna kopia zapasowa serii i legów, pokaz lega autora dla kogoś bez tarczy, a na życzenie telefon czyta wynik i drogę na głos.
+3. Kopia: wspólna kopia zapasowa serii i legów.
+4. Dodatki, po raporcie z etapu 6: pokaz lega autora dla kogoś bez tarczy, a na życzenie telefon czyta wynik i drogę na głos.
 
 **Testy:** „bust”, cofnięcie także przez granicę podejścia, przerwany i wznowiony leg, eksport i import legów bez strat. W legach granych przez symulację odsetek wygranych zgadza się z szansą sprzed pierwszej lotki. W przeglądarce cały leg od 501 do zera.
 **Gotowe:** rozgrywasz lega przy tarczy i wszystko, czego potrzebujesz, widzisz z linii rzutu.
@@ -103,16 +106,23 @@ Najważniejszy etap dla analizy danych: pytanie, przewidywanie, dane, test, wnio
 **Testy:** na danych symulowanych o znanej prawdzie 95% zakresy trafiają w ok. 95% przypadków, a testy bez efektu dają fałszywy alarm w ok. 5%.
 **Gotowe:** przewidywanie dla T17 ma w historii repozytorium datę wcześniejszą niż rzuty, a wniosek opisujemy niezależnie od wyniku.
 
-## 6. Zawodowcy i publikacja
+## 6. Raport i zawodowcy
+Dwie części, każda na osobnej gałęzi.
+
+### A. Raport
+**Robimy:** README z wnioskami na górze i aplikacją jako narzędziem do zbierania danych, krótki raport, opis metody i ograniczeń, źródła danych, nagranie.
+**Testy:** każda liczba w README i raporcie zgadza się z plikami wyników. Lighthouse, instalacja na Androidzie i iPhonie, sprawdzenie przez kogoś spoza projektu.
+**Gotowe:** ktoś obcy po minucie czytania mówi, jakie było pytanie i co z niego wyszło. Otwiera link, bez rzucania widzi przykład, a potem bez pomocy zapisuje podejście.
+
+### B. Zawodowcy
 **Robimy:**
 - Profile 16 graczy z trafień z 2019 roku i profile obecnych graczy z publicznych statystyk.
 - Sprawdzenie, jak źródła statystyk zawodowców liczą średnią z 3 lotek, i porównanie z definicją w SPEC.
 - „Ty kontra zawodowiec”: zawodowiec jako rywal w grze, szansa na leg i mecz oraz co najbardziej ją poprawi. Do tego drugi gracz przy tej samej tarczy.
 - Kalibracja szans na meczach nieużytych do dopasowania i na zapisanych legach autora. Silnik wczytuje w tym celu plik z legami.
-- README z wynikiem na górze, krótki raport z wnioskami, nagranie, opis metody i ograniczeń, źródła danych.
 
-**Testy:** symulowany zawodowiec odtwarza swoją skuteczność na T20, zamiana graczy miejscami daje symetryczny wynik, zbiory do dopasowania i oceny się nie pokrywają. Lighthouse, instalacja na Androidzie i iPhonie, sprawdzenie przez kogoś spoza projektu.
-**Gotowe:** raport podaje Brier score, kalibrację i miejsca, w których model zawodzi. Ktoś obcy otwiera link, bez rzucania widzi przykład, a potem bez pomocy zapisuje podejście.
+**Testy:** symulowany zawodowiec odtwarza swoją skuteczność na T20, zamiana graczy miejscami daje symetryczny wynik, zbiory do dopasowania i oceny się nie pokrywają.
+**Gotowe:** raport podaje Brier score, kalibrację i miejsca, w których model zawodzi.
 
 ## 7. Kamera
 Zapis lotek kamerą zamiast palcem. Zaczynamy od próby w Pythonie: jedna seria nagrana nieruchomym telefonem i zaznaczona też ręcznie.
