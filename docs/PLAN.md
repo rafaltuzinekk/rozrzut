@@ -1,6 +1,6 @@
 # Plan
 
-Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scalenie do `main`. Następnego nie zaczynamy, dopóki warunek „Gotowe” nie jest spełniony. Rodzaje testów opisuje `TESTY.md`.
+Każdy etap: osobna gałąź, zielone `node scripts/check.mjs`, przegląd, scalenie do `main`. Idziemy w kolejności podanej niżej, a następnej pozycji nie zaczynamy, dopóki poprzednia nie jest scalona. Etap albo część kończy się, gdy spełniony jest warunek „Gotowe”. Rodzaje testów opisuje `TESTY.md`.
 
 **Bieżący etap: 5**
 
@@ -88,7 +88,7 @@ Przy małej liczbie lotek cel wynika z profilu ostrożnego i mówimy to wprost. 
 **Gotowe:** rozgrywasz lega przy tarczy i wszystko, czego potrzebujesz, widzisz z linii rzutu.
 
 ### F. Po legu
-**Robimy:** wykres szans z najważniejszymi momentami, lotka lega, tabela (średnia, podwójne, najlepsze podejście) oraz to, co najbardziej skróci lega: mniejszy rozrzut w pionie, w poziomie czy brak znoszenia.
+**Robimy:** wykres szans z najważniejszymi momentami, lotka lega, tabela (średnia, xŚrednia, podwójne, najlepsze podejście) oraz to, co najbardziej skróci lega: mniejszy rozrzut w pionie, w poziomie czy brak znoszenia.
 **Testy:** średnia zgodna z definicją w SPEC, a suma zmian szansy prowadzi od startu do 0 albo 100%.
 **Gotowe:** po legu wiadomo, która lotka przesądziła i co warto trenować.
 
@@ -101,7 +101,7 @@ Najważniejszy etap dla analizy danych: pytanie, przewidywanie, dane, test, wnio
 - Liczba lotek potrzebna, żeby wykryć poprawę celności o 10%.
 - xŚrednia według SPEC i jej sprawdzenie na nowych seriach.
 - Eksperyment T17. Model zaniża wynik autora w T20 i nie wiadomo dlaczego. Przewidywanie i kryterium dla T17, którego autor nie trenuje, trafiają do repozytorium przed rzutami. Potem 99 lotek i wniosek.
-- Ekrany „Skąd xŚrednia” i „Laboratorium”, xŚrednia w tabeli po legu.
+- Ekrany „Skąd xŚrednia” i „Laboratorium”. Do tabeli po legu xŚrednia wchodzi razem z częścią 4F.
 
 **Testy:** na danych symulowanych o znanej prawdzie 95% zakresy trafiają w ok. 95% przypadków, a testy bez efektu dają fałszywy alarm w ok. 5%.
 **Gotowe:** przewidywanie dla T17 ma w historii repozytorium datę wcześniejszą niż rzuty, a wniosek opisujemy niezależnie od wyniku.
